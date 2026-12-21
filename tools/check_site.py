@@ -3,6 +3,7 @@
 Checks, each reported on its own line:
   links     every local href/src in docs/*.html points at a file that exists
   glossary  every glossary link (class="term") names an entry in assets/glossary.js
+  offline   docs/sw-files.js (what the service worker saves) lists every file under docs/
   parity    tools/test_parity.js: the browser model matches the Python model
   browser   every page loads in headless Chromium without a console error
             (skipped, and reported as skipped, when no Chromium is found;
@@ -35,6 +36,11 @@ def check_links():
             if not os.path.exists(os.path.join(DOCS, target)):
                 bad.append(f'{os.path.basename(page)} -> {target}')
     return bad
+
+
+def check_offline():
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'build_sw_manifest.py'), '--check'], capture_output=True, text=True)
+    return [r.stdout.strip() or r.stderr.strip()] if r.returncode else []
 
 
 def check_glossary():
@@ -85,7 +91,7 @@ def check_browser():
 
 def main():
     failed = False
-    checks = [('links', check_links), ('glossary', check_glossary), ('parity', check_parity), ('browser', check_browser)]
+    checks = [('links', check_links), ('glossary', check_glossary), ('offline', check_offline), ('parity', check_parity), ('browser', check_browser)]
     if '--fast' in sys.argv[1:]:
         checks = checks[:-1]
         print('browser   skipped (--fast)')

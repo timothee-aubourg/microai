@@ -648,40 +648,29 @@
 
   /* ---------- on a phone: install it, and keep it for when there is no network ----------
      The site stays plain files. A manifest lets a phone add it to the home screen, and a small worker
-     keeps a copy of every page it has served. The network is always asked first, so a reader who is
-     online never sees an old page. */
+     saves every file of the site when it installs (the list is docs/sw-files.js). The network is still
+     asked first, so a reader who is online never sees an old page. Every page says "Available offline"
+     once the worker holds the whole site, so a reader knows when it is safe to lose the signal. */
   function installable() {
     const head = document.head, dark = M.theme() === 'dark';
     head.appendChild(M.el('link', { rel: 'manifest', href: 'manifest.webmanifest' }));
     head.appendChild(M.el('link', { rel: 'apple-touch-icon', href: 'assets/icon-192.png' }));
     head.appendChild(M.el('meta', { name: 'theme-color', content: dark ? '#15151B' : '#F4ECDA' }));
     const online = /^https?:$/.test(location.protocol) && 'serviceWorker' in navigator;
-    if (online) navigator.serviceWorker.register('sw.js').catch(() => { /* the site works without it */ });
-    const slot = M.$('#offline');
-    if (!slot) return;
-    if (!online || !window.caches) { slot.textContent = 'Opened from a folder, the course already works without a network.'; return; }
-    const say = M.el('span', { text: ' ' });
-    slot.appendChild(M.button('Keep the whole course on this device', () => {
-      const pages = ['index.html', 'map.html', 'glossary.html'].concat(M.chapters.map((c) => c[0]));
-      let done = 0, bytes = 0;
-      say.textContent = ' Saving…';
-      caches.open('microai-v1').then((cache) => {
-        const keep = (u) => fetch(u, { cache: 'reload' }).then((r) => {
-          if (!r.ok) return '';
-          const copy = r.clone();
-          return r.blob().then((b) => { bytes += b.size; done++; return cache.put(u, copy).then(() => b.text()); });
-        }).catch(() => '');
-        const found = (text, re, base) => { const out = []; let m; while ((m = re.exec(text))) out.push(base + m[1]); return out; };
-        return Promise.all(pages.map(keep)).then((texts) => {          // the pages name the files they need
-          const files = new Set(['manifest.webmanifest', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/search.js']);   // search.js is loaded on first use, so no page names it
-          texts.forEach((t) => found(t, /(?:src|href)="(assets\/[^"]+)"/g, '').forEach((u) => files.add(u)));
-          return Promise.all(Array.from(files).map(keep)).then(() => keep('assets/style.css'));
-        }).then((css) => Promise.all(found(css, /url\(["']?(fonts\/[^"')]+)["']?\)/g, 'assets/').map(keep)));
-      }).then(() => {
-        say.textContent = ' Saved ' + done + ' files, ' + (bytes / 1e6).toFixed(1) + ' MB. Every chapter now opens without a network.';
-      });
-    }));
+    let slot = M.$('#offline');
+    if (!slot) { slot = M.el('p', { id: 'offline' }); (M.$('main') || document.body).appendChild(slot); }
+    const home = !!M.$('#toc1');                      // the contents page also explains how to install
+    const how = home ? 'To use it on your phone with no network: open this page once, then add it to the home screen '
+      + '(iPhone: Safari, Share, Add to Home Screen. Android: Chrome menu, Install app). ' : '';
+    if (!online || !window.caches) { slot.textContent = home ? 'Opened from a folder, the course already works without a network.' : ''; return; }
+    const say = M.el('span', { text: how + (home ? 'This line says Available offline when the whole course is saved.' : '') });
+    const ready = M.el('strong', { text: ' Available offline.' });
     slot.appendChild(say);
+    const show = () => { if (!ready.parentNode) slot.appendChild(ready); };
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)   // ready: the worker has saved every file and taken over
+      .then(() => caches.keys()).then((keys) => { if (keys.some((k) => k.indexOf('microai-v') === 0)) show(); })
+      .catch(() => { /* the site works without it */ });
+    navigator.serviceWorker.addEventListener('controllerchange', () => caches.keys().then((keys) => { if (keys.some((k) => k.indexOf('microai-v') === 0)) show(); }));
   }
 
   /* ---------- light and dark ----------
