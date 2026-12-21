@@ -157,8 +157,11 @@ and the guarded `prefers-color-scheme` block.
 - **The site stays plain files.** No framework and no build step for the
   pages: a page must open from a folder with no server. A manifest and a small
   worker (`docs/manifest.webmanifest`, `docs/sw.js`) let a phone install the
-  course and keep it for use without a network. The worker asks the network
-  first, so it never serves an old page to a reader who is online.
+  course and keep it for use without a network. The worker saves every file
+  under `docs/` when it installs, from the list in `docs/sw-files.js`; after
+  any change under `docs/` run `python3 tools/build_sw_manifest.py` (the check
+  fails on a stale list). The worker asks the network first, so it never serves
+  an old page to a reader who is online.
 
 ## Checking your change
 

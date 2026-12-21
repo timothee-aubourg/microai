@@ -78,9 +78,11 @@ page. The tags need the public address of the site, set with `MICROAI_SITE`
 (default `https://timothee-aubourg.github.io/microai/`, the GitHub Pages address
 of this repository), and the previews appear only once that address is live.
 
-On a phone, open the site and use the browser's "Add to Home Screen": it
-installs like an app. "Keep the whole course on this device", on the contents
-page, saves every chapter (about 4 MB) for reading without a network. Code
+**Use it offline on your phone.** Open the site once, then add it to the home
+screen (iPhone: Safari, Share, Add to Home Screen. Android: Chrome menu, Install
+app). It installs like an app and saves every file of the site (about 9 MB) in
+the background; when the page shows "Available offline" you can lose the signal
+and still open every chapter. Code
 listings fold and have an outline view, and figures open to fill the screen.
 
 To publish it as a website with GitHub Pages: push this repository, then go to

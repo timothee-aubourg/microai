@@ -1,9 +1,17 @@
-/* microAI: keep a copy of every page and file this site has served, for when there is no network.
-   The network is always asked first, past the browser's own cache, so a reader who is online never gets an old page,
-   nor a new page with an old script. */
-const CACHE = 'microai-v1';
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+/* microAI: on install, keep a copy of every file of this site, so every page opens when there is no network.
+   The list is docs/sw-files.js, written by tools/build_sw_manifest.py. After that the network is still asked first,
+   past the browser's own cache, so a reader who is online never gets an old page, nor a new page with an old script;
+   the saved copy is only the fallback. */
+importScripts('sw-files.js');
+const CACHE = 'microai-v2-' + self.PRECACHE_VERSION;     // a changed file changes the name, so the old copies go
+self.addEventListener('install', (e) => e.waitUntil(
+  caches.open(CACHE).then((c) => Promise.all(self.PRECACHE_FILES.map((f) =>
+    fetch(f, { cache: 'reload', credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error(f); return c.put(f, r); })
+  ))).then(() => self.skipWaiting())                       // any file missing leaves the install failed, never a half-saved site
+));
+self.addEventListener('activate', (e) => e.waitUntil(
+  caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+));
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
