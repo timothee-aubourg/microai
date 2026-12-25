@@ -1,7 +1,7 @@
 """Write docs/sw-files.js: the list of every file under docs/ that the service worker keeps for offline use.
 
 The worker (docs/sw.js) loads that list on install and saves every file in it, so a reader who opened the site
-once can open any page later with no network. The list also carries a short fingerprint of the files' contents:
+once can open any page later with no network; only the films need one. The list also carries a short fingerprint of the files' contents:
 it names the cache, so a changed file makes a new cache and the old one is deleted.
 
     python3 tools/build_sw_manifest.py          # rewrite docs/sw-files.js
@@ -25,7 +25,7 @@ def listing():
         dirs[:] = sorted(d for d in dirs if not d.startswith('.'))
         for n in names:
             rel = os.path.relpath(os.path.join(base, n), DOCS).replace(os.sep, '/')
-            if rel not in SKIP and not n.startswith('.'):
+            if rel not in SKIP and not n.startswith('.') and not n.endswith('.mp4'):   # films are too large to save for everybody
                 files.append(rel)
     return sorted(files)
 

@@ -3,7 +3,7 @@
 Checks, each reported on its own line:
   links     every local href/src in docs/*.html points at a file that exists
   glossary  every glossary link (class="term") names an entry in assets/glossary.js
-  offline   docs/sw-files.js (what the service worker saves) lists every file under docs/
+  offline   docs/sw-files.js (what the service worker saves) lists every file under docs/ except the films
   parity    tools/test_parity.js: the browser model matches the Python model
   browser   every page loads in headless Chromium without a console error
             (skipped, and reported as skipped, when no Chromium is found;

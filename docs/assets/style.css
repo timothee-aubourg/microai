@@ -595,3 +595,8 @@ canvas.pad { width: 100%; height: auto; aspect-ratio: 680 / 520; background: var
 .hits b { display: block; font-size: 16.5px; }
 .hits span { display: block; color: var(--muted); font-size: 14px; }
 .gloss .hide { display: none; }
+
+/* a lesson film inside a chapter */
+.film { margin: 1.4em 0 1.8em; }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 12px; background: #070d1f; }
+.film figcaption { margin-top: .6em; }
