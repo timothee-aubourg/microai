@@ -30,6 +30,12 @@
   <p>Every AI system that writes text, from the small model on this course's home page to the assistant on your phone, is built around one surprisingly modest piece. This chapter is about that piece: what it does, how to build the simplest possible version of it, how to measure whether it is any good, and why the simplest version hits a wall. Each of these ideas comes back in every later chapter, so we take them slowly.</p>
 
   <h2>The one thing a language model does</h2>
+
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/spinning-shakespeare.jpg" aria-label="Film: Spinning Shakespeare"><source src="films/spinning-shakespeare.mp4" type="video/mp4"></video>
+    <figcaption><b>Film 1 of 2: Spinning Shakespeare</b> (5 min 34 s, with sound and subtitles). A language model only says how likely each next letter is; it can learn that by counting, and chance does the writing.</figcaption>
+  </figure>
+
   <p>Before any definitions, a picture. Below, a model has been given the text <code>ROMEO: Wh</code>. It does not answer with a letter. It answers with a list of scores, one for every character that could come next, saying how likely each one is.</p>
 
   <figure class="fig" id="fig-loop">
@@ -165,6 +171,12 @@
   <p><strong>What you should have seen.</strong> At order 0 the output is letters in roughly the right proportions, with spaces in roughly the right places, and nothing else. At order 3, real short words appear. At order 5 whole phrases look like Shakespeare. That looks like progress, but the readout tells a different story: at order 5 most of the contexts in the table were seen only once or twice. When a context was seen once, there is exactly one continuation on record, with probability 1, and the model has no choice but to copy the book. It is not writing. It is quoting.</p>
 
   <h2>A ruler for language models</h2>
+
+  <figure class="film" id="film-2">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/the-wheel-that-copies.jpg" aria-label="Film: The wheel that copies"><source src="films/the-wheel-that-copies.mp4" type="video/mp4"></video>
+    <figcaption><b>Film 2 of 2: The wheel that copies</b> (5 min 48 s, with sound and subtitles). Beyond four letters, a table of counts knows its own book better and guesses new text worse: too many wheels are nearly empty.</figcaption>
+  </figure>
+
   <p>Looking at the output is not enough to tell a good model from a copying machine: the copying machine produces the best-looking text of all. We need a number. Here is the test that all of machine learning for language rests on.</p>
   <p>Take some real text that the model has <em>never seen</em>. Walk through it one character at a time. At each position, ask the model for its distribution over the next character, and look up the probability it gave to the character that <em>actually</em> came next. A good model gives high probability to what really happens.</p>
 
