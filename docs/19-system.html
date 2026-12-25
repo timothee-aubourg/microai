@@ -232,7 +232,7 @@ python code/ch19_system.py --eval                   # 200 unseen questions</pre>
     <h3>In short</h3>
     <ul>
       <li>One file holds a whole system: data, tokenizer, model, training, sampling, a format, a harness, tracing and an evaluation. Every part of a large system has its small version here.</li>
-      <li>The model, 108,032 weights trained in about five minutes, learned a conversation format with four kinds of line: U, C, R and A. It writes the C and the A. The harness writes the R.</li>
+      <li>The model, 108,032 weights trained in about five minutes, learned a conversation format with four kinds of line: U, C, R and A. It writes the C line and the sentence after the A. The harness writes the R line.</li>
       <li>On 200 questions with number pairs kept out of training, the tool call and the answer were right 200 times. It learned a procedure, and it did not learn arithmetic.</li>
       <li>Outside what it was shown it fails with full confidence: a small, visible <a class="term" href="glossary.html#hallucination">hallucination</a>.</li>
       <li>The weights cannot be written down. What can be written is the short program that finds them.</li>

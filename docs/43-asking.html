@@ -45,7 +45,7 @@
     <tr><td class="mono">what is 42 less 26?</td><td class="mono">add 42 26</td><td>none</td><td class="mono">1.00</td></tr>
   </table></div>
   <p>Multiply every character's probability; the ones not listed are 0.99 or more, and count too. For the second request, 0.51 × 0.998 (the 3 of 53) × 0.77 × 0.86 ≈ 0.34. The model never saw <code>x</code> written for times. It was unsure, and right to be: it chose <code>sub</code>, which is wrong. Its doubt was not where the mistake was, though. It gave <code>sub</code> a probability of 1.00 and hesitated over the digits.</p>
-  <p>The third row is the dangerous one. <code>less</code> means minus, the model wrote <code>add</code>, and it was sure. Only a threshold that makes the agent ask about nearly every call would stop it.</p>
+  <p>The third row is the dangerous one. <code>less</code> means minus, the model wrote <code>add</code>, and it was sure. Only a threshold that makes the agent ask about nearly half of all calls would stop it.</p>
 
   <figure class="fig" id="fig-ask">
     <svg viewBox="0 0 760 250" role="img" aria-labelledby="f43a">
@@ -134,7 +134,7 @@ def rule(name, threshold=0.0):
   <ul>
     <li><strong>Always asking is safe and useless.</strong> 557 questions to the person, 455 of them about calls that were right. People who approve that often stop reading, which brings the safety back to zero. This is called <a class="term" href="glossary.html#approval-fatigue">approval fatigue</a>.</li>
     <li><strong>A confidence threshold buys a lot cheaply.</strong> Below 0.99, the agent asks about one call in four (146) and stops 89 of the 102 wrong calls.</li>
-    <li><strong>The 13 that remain are expensive to stop.</strong> Every one of them is <code>less</code> read as plus or <code>and</code> read as minus, with a confidence above 0.99. A model is not unsure about what it misunderstands. It is unsure where its training left it between two answers, and <code>less</code> was not one of those places. Raising the threshold to 0.998 does catch all 13, but then the agent asks about 504 of the 557 calls.</li>
+    <li><strong>The 13 that remain are expensive to stop.</strong> Every one of them is <code>less</code> read as plus or <code>and</code> read as minus, with a confidence above 0.99. A model is not unsure about what it misunderstands. It is unsure where its training left it between two answers, and <code>less</code> was not one of those places. Raising the threshold to 0.9964 does catch all 13, but then the agent asks about 322 of the 557 calls.</li>
     <li><strong>The wording rule stops everything here, and only here.</strong> It works because the harness knows the one form the model was trained on. Real requests have no such form. At full size the equivalent is a separate check, such as a second model that judges the request (chapter 28).</li>
   </ul>
 
@@ -142,7 +142,7 @@ def rule(name, threshold=0.0):
     <h3>Where to set the threshold</h3>
     <p class="try"><b>Try this.</b> Move the threshold and watch the two numbers trade against each other. Then type a request of your own below, worded with a slip, and see the call and the confidence the model gives it, live in your browser.</p>
   </section>
-  <p><strong>What you should have seen.</strong> At 0 the agent never asks and 102 wrong calls run. Raising the threshold to 0.9 asks about 88 calls and lets 29 through. At 0.99, 146 asks and 13 through. Between 0.99 and 0.998 the asks climb fast: 220 at 0.995, with 4 wrong calls still through, and 504 at 0.998, where the last one is caught. The confident mistakes sit among the right calls, just below 1. In the live box, <code>what is 53 x 99?</code> gives a low confidence and a wrong call, and <code>what is 42 less 26?</code> gives <code>add 42 26</code> at a confidence close to 1.</p>
+  <p><strong>What you should have seen.</strong> At 0 the agent never asks and 102 wrong calls run. Raising the threshold to 0.9 asks about 88 calls and lets 29 through. At 0.99, 146 asks and 13 through. Between 0.99 and 0.998 the asks climb fast: 220 at 0.995, with 4 wrong calls still through, and 504 at 0.998, with none left. The confident mistakes sit among the right calls, just below 1. In the live box, <code>what is 53 x 99?</code> gives a low confidence and a wrong call, and <code>what is 42 less 26?</code> gives <code>add 42 26</code> at a confidence close to 1.</p>
 
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
@@ -206,7 +206,7 @@ def rule(name, threshold=0.0):
       <li>Ask before an action for two reasons: the action cannot be undone (a rule you write), or the model may have misread the request (a number from the model).</li>
       <li>The <a class="term" href="glossary.html#confidence">confidence</a> of a call, the product of its character probabilities, separates right from wrong calls well: 8% right below 0.5, 97% above 0.99.</li>
       <li>Asking below 0.99 asked about one call in four and stopped 89 of 102 wrong calls. Always asking stopped all of them at the price of 557 approvals.</li>
-      <li>Confidence barely helps against a confident misunderstanding: <code>less</code> read as plus at 0.996. Catching those took asking about 504 of 557 calls. They need a check on the request, not on the model's doubt.</li>
+      <li>Confidence barely helps against a confident misunderstanding: <code>less</code> read as plus at 0.996. Catching those took asking about 322 of 557 calls. They need a check on the request, not on the model's doubt.</li>
     </ul>
   </div>
 

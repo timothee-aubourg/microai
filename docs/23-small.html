@@ -180,7 +180,7 @@
   </table></div>
   <p>The file is 21 times smaller. It answers every one of the 3,000 held-out questions, as the large one does.</p>
   <p>Notice the row for numpy: the two models run at about the same speed. Numpy multiplies by &minus;1, 0 and +1 exactly as it multiplies by any other number, so it gains nothing from the three values. The gain in arithmetic needs an engine written for them, which is the subject of the last section.</p>
-  <p>At 19.9 KB the whole model fits in the first and fastest layer of the processor's cache, the 48 KB one of chapter 22. It also fits on this page. The box in the experiment below holds every byte of it.</p>
+  <p>At 19.9 KB the packed model fits in the first and fastest layer of the processor's cache, the 48 KB one of chapter 22 (numpy unpacks it to about 416 KB before it computes). It also fits on this page. The box in the experiment below holds every byte of it.</p>
 
   <section class="bench" id="w-tiny">
     <h3>Ask the small one</h3>

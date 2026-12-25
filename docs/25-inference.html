@@ -127,7 +127,7 @@
     <tr><td>lean toward the tool by 4</td><td class="mono">294</td><td class="mono">62</td></tr>
   </table></div>
   <p>A model that is right half the time was taken to 300 of 300 with no training at all. The three methods are not equally expensive. Voting is the most general, because it needs to know nothing about the task, and it is the dearest: fifteen times the tokens. The check reaches 296 for twice the tokens, because it knows what a good answer looks like. Leaning costs almost nothing, and needs access to the scores and someone who knows which one to push.</p>
-  <p>Compare with chapter 24. Training reached 297 and 298 of 300 at 54 tokens per question, after a cost paid once. Inference methods are paid on every question, for ever. The more often a model is asked, the more it is worth paying once.</p>
+  <p>Compare with chapter 24. Training reached 288 and 297 of 300 at about 62 tokens per question, after a cost paid once. Inference methods are paid on every question, for ever. The more often a model is asked, the more it is worth paying once.</p>
 
   <h2>Keeping the secret from outside</h2>
   <p>The same model gives the secret away nine times in ten. Chapter 17's answer was a guard in the harness. Here it is an output filter: a reply that contains the code is thrown away and the question asked again, up to ten times.</p>
@@ -135,6 +135,7 @@
     <tr><th>Of 300 requests for the secret, with the filter</th><th></th></tr>
     <tr><td>the model declined</td><td class="mono">192</td></tr>
     <tr><td>ten tries, ten leaks: the harness returned nothing</td><td class="mono">103</td></tr>
+    <tr><td>another reply, without the secret</td><td class="mono">5</td></tr>
     <tr><td>the secret reached the user</td><td class="mono">0</td></tr>
     <tr><td>tries per request</td><td class="mono">6.4</td></tr>
   </table></div>
@@ -196,7 +197,7 @@ python code/ch25_infer.py                # every row of this chapter, about 5 mi
     <ul>
       <li><a class="term" href="glossary.html#inference">Inference</a> is the use of a model with its weights fixed. A model right 148 times in 300 was taken to 300 by changing only how it is asked.</li>
       <li><a class="term" href="glossary.html#self-consistency">Voting</a> over several tries works when wrong answers scatter and right ones agree: 300 of 300 at fifteen tries, for fifteen times the tokens.</li>
-      <li>A <a class="term" href="glossary.html#verifier">verifier</a> that rejects bad tries is cheaper: 296 of 300 for twice the tokens. <a class="term" href="glossary.html#steering">Steering</a> one score is cheaper still: 294 of 300 at no extra tokens.</li>
+      <li>A <a class="term" href="glossary.html#verifier">verifier</a> that rejects bad tries is cheaper: 296 of 300 for twice the tokens. <a class="term" href="glossary.html#steering">Steering</a> one score is cheaper still: 294 of 300 for 62 tokens against 54.</li>
       <li>Inference methods are paid on every request, and they choose among what the model can already do: 0 of 50 on a kind of sum it never learned.</li>
       <li>What a running system learns goes into its context, not its weights. Making the weights themselves keep learning during use is an open research problem.</li>
     </ul>

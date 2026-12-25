@@ -1300,7 +1300,7 @@
     48: { q: 'An agent sends all 22 of its daily updates as they happen. Over a month, how many of the 56 things that mattered get read?', o: ['Nearly all: nothing was held back.', 'About half.', 'Almost none.'], a: 2,
           why: 'About 2. Volume divided attention and routine messages wore trust down. Sending only what matters got 43 read; a daily digest, 36.',
           keep: 'Every message divides the attention every other message gets: send what matters, gather the rest, and start quiet.' },
-    49: { q: 'A model knows seven letter codes by name. You show it three pairs of a code it has never seen, and ask for a letter that is in one of the pairs. How often is it right?', o: ['About 1 time in 8: it can only guess.', 'About half the time.', 'Every time.'], a: 2,
+    49: { q: 'A model knows seven letter codes by name. You show it three pairs of a code that has no name, and ask for a letter that is in one of the pairs. How often is it right?', o: ['About 1 time in 8: it can only guess.', 'About half the time.', 'Every time.'], a: 2,
           why: '300 of 300. It finds the pair and copies its second letter. No weight changed: the code was in the prompt. For a letter that no pair showed, it could only rule out the letters taken and guess.',
           keep: 'A name calls up what training taught. An example can carry something new, and it covers only the cases it shows.' },
     50: { q: 'An experiment inside an agent shows that one letter of "times", the m, is what makes it multiply and not subtract. Now ask it "what is 12 tides 30?", with a d in place of the m. Which tool does it call?', o: ['sub: the letter that mattered is gone.', 'mul, as before.', 'None: it does not know the word.'], a: 1,

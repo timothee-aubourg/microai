@@ -183,7 +183,7 @@
         <li>14 billion × 4 ÷ 8 = 7 GB. Ceiling: 448 ÷ 7 = 64 tokens per second.</li>
         <li>2 × 40 layers × 1,024 numbers × 2 bytes = 163,840 bytes per token. At 16,384 tokens: 163,840 × 16,384 = 2.68 GB. With the weights, 7 + 2.68 = 9.68 GB of 16: it fits.</li>
         <li>The cache has 16 − 7 = 9 GB of room. 9,000,000,000 ÷ 163,840 is about 54,900 tokens.</li>
-        <li>At 65,536 tokens the cache is 10.74 GB, and with the weights 17.74 GB: 1.74 GB too many. So 1.74 GB of weights go to RAM and 7 − 1.74 = 5.26 GB stay on the card. Time per token: 5.26 ÷ 448 = 0.0117 s, plus 1.74 ÷ 89.6 = 0.0194 s, 0.0312 s in all. The ceiling is 1 ÷ 0.0312 = 32 tokens per second.</li>
+        <li>At 65,536 tokens the cache is 10.74 GB, and with the weights 17.74 GB: 1.74 GB too many. So 1.74 GB of weights go to RAM and 7 − 1.74 = 5.26 GB stay on the card. Time per token: 5.26 ÷ 448 = 0.0117 s, plus 1.74 ÷ 89.6 = 0.0194 s, 0.0312 s in all. The ceiling is 1 ÷ 0.0312 = 32 tokens per second, counting the weights only. Reading the 10.74 GB of cache for every token adds 10.74 ÷ 448 = 0.0240 s and lowers it to 18.</li>
       </ol>
       <p>Your prediction: from 64 tokens per second to 32. The same model on the same card writes half as fast because the conversation got longer, and the 1.74 GB in RAM take more time than the 5.26 GB on the card.</p>
     </details>
@@ -291,7 +291,7 @@ def ladder(sizes):
   <div class="stick" data-draw="fig-pools" data-explain="ram,vram,bandwidth,offload,unified-memory"></div>
 
   <h2>Check yourself</h2>
-  <details class="check"><summary>A friend's 16 GB card runs a 14 GB model at 40 tokens per second. They load a 20 GB model and get 6. The card is the same. What happened?</summary><p>4 GB of the model did not fit and stayed in RAM, where the CPU computes those layers. Time per token is the sum over both memories, and RAM is around ten times slower per gigabyte, so the small part in RAM dominates.</p></details>
+  <details class="check"><summary>A friend's 16 GB card runs a 14 GB model at 40 tokens per second. They load a 20 GB model and get 10. The card is the same. What happened?</summary><p>4 GB of the model did not fit and stayed in RAM, where the CPU computes those layers. Time per token is the sum over both memories, and RAM is around ten times slower per gigabyte, so the small part in RAM dominates.</p></details>
   <details class="check"><summary>Why can a machine with 128 GB of unified memory at 273 GB per second be the better choice than a card with 32 GB at 1,792?</summary><p>For any model above 32 GB. The card cannot hold it, so part of it runs from RAM at RAM's speed. The unified machine holds all of it in one pool and reads all of it at 273 GB per second. For a model that fits in 32 GB, the card is several times faster.</p></details>
   <details class="check"><summary>A model fits with 3 GB to spare. After an hour of work with an agent it slows to a crawl. Name a likely cause.</summary><p>The context grew, and the KV cache with it, until model and cache no longer fitted in the fast memory. Shortening the context (chapter 16) brings the speed back.</p></details>
   <details class="check"><summary>Our own model runs at thousands of tokens per second on one CPU core. Which memory is it read from?</summary><p>The processor's cache. At 1.4 MB it fits there, so the weights never have to travel from RAM. That is the subject of the next chapter: a model small enough changes which rung of the ladder it lives on.</p></details>

@@ -131,7 +131,7 @@
     <tr><td class="mono">6</td><td class="mono">319</td><td class="mono">614</td><td class="mono">374</td></tr>
   </table></div>
   <ul>
-    <li><strong>More tokens in total.</strong> Each helper reads its own question and writes its own answer, and a check that asks again roughly doubles that. Sub-agents save the lead's context. They do not save work.</li>
+    <li><strong>More tokens in total.</strong> Each helper reads its own question and writes its own answer, and a check that asks again roughly doubles that. A lead that is a model reads its notes on top: at six parts 374 + 140 = 514, against 456 in one shared context. Sub-agents save the lead's context. They do not save work.</li>
     <li><strong>Less waiting.</strong> The parts do not depend on each other, so the helpers can run at the same time, in one batch (chapter 27). The job then takes as long as its slowest part, not the sum of all of them.</li>
     <li><strong>A narrow hand-off.</strong> A helper knows only what the lead wrote down for it. Here that is the whole of its part. In real work the lead knows things it did not think to pass on, and the helper cannot ask.</li>
   </ul>

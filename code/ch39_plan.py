@@ -1,7 +1,7 @@
 """
 ch39_plan.py — an agent for jobs of several steps: one step at a time, or a plan first.   (Chapter 39)
 
-    python code/ch39_plan.py --train      # trains runs/work.npz, about 25 minutes on a laptop CPU
+    python code/ch39_plan.py --train      # trains runs/work.npz, about 45 minutes on a laptop CPU
     python code/ch39_plan.py              # the measurements of chapter 39, about 3 minutes
     python code/ch39_plan.py "what is 23 times 45 minus 17?"
 
