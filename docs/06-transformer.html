@@ -50,7 +50,7 @@
   </table></div>
   <p>The three numbers in the middle work as detectors. Each one tests the input for one pattern: the first asks "is the first entry large?", the second "is the second entry large?". The bend decides which detectors fire, and only those pass anything on. Here the second detector stayed silent. Without the bend the middle would have been (1, −1, 0), and the result (−1, −1) instead of (1, 0).</p>
   <p>The bend is what makes this a computation. Two matrices in a row with nothing between them do no more than one matrix: multiplying a number by 2 and then by 3 is multiplying it by 6, and the same holds for tables. With the bend in between, the step can react to one pattern and ignore another.</p>
-  <p>In our model the MLP stretches the 96 numbers to 384 and brings them back to 96. The bend it uses is a smooth version of the one above, called GELU: it turns −1 into −0.16 instead of 0, and leaves 3 at 3. Smooth matters for the same reason as in the softmax: gradient descent needs slopes. Two thirds of the parameters of every block sit in its MLP, and that is where the model stores most of what it knows.</p>
+  <p>In our model the MLP stretches the 96 numbers to 384 and brings them back to 96. The bend it uses is a smooth version of the one above, called GELU: it turns −1 into −0.16 instead of 0, and leaves 3 at 3. Smooth matters for the same reason as in the softmax: gradient descent needs slopes. Two thirds of the parameters of every block sit in its MLP, and that is where much of what the model knows is thought to sit.</p>
 
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>

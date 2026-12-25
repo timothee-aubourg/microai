@@ -77,7 +77,7 @@ if __name__ == '__main__':
     per_token = best(write) / len(ids)
     print(f'3. our model: {weights:,} weights, {weights * 4 / 1e6:.1f} MB as 32-bit numbers')
     print(f'   one token takes {1e3 * per_token:.2f} ms here: {1 / per_token:,.0f} tokens per second')
-    big = np.ones(64_000_000, dtype=np.float32)                      # 256 MB: far too large for the processor's cache
+    big = np.ones(64_000_000, dtype=np.float32)                      # 256 MB: too large for the cache of most processors
     t = best(lambda: float(big.sum()), repeat=5)
     rate = big.nbytes / t / 1e9
     print(f'   one core of this machine reads memory at about {rate:.0f} GB per second')

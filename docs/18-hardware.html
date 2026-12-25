@@ -88,7 +88,7 @@
   <h2>The real limit: how fast memory delivers</h2>
   <p>Writing is different from reading. It produces one token at a time, so there is nothing to put side by side. And for each token, every weight must travel from memory to the processor. For a large model that journey, not the arithmetic, is what takes the time. The rate at which memory can deliver is the memory bandwidth of chapter 9, in gigabytes per second, and it sets a ceiling:</p>
   <div class="eq">tokens per second &le; memory bandwidth / size of the model</div>
-  <p>One core of the machine that built this page reads memory at about 12 GB per second. An eight-billion-weight model at 4.85 bits per weight (chapter 9) is 4.85 GB. Twelve divided by 4.85: at most about three tokens per second, however fast the arithmetic. The same sum on other hardware:</p>
+  <p>One core of the machine that built this page reads memory at about 16 GB per second (chapter 22 measures it). An eight-billion-weight model at 4.85 bits per weight (chapter 9) is 4.85 GB. Sixteen divided by 4.85: at most about three tokens per second, however fast the arithmetic. The same sum on other hardware:</p>
   <div class="scroll"><table class="mini">
     <tr><th>Memory</th><th>Bandwidth</th><th>Ceiling for a 4.85 GB model</th></tr>
     <tr><td>Desktop RAM, DDR5-5600, two channels</td><td class="mono">90 GB/s</td><td class="mono">18 tokens/s</td></tr>

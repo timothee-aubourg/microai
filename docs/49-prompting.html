@@ -31,7 +31,7 @@
   <p>The measurements need a task where "right" has no room for opinion, where the model can be told some things by name, and where other things have no name at all. Writing letters in a code is such a task.</p>
 
   <h2>Two ways to ask</h2>
-  <p>The alphabet has eight letters, a to h. A <b>code</b> swaps every letter for another one. Seven codes have a name, a digit: code 3 moves every letter three places along, and after h comes a again. So code 3 writes a as d, b as e, and g as b. Every other code is drawn at random: there are 40,320 ways to pair eight letters with eight letters, and no name for any of them.</p>
+  <p>The alphabet has eight letters, a to h. A <b>code</b> swaps every letter for another one. Seven codes have a name, a digit: code 3 moves every letter three places along, and after h comes a again. So code 3 writes a as d, b as e, and g as b. Every other code is drawn at random: there are 40,320 ways to pair eight letters with eight letters, and only those seven have a name.</p>
   <p>A prompt has three lines. The first can give a name. The second has six places for examples, each a pair of letters: <code>ad</code> reads "a is written d". The third asks for one letter.</p>
   <figure class="fig" id="fig-prompt">
     <svg viewBox="0 0 760 216" role="img" aria-labelledby="f49a">
@@ -60,7 +60,7 @@
   <p>Now ask for d with the same three pairs. No pair starts with d. The pairs say that g, f and b are taken, so d is written as one of the five letters left, and nothing says which. An example settles the cases it shows.</p>
 
   <h3>The model</h3>
-  <p>One model of 152,256 weights was trained on prompts of both kinds, mixed. Half of them used one of the seven named codes: with its name alone, with examples alone, or with both. The other half used a code drawn at random for that one prompt, with one to six pairs and no name. A random code never comes back, so at test time every one of them is new to the model.</p>
+  <p>One model of 152,256 weights was trained on prompts of both kinds, mixed. Half of them used one of the seven named codes: with its name alone, with examples alone, or with both. The other half used a code drawn at random for that one prompt, with one to six pairs and no name. A random code comes back only by chance, about 13 times in the whole training, and nothing marks it when it does, so at test time only the pairs can say which code is meant.</p>
 
   <h2>Told: a code with a name</h2>
   <p>Ask for a letter with nothing but a name. The script did it 300 times, each time with one of the seven names and a letter drawn at random. Then it did the same with no name at all.</p>
@@ -71,15 +71,15 @@
   </table></div>
   <p class="src">Every count on this page is measured by <code>code/ch49_prompt.py</code>.</p>
   <p>With a name the model is right every time. With nothing it is right 46 times of 300, about what one guess among eight letters gives, which is 37 or 38. A second count of the same thing, in a table further down, gives 37. So the single character after R carries everything. It can, because training put the seven codes into the weights, eight letters to write for each, 56 in all, and the name picks eight of them.</p>
-  <p>That is the strength of an instruction, and its limit. One character calls up a whole behaviour. It can only call up a behaviour that training put there. A code drawn at random was never in training, so no character names it.</p>
+  <p>That is the strength of an instruction, and its limit. One character calls up a whole behaviour. It can only call up a behaviour that training put there. A code drawn at random never had a name in training, so no character calls it up.</p>
 
-  <h2>Shown: a code it has never seen</h2>
+  <h2>Shown: a code with no name</h2>
   <p>Now the other way. No name, a code drawn at random, one to six pairs of it, and a question about a letter that is in one of the pairs.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Pairs shown</th><th class="mono">1</th><th class="mono">2</th><th class="mono">3</th><th class="mono">4</th><th class="mono">6</th></tr>
     <tr><td>Right, of 300</td><td class="mono">300</td><td class="mono">300</td><td class="mono">300</td><td class="mono">300</td><td class="mono">300</td></tr>
   </table></div>
-  <p>Right every time, whatever the number of pairs. Each of these 1,500 codes was new to the model, and it wrote the letter correctly from two characters of prompt. Its attention (chapter 5) finds the pair that starts with the letter asked and copies the letter after it. This is <a class="term" href="glossary.html#in-context-learning">in-context learning</a> in its plainest form, and it is worth being exact about where the code was learned. Not in the weights: they are the same before and after. The code is in the prompt, and it is gone with it.</p>
+  <p>Right every time, whatever the number of pairs. Each of these 1,500 codes came without a name, and the model wrote the letter correctly from two characters of prompt. Its attention (chapter 5) finds the pair that starts with the letter asked and copies the letter after it. This is <a class="term" href="glossary.html#in-context-learning">in-context learning</a> in its plainest form, and it is worth being exact about where the code was learned. Not in the weights: they are the same before and after. The code is in the prompt, and it is gone with it.</p>
   <h3>What the examples do not show</h3>
   <p>Ask the same prompts for a letter that is in none of the pairs.</p>
   <div class="scroll"><table class="mini">
@@ -157,7 +157,7 @@
     return {c: LETTERS[(i + k) % 8] for i, c in enumerate(LETTERS)}
 
 def fresh(rng):
-    """A code drawn at random, one of 40,320. The model will not have met it."""
+    """A code drawn at random, one of 40,320. It comes without a name."""
     return dict(zip(LETTERS, rng.permutation(list(LETTERS))))</pre>
   <p class="src">Seven codes with a name, and as many random ones as you like.</p>
   <pre class="code" data-src="ch49_prompt.py#prompt">def prompt(name, pairs, letter):
@@ -221,7 +221,7 @@ python code/ch49_prompt.py --steps 0  # measure the saved model again</pre>
 
   <div class="note">
     <h3>What this chapter glossed over</h3>
-    <p><strong>The task is a toy with exact answers.</strong> Letter codes were chosen because every answer can be graded and a code can be new by construction. Real prompts ask for things with no single right output, and there the effect of an example is harder to measure and usually larger.</p>
+    <p><strong>The task is a toy with exact answers.</strong> Letter codes were chosen because every answer can be graded and a code can be nameless by construction. Real prompts ask for things with no single right output, and there the effect of an example is harder to measure and usually larger.</p>
     <p><strong>Reading examples was trained in.</strong> This model reads pairs because half its training texts made it. A model trained only on named codes would ignore the line of examples. Large models read examples well because their training text is full of lists, tables and worked cases that reward it.</p>
     <p><strong>The layout is fixed.</strong> The name, the six places and the question always sit at the same positions. A real prompt is free text. Where a sentence sits, how examples are marked off and what comes last all change the result, and guides give advice on each that this chapter does not test.</p>
     <p><strong>Seven names is a small vocabulary.</strong> At full size an instruction can combine words the model knows into a request it never saw in that form. Our seven names cannot be combined. The limit you measured, that a name only calls up what training attached to it, is the same. Its edge is much further out.</p>
@@ -233,7 +233,7 @@ python code/ch49_prompt.py --steps 0  # measure the saved model again</pre>
     <h3>In short</h3>
     <ul>
       <li>An <a class="term" href="glossary.html#instruction">instruction</a> names a behaviour that training put in the weights. Here one character was enough: 300 of 300. It cannot name what training never held.</li>
-      <li>An <a class="term" href="glossary.html#example">example</a> shows the behaviour. A code never seen before was written right 300 times of 300 from a pair in the prompt, with no weight changed: <a class="term" href="glossary.html#in-context-learning">in-context learning</a>.</li>
+      <li>An <a class="term" href="glossary.html#example">example</a> shows the behaviour. A code with no name was written right 300 times of 300 from a pair in the prompt, with no weight changed: <a class="term" href="glossary.html#in-context-learning">in-context learning</a>.</li>
       <li>An example covers what it shows. On a letter in no pair the model ruled out the letters taken and guessed. Over all letters, <i>k</i> pairs give (<i>k</i> + 1) right in 8.</li>
       <li>An example can also point at something known: one pair of a named code gave 291 of 300 on letters it did not show.</li>
       <li>When name and pairs disagreed, this model followed the name at least 287 times of 300. With no name it copied a wrong pair 300 times of 300. It was trained for neither case, so test your own prompts.</li>
@@ -245,10 +245,10 @@ python code/ch49_prompt.py --steps 0  # measure the saved model again</pre>
 
   <h2>Check yourself</h2>
   <details class="check"><summary>Why can a code drawn at random not be asked for by name?</summary>
-    <p>A name works through what training attached to it, and training attached nothing to this code: it did not exist before the prompt. It can only be shown.</p></details>
+    <p>A name works through what training attached to it, and training attached no name to this code. It can only be shown.</p></details>
   <details class="check"><summary>Three pairs are shown and the letter asked is in none of them. What is the best a model can do, if the code is a random one?</summary>
     <p>Rule out the three letters already used and guess among the five left: right one time in five. The examples do not contain the answer, and no amount of skill at reading them will find it there.</p></details>
-  <details class="check"><summary>The model wrote a letter in a code it had never seen. In what sense did it learn the code?</summary>
+  <details class="check"><summary>The model wrote a letter in a code that has no name. In what sense did it learn the code?</summary>
     <p>Only for the length of that prompt. No weight changed. Its attention found the pair and copied from it, and with the next prompt the code is gone. That is in-context learning, and it is different from the training of chapter 3.</p></details>
   <details class="check"><summary>A prompt has one instruction and five examples, and the output is wrong in the same way every time. Where do you look first?</summary>
     <p>At the examples. Check that they agree with the instruction, and look for something all five share that you did not intend: a length, an opening word, a format. A model copies what its examples have in common.</p></details>

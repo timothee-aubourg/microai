@@ -120,7 +120,7 @@ def turn(t, cos, sin, P):
   <p class="src">From <code>code/ch30_rotary.py</code>. The position table and its 6,144 weights are gone. Nothing here is learned: the angles are fixed.</p>
 
   <h2>Measured</h2>
-  <p>The script trains the model of chapter 7 again, with the same text, the same batches and the same 5,000 steps, in two new versions: with rotary positions, and with no position information at all as a control. All three are then tested on unseen text, on the same 32 characters at the end of windows of different lengths.</p>
+  <p>The script trains the model of chapter 7 again, with the same text and the same batches, for 5,000 steps where chapter 7 took 6,000, in two new versions: with rotary positions, and with no position information at all as a control. All three are then tested on unseen text, on the same 32 characters at the end of windows of different lengths.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Positions</th><th>Weights</th><th>Window of 32</th><th>Window of 64 (as trained)</th><th>Window of 128</th><th>Window of 256</th></tr>
     <tr><td>learned table (chapter 7)</td><td class="mono">345,504</td><td class="mono">1.663</td><td class="mono">1.602</td><td>cannot run</td><td>cannot run</td></tr>
@@ -129,7 +129,7 @@ def turn(t, cos, sin, P):
   </table></div>
   <p>Each figure is a loss, lower is better, and uncertain by about 0.03.</p>
   <ul>
-    <li><strong>Order matters.</strong> With no position information the model scores 1.767 where the others score about 1.6. It can still see which characters came before, and has no idea in what order.</li>
+    <li><strong>Order matters.</strong> With no position information the model scores 1.767 where the others score about 1.6. It can still see which characters came before. Nothing tells it in what order, and it works that out only in part.</li>
     <li><strong>Rotary does as well as the table, with nothing to store.</strong> 1.566 against 1.602 at the trained length is within the uncertainty of the measurement. It reaches that with 6,144 fewer weights and no learned position at all.</li>
     <li><strong>It can run on longer text, and does it badly.</strong> The model with a table stops at 64: there is no row 65. The rotary model runs at 128 and at 256, because an angle can be computed for any position. Its loss there is 2.850 and 3.465, far worse than at 64. It never saw two tokens a hundred positions apart during training, and does not know what to make of them.</li>
   </ul>
@@ -152,7 +152,7 @@ python code/ch30_rotary.py             # the table</pre>
     <h3>What this chapter glossed over</h3>
     <p><strong>One run each.</strong> Each model was trained once. The difference between rotary and the table at the trained length is too small to call.</p>
     <p><strong>Longer contexts can be taught.</strong> Methods exist to help a model use lengths beyond its training, mostly by training on some longer text or by rescaling the angles. None was tried here.</p>
-    <p><strong>The control still knows something about order.</strong> A model with no position signal can count how many tokens came before, because the first token sees one token and the tenth sees ten. That is all it has.</p>
+    <p><strong>The control still knows something about order.</strong> A model with no position signal can count how many tokens came before, because the first token sees one token and the tenth sees ten. That is all it is given, and it is enough to work out part of the order.</p>
     <p><strong>The other three changes were described, not built.</strong> Their effect on this small model was not measured.</p>
   </div>
 
@@ -185,7 +185,7 @@ python code/ch30_rotary.py             # the table</pre>
   <details class="check"><summary>The query at position 20 and the key at position 17 get a certain score. What is the score for the same query and key at positions 50 and 47?</summary><p>The same. Both pairs are three positions apart, so the angle between the turned arrows is the same, and the score depends only on that angle.</p></details>
   <details class="check"><summary>Why does a model need pairs that turn at different speeds?</summary><p>A fast pair comes back to the same angle after a few positions, so it cannot tell a distance of 2 from a distance of 2 plus one full turn. A slow pair does not repeat within the window and barely separates neighbours. Together they pin a distance down, as the hands of a clock pin down a time.</p></details>
   <details class="check"><summary>The model with a learned table "cannot run" at 128. The rotary one runs and scores 2.850. Which is the better behaviour?</summary><p>Neither is good. The table fails openly. The rotary model fails quietly: it produces output, and the output is poor. The lesson is to test a model at the lengths you intend to use, whatever its design allows.</p></details>
-  <details class="check"><summary>With no position information the model still scored 1.767, far better than the 4.174 of knowing nothing. What is it using?</summary><p>Which characters appeared before, and how often. That is enough to know that "e" is common and that a play is being written, and not enough to know which letter comes after "th".</p></details>
+  <details class="check"><summary>With no position information the model still scored 1.767, far better than the 4.174 of knowing nothing. What is it using?</summary><p>Which characters appeared before, how often, and part of their order: after "th" it expects "e", after "ht" it expects "r". That is not enough to match a model that is told the positions.</p></details>
 </main>
 
 <script src="assets/glossary.js"></script>

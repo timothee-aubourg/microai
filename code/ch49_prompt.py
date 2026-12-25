@@ -9,8 +9,8 @@ that can be steered both ways, and measures what each way can and cannot do.
 The task: write a letter in a code. A code swaps every letter for another one.
     7 codes have a name (a digit) and were trained with it: code 3 moves every
       letter three places along the alphabet,
-    every other code is drawn at random, so the model has never met it. It has
-      no name. It can only be shown, one pair of letters at a time.
+    every other code is drawn at random and has no name. It can only be shown,
+      one pair of letters at a time.
 
     python code/ch49_prompt.py            # train, measure, save
     python code/ch49_prompt.py --steps 0  # measure the saved model again
@@ -35,7 +35,7 @@ def shift(k):
     return {c: LETTERS[(i + k) % 8] for i, c in enumerate(LETTERS)}
 
 def fresh(rng):
-    """A code drawn at random, one of 40,320. The model will not have met it."""
+    """A code drawn at random, one of 40,320. It comes without a name."""
     return dict(zip(LETTERS, rng.permutation(list(LETTERS))))
 # [/snippet]
 

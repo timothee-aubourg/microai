@@ -37,7 +37,7 @@
 
   <h3>By hand: one minute of a busy afternoon</h3>
   <p>At 14:00:00 the person sends "move my 3 pm to 4 pm". At 14:00:15 they add "and tell Sam". At 14:00:40 a calendar service sends a notification about the change, and at 14:03:00 it sends the same notification again, because it did not hear back. Each run takes 20 seconds to start and 10 seconds per event it handles.</p>
-  <p><strong>Calling the agent directly</strong> from each source starts four runs: at 14:00:00, 14:00:15, 14:00:40 and 14:03:00. The first two overlap. Both read the agent's notes when they start and write them back when they end, so the second write, at 14:00:45, replaces the first, made at 14:00:30, with a copy that never saw "move my 3 pm". And the duplicate notification is handled twice.</p>
+  <p><strong>Calling the agent directly</strong> from each source starts four runs: at 14:00:00, 14:00:15, 14:00:40 and 14:03:00. The first two overlap. Both read the agent's notes when they start and write them back when they end, so the second write, at 14:00:45, replaces the first, made at 14:00:30, with a copy that never saw "move my 3 pm". The third run, started at 14:00:40, does the same to the second at 14:01:10, with a copy that never saw "and tell Sam". And the duplicate notification is handled twice.</p>
   <p><strong>With an inbox,</strong> the four events are written to the table as they arrive. The second notification has the same id as the first and is not written again. One worker takes the first message at once (14:00:00 to 14:00:30), then the second (14:00:30 to 14:01:00), then the notification (14:01:00 to 14:01:30). Three runs instead of four, one after the other: nothing overwritten, nothing done twice.</p>
 
   <figure class="fig" id="fig-inbox">

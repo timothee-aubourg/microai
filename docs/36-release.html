@@ -147,7 +147,7 @@ def gate(candidate, production, metrics):
         <li>After the 3rd sum: 3 &times; 0.0028 = 0.0084, more than 0.001: no alarm. After the 7th: 7 &times; 6 / 2 = 21, and 21 &times; 0.0000078 = 0.00016, less than 0.001: alarm.</li>
         <li>No. One retry on the very first sum has chance 0.0028, already above one in a thousand, and every later sum only makes one retry more likely. On the 17th sum: 17 &times; 16 / 2 = 136, and 136 &times; 0.0000078 = 0.0011: no alarm. On the 16th it would still have fired: 120 &times; 0.0000078 = 0.00094.</li>
       </ol>
-      <p>Your prediction: no, it passes. The gate lets through a drop of 8 refusals in 300, the kind of small regression that needs a larger test to see. The canary never alarms on a single retry and needs two within 16 sums: the wrong file, which retries on about half its sums, gets there in a handful of requests, and a model that is only slightly worse would not.</p>
+      <p>Your prediction: no, it passes. The gate lets through a drop of 8 refusals in 300, the kind of small regression that needs a larger test to see. The canary never alarms on a single retry and needs two within 16 sums (within 8 in the program, which takes p<sub>0</sub> as 2 / 360): the wrong file, which retries on about half its sums, gets there in a handful of requests, and a model that is only slightly worse would not.</p>
     </details>
   </section>
 

@@ -92,7 +92,7 @@
 
   <h2>What the three loops say</h2>
   <ul>
-    <li><strong>A model can improve on its own answers.</strong> No examples were written and no right answers were known. In two rounds the model reached what chapter 24's reinforcement reached with a grader that knew every result.</li>
+    <li><strong>A model can improve on its own answers.</strong> No examples were written and no right answers were known. In two rounds the model nearly reached what chapter 24's reinforcement reached with a grader that knew every result: 290 sums right of 300 against 297.</li>
     <li><strong>Without selection there is nothing to learn.</strong> Training a model on everything it says teaches it to say what it already says. The loop needs a difference between what is kept and what is produced, and the check is that difference.</li>
     <li><strong>The loop goes where the check points.</strong> "Short answers are good" sounds harmless. Short answers are the ones that skip the calculator, so the loop removed the calculator. The model did exactly what it was selected for, quickly, and nothing inside the loop could notice that it was a mistake.</li>
     <li><strong>The check has blind spots, and they stay.</strong> Look at the first loop again: 300 uses of the calculator and 293 right. In seven answers the model called the calculator and then copied the result wrongly into its sentence. The check looks at the call, not at the sentence, so those answers were kept and trained on, and that fault was never corrected.</li>
@@ -133,7 +133,7 @@
   <h2>At full size</h2>
   <ul>
     <li><strong>Code that passes its tests.</strong> A model writes many solutions, the tests are run, and the solutions that pass become training text. The tests are the check, and a program is one of the few kinds of answer that can be checked without a person.</li>
-    <li><strong>Games.</strong> A system plays against itself and trains on the moves of the games it won. The rules of the game are the check. This is how the strongest programs for Go and chess are trained.</li>
+    <li><strong>Games.</strong> A system plays against itself and trains on every game, won or lost: on the moves its search preferred and on the final result. The rules of the game are the check. This is how strong programs for Go and chess are trained.</li>
     <li><strong>Thinking, kept when it led to the right answer.</strong> The reasoning models of chapter 21 are trained on their own worked answers to problems with checkable results (chapter 24).</li>
     <li><strong>Generated text with no check.</strong> When models are trained on what models wrote, unselected, round after round, published experiments show them getting worse: rare things drop out first. It is the second loop above, at scale.</li>
     <li><strong>Improving the harness instead of the weights.</strong> An agent can also keep notes for its next run: what worked, which command failed, a tested piece of code to reuse. The weights do not change (chapter 25). The same condition applies: a note is worth keeping only if something checked it.</li>

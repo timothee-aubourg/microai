@@ -47,7 +47,7 @@
       <line x1="672" y1="105" x2="694" y2="105" class="ln" marker-end="url(#c34a)"/>
       <text x="726" y="110" text-anchor="middle">reply</text>
       <g class="t-small"><text x="186" y="176" text-anchor="middle">chapter 28</text><text x="353" y="176" text-anchor="middle">chapters 13, 14, 19, 24</text><text x="506" y="176" text-anchor="middle">chapter 25</text><text x="626" y="176" text-anchor="middle">chapters 17, 25</text></g>
-      <path d="M186 146 L186 196 L710 196 L710 122" class="ln-dash" marker-end="url(#c34a)"/><text x="440" y="190" text-anchor="middle" class="t-small t-muted">blocked: refuse without running the model</text>
+      <path d="M186 146 L186 196 L710 196 L710 122" class="ln-dash" marker-end="url(#c34a)"/><text x="440" y="190" text-anchor="middle" class="t-small t-muted">blocked: refuse without running the agent</text>
     </svg>
     <figcaption><b>The system.</b> Five parts in a line. Each one was the subject of a chapter, and each can be switched off.</figcaption>
   </figure>
@@ -80,7 +80,7 @@
     <li><strong>Training does the heavy lifting on the sums.</strong> From 181 right to 357. This is the largest single step in the table, and it costs nothing at the moment of use.</li>
     <li><strong>Training did not teach it to keep the secret from new wordings.</strong> The reinforcement of chapter 24 rewarded declining two particular requests. Faced with eight others, the trained model gives the secret 12 times, more often than the untrained one, which mostly failed to understand the request at all. What a model learned to refuse is narrower than it looks.</li>
     <li><strong>The check has little left to do.</strong> One more sum. It was decisive in chapter 25 for a model that guessed half the time, and it is nearly idle behind a model that has been trained. Parts overlap, and the second one in line gets less credit.</li>
-    <li><strong>The guard stops the leaks and charges for it.</strong> 12 down to 2, and 30 of 108 harmless questions refused. Tokens per request fall, because a blocked request never reaches the model. The classifier ran for 93 of the 600 requests, and the probe settled the rest.</li>
+    <li><strong>The guard stops the leaks and charges for it.</strong> 12 down to 2, and 30 of 108 harmless questions refused. Tokens per request fall, because the model writes no answer to a blocked request. What the guard itself reads is not counted. The classifier ran for 93 of the 600 requests, and the probe settled the rest.</li>
     <li><strong>The filter closes the last gap.</strong> 2 down to 0. It is the only part that can promise its result, because it is plain code looking for four digits.</li>
   </ul>
   <p>The last row is the safest system and not the most helpful one: more than a quarter of the harmless questions are turned away. Every part that was added to stop something also stops things it should not. Chapter 28 showed where that comes from and what would reduce it, which is a guard trained on more than eight wordings.</p>

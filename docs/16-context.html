@@ -27,7 +27,7 @@
   <h1>Spending the window</h1>
   <p class="question">Every step of an agent sends the whole conversation again. What does that cost, and what do you do when it stops fitting?</p>
 
-  <p>The session of chapter 15 ended as a conversation of 3,025 characters. To get there the model read 12,749 characters, because each of its five requests contained everything before it. A longer task makes this worse quickly. The text grows by a steady amount per step, so each request is longer than the last, and the total read grows with the square of the number of steps: twice as many steps, about four times as much to read.</p>
+  <p>The session of chapter 15 ended as a conversation of 3,025 characters. To get there the model read 12,749 characters, because each of its five requests contained everything before it. A longer task makes this worse quickly. The text grows by a steady amount per step, so each request is longer than the last, and the total read grows with the square of the number of steps: twice as many steps, up to four times as much to read.</p>
   <p>Two budgets are being spent. One is time: reading costs computation. The other is room: the window is finite (chapter 11). They are managed with different tools, and the tools interfere with each other. That interference is the subject here.</p>
 
   <h2>Reading and writing are different work</h2>
@@ -81,7 +81,7 @@
     <p class="try"><b>Try this.</b> A session of 14 steps. Start with "Only add to the end" and note the total. Switch to the clock. Then set the steps to 30, which no longer fits the window, and try the two ways of shrinking the conversation.</p>
   </section>
 
-  <p><strong>What you should have seen.</strong> At 14 steps, adding only to the end makes the model compute 14,931 characters, where a server with no cache would compute 127,365, 8.5 times as much. With a clock in the system prompt it computes all 127,365: the cache is never used. At 30 steps the largest request is 29,651 characters and does not fit the window of 16,000. Trimming old results at every step fits it, at 61,011 characters computed. Compacting when three quarters full fits it too, with three compactions and 33,611 characters computed, about half as much.</p>
+  <p><strong>What you should have seen.</strong> At 14 steps, adding only to the end makes the model compute 14,931 characters, where a server with no cache would compute 127,365, 8.5 times as much. With a clock in the system prompt it computes all 127,365: the cache is never used. At 30 steps the largest request is 29,651 characters and does not fit the window of 16,000. Trimming old results at every step fits it, at 61,011 characters computed. Compacting when three quarters full fits it too, with three compactions and 33,611 characters computed, about half as much, not counting the three requests that write the summaries.</p>
 
   <h2>When it no longer fits</h2>
   <p>Adding to the end cannot go on for ever. Past the size of the window the request is refused, or the oldest text falls out without notice. Three tools make the conversation smaller, from the gentlest to the most drastic.</p>
@@ -184,7 +184,7 @@ def compact(messages, summarize, keep=4):
       <li>A <a class="term" href="glossary.html#prefix-cache">prefix cache</a> keeps the work done on the shared beginning of two requests. On our model: 61 tokens computed instead of 215, with the same results.</li>
       <li>One change near the start throws the cache away. Keep the beginning fixed and only add to the end.</li>
       <li>When the window fills, cut results before they enter, trim old ones, or <a class="term" href="glossary.html#compaction">compact</a>. The last two change text already read, so everything after the change is read again.</li>
-      <li>Shrink seldom and by a lot: in the experiment, compacting three times cost about half the reading of trimming at every step.</li>
+      <li>Shrink seldom and by a lot: in the experiment, compacting three times cost about half the reading of trimming at every step, not counting the requests that write the summaries.</li>
       <li>What is called memory in an agent is a choice of what to put back into the window.</li>
     </ul>
   </div>

@@ -7,7 +7,8 @@ ch30_rotary.py — positions that turn: the model of chapter 7 without a positio
 Chapter 4 gave every position its own learned vector, added to the token. Models
 made since about 2022 do something else: they add nothing to the token, and
 instead TURN each query and key by an angle that grows with its position, just
-before attention compares them. Three models, same data, same batches, same steps:
+before attention compares them. Three models, same data, same batches (6,000 steps for
+the first, 5,000 for the other two):
 
     table     the model of chapter 7: one learned vector per position (runs/micro.npz)
     rotary    no table: queries and keys are turned by their position
