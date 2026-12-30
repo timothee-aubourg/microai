@@ -30,6 +30,12 @@
   <p>In chapter 1 the model read and wrote single characters. That was a choice, and not the one real models make. Before a model can do anything with text, the text has to be cut into pieces, and each piece replaced by a number, because a model computes with numbers and nothing else. How you cut matters more than it seems: it decides how much text fits in the model's view, what the model has to waste effort on, and whether it can read a word it has never met. This chapter compares the options and then builds the one every modern model uses.</p>
 
   <h2>What the model actually sees</h2>
+
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/strawberry.jpg" aria-label="Film: How many r&#x27;s in strawberry?"><source src="films/strawberry.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: How many r's in strawberry?</b> (5 min 15 s, with sound and subtitles). A large language model never sees letters: text is cut into pieces that come back often, and it gets only their numbers.</figcaption>
+  </figure>
+
   <figure class="fig" id="fig-tokens">
     <svg viewBox="0 0 760 190" role="img" aria-labelledby="f21t">
       <title id="f21t">Text is cut into tokens, each token is replaced by its number in the vocabulary, and only the numbers go into the model.</title>
