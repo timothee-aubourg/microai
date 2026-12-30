@@ -33,7 +33,7 @@
 
   <figure class="film" id="film-1">
     <video controls playsinline preload="none" width="1280" height="800" poster="films/strawberry.jpg" aria-label="Film: How many r&#x27;s in strawberry?"><source src="films/strawberry.mp4" type="video/mp4"></video>
-    <figcaption><b>Film: How many r's in strawberry?</b> (5 min 15 s, with sound and subtitles). A large language model never sees letters: text is cut into pieces that come back often, and it gets only their numbers.</figcaption>
+    <figcaption><b>Film 1 of 2: How many r's in strawberry?</b> (5 min 15 s, with sound and subtitles). A large language model never sees letters: text is cut into pieces that come back often, and it gets only their numbers.</figcaption>
   </figure>
 
   <figure class="fig" id="fig-tokens">
@@ -100,6 +100,12 @@
   <p><strong>What you should have seen.</strong> Characters give the longest sequence and never fail. Words give the shortest sequence, but any word missing from the list (marked in pink) becomes "unknown" and its information is lost. The third row, tokens, sits in between: common words stay whole, and unfamiliar ones are spelled from smaller pieces, so nothing is lost. The rest of the chapter shows where those pieces come from.</p>
 
   <h2>The idea: keep the pieces that recur</h2>
+
+  <figure class="film" id="film-2">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/scissors-and-tape.jpg" aria-label="Film: Scissors and tape"><source src="films/scissors-and-tape.mp4" type="video/mp4"></video>
+    <figcaption><b>Film 2 of 2: Scissors and tape</b> (6 min 18 s, with sound and subtitles). Tape together the two neighbours that meet most often, again and again, and the pieces grow into words by themselves.</figcaption>
+  </figure>
+
   <p>The solution used by essentially every modern language model is a compromise. Common words become one token. Rare words are built from smaller pieces that do recur: <i>sciences</i> can be <code>science</code> + <code>s</code>, and an unknown name can be spelled one letter at a time. The surprising part is that nobody designs these pieces. A very simple procedure finds them in the data, starting from the smallest pieces there are.</p>
 
   <h2>Starting point: bytes</h2>
