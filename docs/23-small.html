@@ -24,14 +24,12 @@
 <body data-ch="23">
 <main>
   <p class="where">Chapter 23</p>
-  <h1>Very small models</h1>
-  <p class="question">The agent of chapter 19 is a file of 432 KB. How much of that does the job need?</p>
-
-  <p>Chapter 22 ended on a model small enough to live in the processor's cache. Size decides where a model can run at all: on a phone, in a browser tab, on a board with no graphics processor. So far the course has made models smaller in one way, by rounding the weights after training (chapter 9). This chapter takes the agent you trained in chapter 19 and makes it as small as it will go, by every means available, without letting it get worse.</p>
-  <p>That last condition needs a test that cannot be argued with. Chapter 19 graded 200 questions drawn at random. Here the test is every question there is: 1,000 pairs of numbers that were kept out of training, each with plus, minus and times. That makes 3,000 questions, and an answer counts only if the tool call and the final sentence are both exactly right. The model of chapter 19 gets 3,000 of 3,000.</p>
-
-  <h2>Rounding afterwards has a floor</h2>
-  <p>The first thing to try is what chapter 9 did: keep the trained model and store each weight on fewer bits.</p>
+  <h1>A very small model</h1>
+  <p>A small file can run in places where a large one cannot: on a phone, in a web page or in the fast cache of a processor (chapter 22). The model of chapter 19 has 432 KB. This chapter makes it 21 times smaller without losing a single correct answer. For this, each weight is reduced to one of three values, and the model is trained with these values from the start.</p>
+  
+  <h2>A test with 3,000 questions</h2>
+  <p>The smaller model must not be worse than the original, so we need a strict test. We held out 1,000 pairs of numbers from the training. Each is asked with plus, minus and times. An answer counts only if the request for the tool and the final sentence are both exactly right.</p>
+  <p>The original model answers all 3,000 questions correctly. The table shows what happens when its weights are rounded after the training, as in chapter 9.</p>
   <div class="scroll"><table class="mini">
     <tr><th>The model of chapter 19</th><th>Size of the file</th><th>Right, of 3,000</th></tr>
     <tr><td>as trained, 32 bits per weight</td><td class="mono">432,128 bytes</td><td class="mono">3,000</td></tr>
@@ -39,40 +37,104 @@
     <tr><td>rounded to 4 bits</td><td class="mono">60,768 bytes</td><td class="mono">2,816</td></tr>
     <tr><td>rounded to three values</td><td class="mono">21,606 bytes</td><td class="mono">0</td></tr>
   </table></div>
-  <p>Eight bits cost one question and make the file almost four times smaller. Four bits lose 184 questions. With three values per weight, nothing is left: not one question, not even "hello".</p>
-  <p>Rounding does not consult the model. The weights were trained to work together at full precision, and each one is then moved a little without regard for the others. A little is harmless. Below some number of bits the errors add up to a different model.</p>
-
-  <h2>Three values</h2>
-  <p>The smallest useful weight is not one bit. A bit can say "add" or "subtract", and a model also needs to say "ignore".</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Ternary weights</dfn> can take only three values: minus one, zero or plus one. Each matrix also has one ordinary number, its scale, that every weight in it is multiplied by.</p>
-  </div>
-  <h3>By hand: a product without multiplying</h3>
-  <p>Take three inputs, 0.5, &minus;1.0 and 2.0, and one column of ternary weights: +1, 0, &minus;1, with a scale of 0.3. The output is the weighted sum.</p>
-  <div class="eq">0.3 &times; (+1 &times; 0.5 + 0 &times; (&minus;1.0) + (&minus;1) &times; 2.0) = 0.3 &times; (0.5 &minus; 2.0) = &minus;0.45</div>
-  <p>Look at what the weights did. The +1 said "add this input", the &minus;1 said "subtract this one", the 0 said "skip it". There is one multiplication, by the scale, at the end. A matrix of ternary weights turns chapter 18's millions of multiply-adds into additions and subtractions.</p>
-  <h3>By hand: five weights in a byte</h3>
-  <p>Three values are one digit in base 3. Five such digits make 3 &times; 3 &times; 3 &times; 3 &times; 3 = 243 combinations, and a byte holds 256. So five weights fit in one byte. Add 1 to each weight to get a digit of 0, 1 or 2, then read the five digits as a number.</p>
+  <p>With 8 bits, one answer is lost. With three values per weight, nothing works any more. Each rounding changes a weight a little, and the many small errors together make a different model.</p>
+  
+  <h2>Weights with three values</h2>
+  <p><dfn>Ternary weights</dfn> can only be −1, 0 or +1. Each matrix also has one ordinary number, its scale, by which the result is multiplied.</p>
+  <figure class="fig"><svg viewBox="0 0 400 250" role="img" aria-labelledby="sv-ternsum" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-ternsum">Inputs 0.5, minus 1.0 and 2.0 with the weights plus 1, 0 and minus 1. The first is added, the second ignored, the third subtracted. The sum minus 1.5 times the scale 0.3 is minus 0.45.</title><text x="48" y="16" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">input</text><text x="136" y="16" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">weight</text><rect x="14" y="26" width="68" height="36" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="48" y="50" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600">0.5</text><rect x="106" y="26" width="60" height="36" rx="6" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="136" y="50" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650">+1</text><line x1="172" y1="44" x2="191" y2="44" stroke="var(--muted)" stroke-width="2"/><path d="M196.0,44.0 L188.8,40.5 L188.8,47.5 z" fill="var(--muted)"/><text x="204" y="49" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:400">add 0.5</text><rect x="14" y="72" width="68" height="36" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="48" y="96" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600">−1.0</text><rect x="106" y="72" width="60" height="36" rx="6" fill="var(--line)" fill-opacity="0.3" stroke="var(--line)" stroke-width="1.5"/><text x="136" y="96" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650">0</text><line x1="172" y1="90" x2="191" y2="90" stroke="var(--muted)" stroke-width="2"/><path d="M196.0,90.0 L188.8,86.5 L188.8,93.5 z" fill="var(--muted)"/><text x="204" y="95" text-anchor="start" style="fill:var(--muted);font-size:14px;font-weight:400">ignore</text><rect x="14" y="118" width="68" height="36" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="48" y="142" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600">2.0</text><rect x="106" y="118" width="60" height="36" rx="6" fill="var(--grad)" fill-opacity="0.3" stroke="var(--grad)" stroke-width="1.5"/><text x="136" y="142" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650">−1</text><line x1="172" y1="136" x2="191" y2="136" stroke="var(--muted)" stroke-width="2"/><path d="M196.0,136.0 L188.8,132.5 L188.8,139.5 z" fill="var(--muted)"/><text x="204" y="141" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:400">subtract 2.0</text><line x1="14" y1="172" x2="330" y2="172" stroke="var(--line)" stroke-width="1.5"/><text x="14" y="198" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">sum</text><text x="106" y="198" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:400">0.5 − 2.0 = −1.5</text><text x="14" y="226" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">times the scale</text><text x="126" y="226" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:600">0.3 × (−1.5) = −0.45</text></svg><figcaption><b>One output from three inputs.</b> The weights only say: add, ignore or subtract.</figcaption></figure>
+  <p>Such a matrix needs hardly any multiplications. It adds some inputs, subtracts others and multiplies once at the end.</p>
+  
+  <h2>Five weights fit into one byte</h2>
+  <p>Three values correspond to one digit in base 3. Five such digits have 3 × 3 × 3 × 3 × 3 = 243 combinations, and a byte has 256. So five weights fit into one byte, which is 1.6 bits per weight.</p>
+  <p>To store a weight, add 1 to it. This gives a digit 0, 1 or 2.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Weight</th><td class="mono">+1</td><td class="mono">0</td><td class="mono">&minus;1</td><td class="mono">&minus;1</td><td class="mono">+1</td></tr>
     <tr><th>Digit</th><td class="mono">2</td><td class="mono">1</td><td class="mono">0</td><td class="mono">0</td><td class="mono">2</td></tr>
     <tr><th>Worth</th><td class="mono">1</td><td class="mono">3</td><td class="mono">9</td><td class="mono">27</td><td class="mono">81</td></tr>
   </table></div>
-  <div class="eq">2 &times; 1 + 1 &times; 3 + 0 &times; 9 + 0 &times; 27 + 2 &times; 81 = 167</div>
-  <p>The byte 167 stores those five weights. That is 8 &divide; 5 = 1.6 bits per weight, against 32 in the file of chapter 19.</p>
-
+  <p>The five weights in the table give 2 × 1 + 1 × 3 + 0 × 9 + 0 × 27 + 2 × 81 = 167.</p>
+  
+  <h2>Try the packing yourself</h2>
+  <p>Tap a weight to change it. Which five weights give 0, and which give the largest number? The values 243 to 255 are never used.</p>
   <section class="bench" id="w-pack">
-    <h3>Pack five weights</h3>
-    <p class="try"><b>Try this.</b> Tap each weight to change it. Find the five weights that give the byte 0, and the five that give the largest byte. How many of the 256 values of a byte are never used?</p>
+    <h3>Five weights in one byte</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> Five weights of &minus;1 give the byte 0. Five weights of +1 give 242, the largest. The values 243 to 255 are never used: 13 of 256 are wasted, which is why this packing costs 1.6 bits per weight and not the 1.58 that three values strictly need.</p>
-
+  
+  <h2>The model is trained with rounded weights</h2>
+  <p>If a model is to work with three values, it has to be trained with them. This is called <dfn>quantization-aware training</dfn>. In each step the weights are rounded before the model calculates its answer. The exact weights are kept as well, and the training changes them.</p>
+  <figure class="fig" id="fig-qat">
+    <svg class="wide-art" viewBox="0 0 760 200" role="img" aria-labelledby="f23a">
+      <title id="f23a">Each training step. The full-precision weights are rounded to minus one, zero or plus one. The forward pass and the loss use the rounded weights. The gradient skips the rounding and adjusts the full-precision weights.</title>
+      <defs><marker id="c23a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+      <marker id="c23g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--grad)"/></marker></defs>
+      <rect x="16" y="40" width="170" height="60" rx="8" class="bx"/><text x="101" y="66" text-anchor="middle" class="t-big">kept weights</text><text x="101" y="86" text-anchor="middle" class="t-mono t-small">0.031  &minus;0.004  &minus;0.027</text>
+      <line x1="190" y1="70" x2="246" y2="70" class="ln" marker-end="url(#c23a)"/><text x="218" y="60" text-anchor="middle" class="t-small t-muted">round</text>
+      <rect x="250" y="40" width="170" height="60" rx="8" class="bx-fwd"/><text x="335" y="66" text-anchor="middle" class="t-big">used weights</text><text x="335" y="86" text-anchor="middle" class="t-mono t-small">+1     0     &minus;1</text>
+      <line x1="424" y1="70" x2="480" y2="70" class="ln-fwd" marker-end="url(#c23a)"/>
+      <rect x="484" y="40" width="130" height="60" rx="8" class="bx-fwd"/><text x="549" y="76" text-anchor="middle">forward pass</text>
+      <line x1="618" y1="70" x2="664" y2="70" class="ln-fwd" marker-end="url(#c23a)"/>
+      <rect x="668" y="46" width="76" height="48" rx="8" class="bx-grad"/><text x="706" y="76" text-anchor="middle">loss</text>
+      <path d="M706 98 L706 150 L101 150 L101 104" class="ln-grad" marker-end="url(#c23g)"/>
+      <text x="404" y="172" text-anchor="middle" class="t-small t-grad">the gradient goes past the rounding, straight to the kept weights</text>
+      <text x="335" y="24" text-anchor="middle" class="t-small t-muted">only these are stored in the file</text>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 330" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="14" y="6" width="200" height="46" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="114" y="25" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">exact weights</text><text x="114" y="43" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">0.031  −0.004  −0.027</text><line x1="114" y1="54" x2="114" y2="81" stroke="var(--muted)" stroke-width="2"/><path d="M114.0,86.0 L117.5,78.8 L110.5,78.8 z" fill="var(--muted)"/><text x="124" y="75" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">round</text><rect x="14" y="88" width="200" height="46" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="114" y="107" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">rounded weights</text><text x="114" y="125" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">+1  0  −1</text><line x1="114" y1="136" x2="114" y2="163" stroke="var(--muted)" stroke-width="2"/><path d="M114.0,168.0 L117.5,160.8 L110.5,160.8 z" fill="var(--muted)"/><rect x="14" y="170" width="200" height="46" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="114" y="189" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">calculate the answer</text><text x="114" y="207" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">forward pass</text><line x1="114" y1="218" x2="114" y2="245" stroke="var(--muted)" stroke-width="2"/><path d="M114.0,250.0 L117.5,242.8 L110.5,242.8 z" fill="var(--muted)"/><rect x="14" y="252" width="200" height="46" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="114" y="271" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">loss</text><text x="114" y="289" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">error of the answer</text><path d="M216 275 H262 V29 H222" style="stroke:var(--grad);stroke-width:2;fill:none"/><path d="M227 23.5 L218 29 L227 34.5 Z" style="fill:var(--grad)"/><text x="270" y="140" text-anchor="start" style="fill:var(--grad);font-size:13px;font-weight:600">the gradient</text><text x="270" y="157" text-anchor="start" style="fill:var(--grad);font-size:13px;font-weight:600">passes by the</text><text x="270" y="174" text-anchor="start" style="fill:var(--grad);font-size:13px;font-weight:600">rounding</text></svg></div>
+    <figcaption><b>One training step.</b> The model calculates with the rounded weights and learns with the exact ones. Only the rounded weights are stored in the file.</figcaption>
+  </figure>
+  <p>Rounding has no useful slope, because a small change of a weight usually leaves the rounded value the same. The backward pass of chapter 3 therefore ignores the rounding. If an exact weight is moved in the same direction many times, its rounded value changes at some point.</p>
+  
+  <h2>Which size is large enough?</h2>
+  <p>Two more things were removed: the table of the positions, which can be calculated, and the weights of the normalisation. Then models of different widths were trained, where the width is the number of values per vector.</p>
+  <figure class="fig"><svg viewBox="0 0 400 290" role="img" aria-labelledby="sv-tinysizes" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-tinysizes">Size of the file and wrong answers of 3,000. Ordinary weights, width 32, 8 bits: 27,676 bytes, 2 wrong. Ternary width 64: 20,369 bytes, none wrong. Ternary width 48: 11,618 bytes, 2 wrong. Ternary width 32: 5,327 bytes, 215 wrong.</title><text x="14" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">size of the file</text><text x="384" y="14" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">wrong of 3,000</text><text x="14" y="38" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">width 32, 8 bits</text><rect x="14" y="44" width="230" height="20" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="250" y="59" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">27.7 KB</text><text x="384" y="59" text-anchor="end" style="fill:var(--ink);font-size:14px;font-weight:650">2</text><text x="14" y="90" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">width 64, ternary</text><rect x="14" y="96" width="169.276" height="20" rx="2" fill="var(--ok)" fill-opacity="0.9"/><text x="189.276" y="111" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">20.4 KB</text><text x="384" y="111" text-anchor="end" style="fill:var(--ink);font-size:14px;font-weight:650">0</text><text x="14" y="142" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">width 48, ternary</text><rect x="14" y="148" width="96.5508" height="20" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="116.551" y="163" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">11.6 KB</text><text x="384" y="163" text-anchor="end" style="fill:var(--ink);font-size:14px;font-weight:650">2</text><text x="14" y="194" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">width 32, ternary</text><rect x="14" y="200" width="44.2698" height="20" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="64.2698" y="215" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">5.3 KB</text><text x="384" y="215" text-anchor="end" style="fill:var(--grad);font-size:14px;font-weight:650">215</text><text x="14" y="246" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">width 24, ternary</text><rect x="14" y="252" width="25.8039" height="20" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="45.8039" y="267" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">3.1 KB</text><text x="384" y="267" text-anchor="end" style="fill:var(--grad);font-size:14px;font-weight:650">3,000</text></svg><figcaption><b>Size of the file and wrong answers</b> for some of the models that were tried.</figcaption></figure>
+  <p>Ordinary weights work well in a narrow model. Ternary weights need a wider model, but each weight takes far less space. The model with width 64 has the smallest file among those that answer everything correctly. The complete table is below.</p>
+  <details class="watch"><summary>All models that were trained</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Model</th><th>Weights</th><th>Size of the file</th><th>Right, of 3,000</th></tr>
+    <tr><td>width 32, ordinary weights (32 bits)</td><td class="mono">26,048</td><td class="mono">104,192 bytes</td><td class="mono">2,999</td></tr>
+    <tr><td>the same, rounded to 8 bits afterwards</td><td class="mono">26,048</td><td class="mono">27,676 bytes</td><td class="mono">2,998</td></tr>
+    <tr><td>width 16, ordinary weights (32 bits)</td><td class="mono">6,880</td><td class="mono">27,520 bytes</td><td class="mono">2,911</td></tr>
+    <tr><td>the same, rounded to 8 bits afterwards</td><td class="mono">6,880</td><td class="mono">7,310 bytes</td><td class="mono">2,910</td></tr>
+    <tr><td>width 64, three-valued</td><td class="mono">101,248</td><td class="mono">20,369 bytes</td><td class="mono">3,000</td></tr>
+    <tr><td>width 48, three-valued</td><td class="mono">57,504</td><td class="mono">11,618 bytes</td><td class="mono">2,998</td></tr>
+    <tr><td>width 48, three-valued, MLP half as wide</td><td class="mono">39,072</td><td class="mono">7,930 bytes</td><td class="mono">2,982</td></tr>
+    <tr><td>width 40, three-valued</td><td class="mono">40,240</td><td class="mono">8,160 bytes</td><td class="mono">2,993</td></tr>
+    <tr><td>width 32, three-valued</td><td class="mono">26,048</td><td class="mono">5,327 bytes</td><td class="mono">2,785</td></tr>
+    <tr><td>width 32, three-valued, MLP half as wide</td><td class="mono">17,856</td><td class="mono">3,687 bytes</td><td class="mono">2,634</td></tr>
+    <tr><td>width 32, three-valued, one block</td><td class="mono">13,760</td><td class="mono">2,843 bytes</td><td class="mono">0</td></tr>
+    <tr><td>width 24, three-valued</td><td class="mono">14,928</td><td class="mono">3,105 bytes</td><td class="mono">0</td></tr>
+    <tr><td>width 16, three-valued</td><td class="mono">6,880</td><td class="mono">1,496 bytes</td><td class="mono">0</td></tr>
+  </table></div>
+  </details>
+  
+  <h2>The result has 20 KB</h2>
+  <p>The table compares the model of chapter 19 with the ternary model of width 64.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th></th><th>Chapter 19</th><th>This chapter</th></tr>
+    <tr><td>Size of the file</td><td class="mono">432,128 bytes</td><td class="mono">20,369 bytes</td></tr>
+    <tr><td>Bits per weight</td><td class="mono">32</td><td class="mono">1.61</td></tr>
+    <tr><td>Held-out questions right, of 3,000</td><td class="mono">3,000</td><td class="mono">3,000</td></tr>
+    <tr><td>Questions on number pairs seen in training, of 3,000</td><td class="mono">2,998</td><td class="mono">3,000</td></tr>
+    <tr><td>Small talk right, of 3</td><td class="mono">3</td><td class="mono">3</td></tr>
+    <tr><td>Tokens per second, numpy, one core</td><td class="mono">4,003</td><td class="mono">3,821</td></tr>
+    <tr><td>Tokens per second, plain Python, no numpy</td><td class="mono">not built</td><td class="mono">543</td></tr>
+  </table></div>
+  <p>The file is 21 times smaller, and all 3,000 answers are still correct. With numpy the model is not faster, because numpy multiplies by −1, 0 and +1 like by any other number. A program made for three values can save this work.</p>
+  
+  <h2>Compare the small and the large model</h2>
+  <p>Each question goes to both models. For calculations with numbers below 100 they write the same. Then ask something they were not trained for. Both give a wrong answer, and not always the same one.</p>
+  <section class="bench" id="w-tiny">
+    <h3>The small and the large model</h3>
+  </section>
+  
+  <h2>The model runs without any library</h2>
+  <p>The file <code>tiny_agent.py</code> contains the whole system: it reads the weights, runs the model and calls the tools. It uses only the standard library of Python and writes 543 tokens per second.</p>
+  <figure class="fig"><svg viewBox="0 0 400 176" role="img" aria-labelledby="sv-tinyparts" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-tinyparts">The assistant consists of tiny_agent.py with the program and tiny.bin with the weights, 19.9 KB. Both run in Python without a library.</title><rect x="14" y="8" width="156" height="66" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="92" y="34" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600;font-family:var(--mono)">tiny_agent.py</text><text x="92" y="56" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">model, loop, tools</text><rect x="190" y="8" width="156" height="66" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="268" y="34" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600;font-family:var(--mono)">tiny.bin</text><text x="268" y="56" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">weights, 19.9 KB</text><line x1="92" y1="78" x2="135.84" y2="107.226" stroke="var(--muted)" stroke-width="2"/><path d="M140.0,110.0 L135.9,103.1 L132.1,108.9 z" fill="var(--muted)"/><line x1="268" y1="78" x2="224.16" y2="107.226" stroke="var(--muted)" stroke-width="2"/><path d="M220.0,110.0 L227.9,108.9 L224.1,103.1 z" fill="var(--muted)"/><rect x="80" y="114" width="200" height="40" rx="7" fill="var(--ok)" fill-opacity="0.22" stroke="var(--ok)" stroke-width="1.5"/><text x="180" y="139" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600">Python, no library</text></svg><figcaption><b>The complete assistant in two files.</b></figcaption></figure>
+  <p>Most large models for your own computer are still rounded after the training, because this is cheap and works well at 4 bits. In 2025, Microsoft Research published BitNet b1.58 2B4T with 2 billion ternary weights and about 0.4 GB. It had to be trained with these weights from the start.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>Round a small matrix to three values, then use it on one input with additions only. The rule: the scale is the average size of the weights, ignoring their signs. Each weight is divided by the scale, rounded to the nearest whole number, and kept between &minus;1 and +1.</p>
-    <p class="predict"><b>Predict first.</b> Before you divide anything, look at the two columns of weights. After rounding, will both outputs stay close to the originals? If one goes wrong, which column, and because of which weight? Write your guess down.</p>
+    <p>Round a small matrix to three values and calculate its outputs with additions.</p>
+    <p class="predict"><b>Estimate first.</b> Look at the two columns. Will both outputs stay close to the original values after rounding? If not, which weight is the reason?</p>
     <div class="scroll"><table class="mini">
       <tr><th>Input</th><th>Value</th><th>Weight in column A</th><th>Weight in column B</th></tr>
       <tr><td>1</td><td class="mono">2</td><td class="mono">0.5</td><td class="mono">&minus;0.2</td></tr>
@@ -91,41 +153,27 @@
         <li>A: 2 + 3 &minus; (&minus;1) = 6, and 0.3 &times; 6 = 1.8. B: 1 &minus; 2 &minus; 3 = &minus;4, and 0.3 &times; (&minus;4) = &minus;1.2. Two multiplications in all, one per output.</li>
         <li>A: 2 &times; 0.5 + 1 &times; (&minus;0.1) + (&minus;1) &times; (&minus;0.3) + 3 &times; 0.2 = 1.0 &minus; 0.1 + 0.3 + 0.6 = 1.8, the same. B: 2 &times; (&minus;0.2) + 1 &times; 0.4 + (&minus;1) &times; 0 + 3 &times; (&minus;0.7) = &minus;0.4 + 0.4 + 0 &minus; 2.1 = &minus;2.1, against &minus;1.2.</li>
       </ol>
-      <p>Your prediction: column B goes wrong, because of its &minus;0.7. In column A the small errors happen to cancel. In column B the weight &minus;0.7, more than twice the scale, was cut to &minus;0.3, and the output lost almost half its size: one scale for the whole matrix cannot fit its small and its large weights at once. A model has thousands of such errors at the same moment, which is how rounding afterwards reached 0 of 3,000.</p>
+      <p>Column B gives a clearly wrong result because of its weight −0.7. This weight is more than twice the scale and is cut to −0.3. In column A the small errors cancel by chance. A model has thousands of such errors at the same time.</p>
     </details>
   </section>
-
-  <h2>Train it rounded</h2>
-  <p>Rounding a finished model to three values gave 0 of 3,000. The way out is to stop treating rounding as something done to a model afterwards.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Quantization-aware training</dfn> rounds the weights in every forward pass of training, so the model learns to do its job with the rounded values. The full-precision weights are kept underneath and are the ones gradient descent adjusts.</p>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>Rounding after the training has a limit. Our model kept 2,999 of 3,000 correct answers with 8 bits, 2,816 with 4 bits and none with three values.</li>
+      <li><a class="term" href="glossary.html#ternary">Ternary weights</a> are −1, 0 or +1. A matrix then needs mainly additions and subtractions.</li>
+      <li>In <a class="term" href="glossary.html#qat">quantization-aware training</a>, the model calculates with rounded weights and learns with exact ones.</li>
+      <li>The result has 20,369 bytes instead of 432,128 and answers all 3,000 questions correctly.</li>
+      <li>Fewer bits per weight may require more weights. Only a measurement shows which model is smaller.</li>
+    </ul>
   </div>
-
-  <figure class="fig" id="fig-qat">
-    <svg viewBox="0 0 760 200" role="img" aria-labelledby="f23a">
-      <title id="f23a">Each training step. The full-precision weights are rounded to minus one, zero or plus one. The forward pass and the loss use the rounded weights. The gradient skips the rounding and adjusts the full-precision weights.</title>
-      <defs><marker id="c23a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
-      <marker id="c23g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--grad)"/></marker></defs>
-      <rect x="16" y="40" width="170" height="60" rx="8" class="bx"/><text x="101" y="66" text-anchor="middle" class="t-big">kept weights</text><text x="101" y="86" text-anchor="middle" class="t-mono t-small">0.031  &minus;0.004  &minus;0.027</text>
-      <line x1="190" y1="70" x2="246" y2="70" class="ln" marker-end="url(#c23a)"/><text x="218" y="60" text-anchor="middle" class="t-small t-muted">round</text>
-      <rect x="250" y="40" width="170" height="60" rx="8" class="bx-fwd"/><text x="335" y="66" text-anchor="middle" class="t-big">used weights</text><text x="335" y="86" text-anchor="middle" class="t-mono t-small">+1     0     &minus;1</text>
-      <line x1="424" y1="70" x2="480" y2="70" class="ln-fwd" marker-end="url(#c23a)"/>
-      <rect x="484" y="40" width="130" height="60" rx="8" class="bx-fwd"/><text x="549" y="76" text-anchor="middle">forward pass</text>
-      <line x1="618" y1="70" x2="664" y2="70" class="ln-fwd" marker-end="url(#c23a)"/>
-      <rect x="668" y="46" width="76" height="48" rx="8" class="bx-grad"/><text x="706" y="76" text-anchor="middle">loss</text>
-      <path d="M706 98 L706 150 L101 150 L101 104" class="ln-grad" marker-end="url(#c23g)"/>
-      <text x="404" y="172" text-anchor="middle" class="t-small t-grad">the gradient goes past the rounding, straight to the kept weights</text>
-      <text x="335" y="24" text-anchor="middle" class="t-small t-muted">only these are stored in the file</text>
-    </svg>
-    <figcaption><b>One training step.</b> The model computes with three-valued weights and learns on the full-precision ones. When training ends, the kept weights are thrown away.</figcaption>
-  </figure>
-
-  <p>Rounding has no useful slope: move a weight a hair and its rounded value usually does not change at all. So the backward pass of chapter 3 pretends the rounding was not there and hands the gradient to the kept weight. A kept weight that is pushed the same way many times eventually crosses a boundary, and its rounded value flips.</p>
-  <pre class="code" data-src="ch23_tiny.py#ternary">def ternary(w):
+  <div class="note">
+    <h3>Rounding and training in code</h3>
+<pre class="code" data-src="ch23_tiny.py#ternary">def ternary(w):
     """Round a matrix to -1, 0 or +1 times ONE number. Returns the three-valued matrix and that number."""
     scale = np.abs(w).mean() + 1e-8
     return np.clip(np.round(w / scale), -1, 1), scale</pre>
-  <pre class="code" data-src="ch23_tiny.py#qat">def forward(self, idx, targets=None, trace=None):
+    <p>This rounds a matrix to three values and one scale.</p>
+<pre class="code" data-src="ch23_tiny.py#qat">def forward(self, idx, targets=None, trace=None):
     """Compute with the three-valued weights, learn on the full-precision ones underneath."""
     latent = self.p
     self.p = dict(latent)
@@ -138,60 +186,12 @@
         return super().forward(idx, targets, trace)
     finally:
         self.p = latent</pre>
-  <p class="src">From <code>code/ch23_tiny.py</code>. The forward pass of chapter 6, with each matrix replaced by its three-valued version times one trained number.</p>
-
-  <h2>Remove what the task does not use</h2>
-  <p>With weights this cheap, the rest of the file starts to matter. Three more things were taken out.</p>
-  <ul>
-    <li><strong>The position table.</strong> Chapter 4 learned one vector per position. Here the vector for each position is computed from sines and cosines, so nothing is stored. One trained number says how strongly positions count.</li>
-    <li><strong>The weights of the normalisation.</strong> Chapter 6's layer normalisation had a gain and an offset per number. Here it only rescales.</li>
-    <li><strong>Width.</strong> The model of chapter 19 used vectors of 64 numbers. Models of that width and of several narrower ones were trained, each for 6,000 steps on the same conversations, and graded on the same 3,000 questions.</li>
-  </ul>
-  <div class="scroll"><table class="mini">
-    <tr><th>Model</th><th>Weights</th><th>Size of the file</th><th>Right, of 3,000</th></tr>
-    <tr><td>width 32, ordinary weights (32 bits)</td><td class="mono">26,048</td><td class="mono">104,192 bytes</td><td class="mono">2,999</td></tr>
-    <tr><td>the same, rounded to 8 bits afterwards</td><td class="mono">26,048</td><td class="mono">27,676 bytes</td><td class="mono">2,998</td></tr>
-    <tr><td>width 16, ordinary weights (32 bits)</td><td class="mono">6,880</td><td class="mono">27,520 bytes</td><td class="mono">2,911</td></tr>
-    <tr><td>the same, rounded to 8 bits afterwards</td><td class="mono">6,880</td><td class="mono">7,310 bytes</td><td class="mono">2,910</td></tr>
-    <tr><td>width 64, three-valued</td><td class="mono">101,248</td><td class="mono">20,369 bytes</td><td class="mono">3,000</td></tr>
-    <tr><td>width 48, three-valued</td><td class="mono">57,504</td><td class="mono">11,618 bytes</td><td class="mono">2,998</td></tr>
-    <tr><td>width 48, three-valued, MLP half as wide</td><td class="mono">39,072</td><td class="mono">7,930 bytes</td><td class="mono">2,982</td></tr>
-    <tr><td>width 40, three-valued</td><td class="mono">40,240</td><td class="mono">8,160 bytes</td><td class="mono">2,993</td></tr>
-    <tr><td>width 32, three-valued</td><td class="mono">26,048</td><td class="mono">5,327 bytes</td><td class="mono">2,785</td></tr>
-    <tr><td>width 32, three-valued, MLP half as wide</td><td class="mono">17,856</td><td class="mono">3,687 bytes</td><td class="mono">2,634</td></tr>
-    <tr><td>width 32, three-valued, one block</td><td class="mono">13,760</td><td class="mono">2,843 bytes</td><td class="mono">0</td></tr>
-    <tr><td>width 24, three-valued</td><td class="mono">14,928</td><td class="mono">3,105 bytes</td><td class="mono">0</td></tr>
-    <tr><td>width 16, three-valued</td><td class="mono">6,880</td><td class="mono">1,496 bytes</td><td class="mono">0</td></tr>
-  </table></div>
-  <p>Read the table from the top. Ordinary weights tolerate a narrow model well: at width 32 the full-precision model misses one question, and rounding it to 8 bits costs one more. Three-valued weights need more width for the same result. At width 32 they miss 215 questions, at width 48 they miss 2, and at width 64 none.</p>
-  <p>Now compare sizes. Width 64 in three values takes 20,369 bytes and answers everything. Width 32 in 8 bits takes 27,676 bytes and misses 2. So the wider three-valued model is both smaller and better. Further down, the picture is less tidy. Below width 32 the three-valued models learned nothing useful in the steps they were given, while an ordinary model of width 16 still got 2,911 right. There is a floor here too. It is lower than the floor of rounding, and it is found by measuring.</p>
-
-  <h2>The result</h2>
-  <p>The condition was that the model must not get worse, so the chosen model is the smallest one that answered everything: width 64, the width chapter 19 used, with 101,248 three-valued weights. It was trained for 6,000 steps, about 7 minutes on one processor core. If you can live with 2 wrong answers in 3,000, the width-48 model does the job in 11,618 bytes.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th></th><th>Chapter 19</th><th>This chapter</th></tr>
-    <tr><td>Size of the file</td><td class="mono">432,128 bytes</td><td class="mono">20,369 bytes</td></tr>
-    <tr><td>Bits per weight</td><td class="mono">32</td><td class="mono">1.61</td></tr>
-    <tr><td>Held-out questions right, of 3,000</td><td class="mono">3,000</td><td class="mono">3,000</td></tr>
-    <tr><td>Questions on number pairs seen in training, of 3,000</td><td class="mono">2,998</td><td class="mono">3,000</td></tr>
-    <tr><td>Small talk right, of 3</td><td class="mono">3</td><td class="mono">3</td></tr>
-    <tr><td>Tokens per second, numpy, one core</td><td class="mono">4,003</td><td class="mono">3,821</td></tr>
-    <tr><td>Tokens per second, plain Python, no numpy</td><td class="mono">not built</td><td class="mono">543</td></tr>
-  </table></div>
-  <p>The file is 21 times smaller. It answers every one of the 3,000 held-out questions, as the large one does.</p>
-  <p>Notice the row for numpy: the two models run at about the same speed. Numpy multiplies by &minus;1, 0 and +1 exactly as it multiplies by any other number, so it gains nothing from the three values. The gain in arithmetic needs an engine written for them, which is the subject of the last section.</p>
-  <p>At 19.9 KB the whole model fits in the first and fastest layer of the processor's cache, the 48 KB one of chapter 22. It also fits on this page. The box in the experiment below holds every byte of it.</p>
-
-  <section class="bench" id="w-tiny">
-    <h3>Ask the small one</h3>
-    <p class="try"><b>Try this.</b> Ask a few sums. Each question goes to both models: the one of this chapter and the one of chapter 19. Look for a difference between their answers. Then ask for something neither was trained on.</p>
-  </section>
-
-  <p><strong>What you should have seen.</strong> On sums with numbers below 100 the two models write the same call and the same sentence. The model that is 21 times smaller does the job. Outside what they were trained on, both fail, and not always in the same way. Making a model smaller did not make it less general, because it was never general. It was built for one job and graded on that job.</p>
-
-  <h2>It runs on anything</h2>
-  <p>A model made of additions needs very little to run. <code>code/tiny_agent.py</code> is the whole agent in one file: it reads the 19.9 KB, runs the model and the tool loop, and uses nothing but Python's standard library.</p>
-  <pre class="code" data-src="tiny_agent.py#engine">def times(x, w):
+  <p class="src"><code>code/ch23_tiny.py</code></p>
+    <p>Each matrix is replaced by its rounded version, multiplied by one trained number.</p>
+  </div>
+  <div class="note">
+    <h3>The model without numpy in code</h3>
+<pre class="code" data-src="tiny_agent.py#engine">def times(x, w):
     """x @ W for a three-valued W: sums and differences, then one multiplication per output."""
     scale, add, sub = w[0], w[1], w[2]
     pick = x.__getitem__
@@ -229,46 +229,27 @@ def step(m, token, cache):
         hidden = [0.5 * v * (1 + math.tanh(0.7978845608 * (v + 0.044715 * v * v * v))) for v in hidden]
         x = [u + v for u, v in zip(x, times(hidden, layer['w2']))]
     return times(norm(x), m['out'])                         # one score per character</pre>
-  <p class="src">From <code>code/tiny_agent.py</code>. <code>times</code> is the matrix product: sums and differences, then one multiplication per output.</p>
-  <pre class="code" data-lang="text">python code/ch23_tiny.py --train       # about 7 minutes: train it and write runs/tiny.bin
+  <p class="src"><code>code/tiny_agent.py</code></p>
+    <p>The function <code>times</code> is the product with a ternary matrix.</p>
+<pre class="code" data-lang="text">python code/ch23_tiny.py --train       # about 7 minutes: train it and write runs/tiny.bin
 python code/ch23_tiny.py               # grade it on all 3,000 questions
 python code/tiny_agent.py "what is 23 times 45?"    # run it without numpy
 python code/ch23_tiny.py --sweep       # every candidate of the table (about an hour)</pre>
-  <p>It gives the same scores as the numpy version to within 0.000002, and the same answers on all 3,000 questions. It writes 543 tokens per second in plain Python, a language about five hundred times slower than numpy at arithmetic (chapter 18).</p>
-
-  <h2>At full size</h2>
-  <p>Most local models you download are still made the way chapter 9 described: trained at full precision, then rounded to 4 or 5 bits. That is the cheap route, because it needs no retraining, and at 4 bits it loses little.</p>
-  <p>Training with the rounding in place is the route below that. In 2025 Microsoft Research published a model of 2 billion weights trained from the start with three-valued weights, BitNet b1.58 2B4T, and reports 0.4 GB for its weights outside the embedding table. Its training was the expensive part: the model had to be trained that way from the first step, on 4 trillion tokens. An existing model cannot be converted.</p>
-  <p>The measurement of this chapter shows the trade in small. At equal width, three-valued weights did worse than ordinary ones. They needed a wider model to catch up, and still came out smaller. Whether that trade pays at full size depends on what training costs, which is why rounding afterwards remains the common choice.</p>
-
+    <p>The answers are the same as with the numpy version for all 3,000 questions.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>It is the same narrow job.</strong> This is not a small general assistant. It answers sums of two numbers below 100 in one phrasing, and three fixed lines of small talk. A general model has a floor on its size too, and it is many thousands of times higher.</p>
-    <p><strong>Two changes were needed before it trained at all.</strong> With the scale of each matrix derived from its kept weights, and positions added at a fixed strength, the width-32 model did not learn to copy numbers. Making each scale, and the strength of the positions, a trained number fixed that. The script contains only the version that worked.</p>
-    <p><strong>The training examples were laid out differently.</strong> Each row here is one conversation starting at position 0, as in chapter 21. Chapter 19 cut windows out of a long stream. The comparison between the two chapters is therefore not only about the weights.</p>
-    <p><strong>One run each.</strong> Every row of the tables is one training run with one seed. Another run moves the counts. The width-48 model was also trained for 12,000 steps in place of 6,000, and scored 2,964, fewer than before. More training was a different run, not a better one, and a narrow model that learned nothing here might learn with another seed.</p>
-    <p><strong>The activations are not rounded.</strong> The numbers flowing through the model are still ordinary floating-point numbers. Full-size systems of this kind round those as well, to 8 bits.</p>
-    <p><strong>Other ways to shrink a model.</strong> Training a small model to imitate a large one (distillation) and removing weights that matter least (pruning) are both left out.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The model has a very narrow task: calculations with two numbers below 100 and three lines of small talk. A general model needs many thousands of times more space.</p>
+    <p>The first version did not learn to copy numbers. It worked when the scales and the strength of the positions were trained as well.</p>
+    <p>The training examples were arranged differently from those of chapter 19, so the comparison is not only about the weights.</p>
+    <p>Each model was trained once. With another random start the numbers change a little.</p>
+    <p>Only the weights are rounded here. Large systems of this kind also round the numbers that pass through the model.</p>
+    <p>Two further methods are not covered: training a small model to imitate a large one, and removing unimportant weights.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>Rounding a trained model has a floor. The model of chapter 19 keeps 2,999 of 3,000 answers at 8 bits, 2,816 at 4 bits and none at three values.</li>
-      <li><a class="term" href="glossary.html#ternary">Ternary weights</a> are &minus;1, 0 or +1 times one scale per matrix. A matrix product becomes sums and differences, and five weights fit in a byte.</li>
-      <li><a class="term" href="glossary.html#qat">Quantization-aware training</a> rounds in every forward pass and lets the gradient adjust full-precision weights kept underneath. The model learns to work rounded.</li>
-      <li>The result is 20,369 bytes against 432,128, 21 times smaller, with 3,000 of 3,000 held-out questions right. It runs in plain Python with no library.</li>
-      <li>Smaller has a price that has to be measured. At width 32, three-valued weights miss 215 questions where ordinary ones miss 1, and below width 32 they learned nothing.</li>
-    </ul>
-  </div>
-
-  <div class="stick" data-draw="fig-qat" data-explain="ternary,qat,quantization,gradient,held-out"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The chapter 19 model rounded to three values scores 0. A model trained with three values scores almost everything. Both files hold only &minus;1, 0 and +1. What is the difference?</summary><p>Which model the values belong to. The first set are the nearest three-valued neighbours of weights that were trained to work at full precision; nothing ever checked that the neighbours work. The second set were used in every forward pass of training, so the loss was measured on them and the training adjusted them until they worked.</p></details>
-  <details class="check"><summary>Why does a ternary weight need 1.6 bits in the file and not 2?</summary><p>Because weights are packed five to a byte. Five three-valued digits make 243 combinations, which fit in the 256 values of one byte: 8 bits for 5 weights is 1.6 each. Storing each weight on its own would need 2 bits, since 1 bit holds only two values.</p></details>
-  <details class="check"><summary>Rounding gives no gradient. How can a model be trained through it?</summary><p>The backward pass treats the rounding as if it were not there and passes the gradient to the full-precision weight kept underneath. That weight moves a little at each step, and when it crosses a boundary its rounded value changes.</p></details>
-  <details class="check"><summary>You need the smallest file that passes a test. Why is "use fewer bits" not always the answer?</summary><p>Because fewer bits per weight can require more weights. Here the three-valued model needed width 64 to answer everything, where a full-precision model of width 32 missed a single question. Size is weights times bits, and the two pull against each other. The table settles it, not a rule.</p></details>
+  <details class="check"><summary>A finished model rounded to three values answers nothing correctly. A model trained with three values answers everything. What is the difference?</summary><p>The rounded values of the first model were never tested during the training. Those of the second were used in every training step and adjusted until they worked.</p></details>
+  <details class="check"><summary>Why does a ternary weight need 1.6 bits in the file and not 2?</summary><p>Five weights are packed into one byte. 8 bits for 5 weights are 1.6 bits each. A single weight stored alone would need 2 bits.</p></details>
+  <details class="check"><summary>Rounding has no useful slope. How can the model be trained?</summary><p>The backward pass ignores the rounding and changes the exact weight. When this weight crosses a limit, its rounded value changes.</p></details>
+  <details class="check"><summary>Why does the use of fewer bits not always give a smaller file?</summary><p>The model may then need more weights. Here the ternary model needed width 64, while ordinary weights with width 32 missed only one question.</p></details>
 </main>
 
 <script src="assets/agent.js"></script>

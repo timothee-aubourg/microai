@@ -25,13 +25,10 @@
 <main>
   <p class="where">Chapter 22</p>
   <h1>Where the weights are stored</h1>
-  <p class="question">A model writes as fast as memory delivers its weights. Which memory, and what happens when the model is too big for it?</p>
-
-  <p>Chapter 18 gave one rule for the speed of a large model: tokens per second is at most the memory's speed divided by the model's size. It treated memory as one thing. A real computer has several memories, and they differ a great deal in size and in speed. Three questions sort them out. How much does it hold? How fast does it deliver? And which processor can reach it?</p>
-  <p>This chapter follows the weights through each of those places: the small fast memory inside the processor, ordinary RAM, the memory on a graphics card, the single shared pool of recent laptops and small desktops, and the disk the file came from.</p>
-
-  <h2>A ladder of memories</h2>
-  <p>Start with something you can measure on any machine. Take a block of numbers and read all of it, again and again, and count the gigabytes read per second. Then make the block bigger. <code>code/ch22_memory.py</code> does this with blocks from 256 KB to 1 GB. This is what it printed on the computer that built this course.</p>
+  <p>A large model writes only as fast as its weights are loaded from memory (chapter 18). A computer has several memories, and they differ in size and speed. This chapter compares them and calculates what happens when a model does not fit into the fast one. It also shows why a long conversation needs additional memory, and why a program can start before the model is fully loaded.</p>
+  
+  <h2>Large memories are slower</h2>
+  <p>A program reads a block of numbers again and again and measures the speed. Then it does the same with larger blocks.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Size of the block</th><th>Read per second, one core</th></tr>
     <tr><td class="mono">256 KB</td><td class="mono">43.0 GB</td></tr>
@@ -42,21 +39,12 @@
     <tr><td class="mono">256 MB</td><td class="mono">22.0 GB</td></tr>
     <tr><td class="mono">1 GB</td><td class="mono">16.4 GB</td></tr>
   </table></div>
-  <p>The same instruction, on the same processor, runs about 4 times faster on a small block than on a large one. Nothing changed in the arithmetic. What changed is where the block sits.</p>
-  <p>A processor keeps a little memory of its own, on the same chip, a few millimetres from where the arithmetic happens. This one has three layers of it, of 48 KB, 2 MB and 260 MB, each larger and slower than the one before. The steps in the table are those layers. Blocks up to 1 MB fit in the 2 MB layer. Blocks from 4 MB to 256 MB fit only in the 260 MB layer. The 1 GB block fits in none of them. It has to come from the RAM modules elsewhere on the board, and the processor has to wait for it.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>The <dfn>cache</dfn> of a processor is a small, very fast memory on the processor's own chip. It holds copies of the data used most recently. It is not the KV cache of chapter 8, which is something a program keeps.</p>
-    <p><dfn>RAM</dfn> is the main memory of the computer: large, slower than the cache, and emptied when the power goes off.</p>
-    <p><dfn>Memory bandwidth</dfn> is how many gigabytes per second a memory can deliver to the processor that reads it.</p>
-  </div>
-
-  <h3>By hand: where does our model sit?</h3>
-  <p>Our model has 345,504 weights of 4 bytes each: 345,504 &times; 4 = 1,382,016 bytes, about 1.4 MB. That fits in the 2 MB layer of this processor's cache. So memory is not what limits it, as chapter 18 found.</p>
-  <p>A model of 8 billion weights at 4.85 bits each takes 8 &times; 4.85 &divide; 8 = 4.85 GB. No cache holds that. Every token it writes, all 4.85 GB travel from RAM to the processor, at the speed of the bottom row of the table.</p>
-
+  <p>The smallest blocks are read up to four times as fast as the largest one. The processor and the program are the same. The difference comes from the place where the block is stored.</p>
+  
+  <h2>Data is stored in three places</h2>
+  <p>Every processor has a small and very fast memory on its own chip, the <dfn>cache</dfn>. The main memory of the computer is called <dfn>RAM</dfn>. It is larger and slower. The disk is the largest and slowest and keeps its content without power.</p>
   <figure class="fig">
-    <svg viewBox="0 0 760 210" role="img" aria-labelledby="f22a">
+    <svg class="wide-art" viewBox="0 0 760 210" role="img" aria-labelledby="f22a">
       <title id="f22a">Three places for data, from the processor outward: the cache on the processor's chip, small and fastest; RAM on the board, large and slower; the disk, largest and slowest, which keeps its contents without power.</title>
       <defs><marker id="c22a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <rect x="16" y="60" width="130" height="80" rx="8" class="bx-fwd"/><text x="81" y="96" text-anchor="middle" class="t-big">processor</text><text x="81" y="118" text-anchor="middle" class="t-small t-muted">does the arithmetic</text>
@@ -68,20 +56,16 @@
       <rect x="578" y="30" width="166" height="140" rx="8" class="bx-soft"/><text x="661" y="96" text-anchor="middle" class="t-big">disk</text><text x="661" y="116" text-anchor="middle" class="t-small t-muted">hundreds of GB</text>
       <text x="260" y="190" text-anchor="middle" class="t-small">fastest</text><text x="449" y="190" text-anchor="middle" class="t-small">slower</text><text x="661" y="190" text-anchor="middle" class="t-small">slowest, keeps its contents</text>
       <text x="81" y="40" text-anchor="middle" class="t-small t-muted">on one chip</text><line x1="16" y1="46" x2="320" y2="46" class="ln-dash"/>
-    </svg>
-    <figcaption><b>Each step outward is larger and slower.</b> A model's weights are read from the first place, counting from the left, that is big enough to hold them all.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 250" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="14" y="8" width="110" height="30" rx="5" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><text x="24" y="28" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">cache</text><text x="14" y="58" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">KB to MB, on the processor chip</text><text x="134" y="28" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">fastest</text><rect x="14" y="88" width="210" height="30" rx="5" fill="var(--prob)" fill-opacity="0.35" stroke="var(--prob)" stroke-width="1.5"/><text x="24" y="108" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">RAM</text><text x="14" y="138" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">GB, on the board</text><text x="234" y="108" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">slower</text><rect x="14" y="168" width="320" height="30" rx="5" fill="var(--grad)" fill-opacity="0.35" stroke="var(--grad)" stroke-width="1.5"/><text x="24" y="188" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">disk</text><text x="14" y="218" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">hundreds of GB, keeps its content</text><text x="326" y="188" text-anchor="end" style="fill:var(--ink);font-size:13px;font-weight:400">slowest</text></svg></div>
+    <figcaption><b>Three places for data.</b> The weights are read from the fastest place that is large enough for all of them.</figcaption>
   </figure>
-
-  <h2>Two pools and a narrow door</h2>
-  <p>Chapter 18 showed why this arithmetic wants a graphics processor. A graphics card brings its own memory with it, soldered beside its processor and built for speed. A desktop computer with such a card therefore has two separate pools of memory, each next to its own processor.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p><dfn>VRAM</dfn> is the memory on a graphics card. Only the graphics processor reads it directly. It is several times faster than RAM and, on cards sold to individuals, between 8 and 32 GB.</p>
-    <p>To <dfn>offload</dfn> layers is to place some of a model's layers on the graphics card and leave the rest in RAM, to be computed by the CPU.</p>
-  </div>
-  <p>The two pools are joined by a slot on the board. That link is the narrow door. By its specification it carries about 32 GB per second in the version common on current boards (16 lanes, each of 16 gigabits per second), against 1,008 GB per second inside a GeForce RTX 4090. So nobody fetches weights through it for every token. The weights cross it once, when the model is loaded. After that, each layer is computed by the processor that sits next to it, and only the small vector for the current token crosses from one side to the other.</p>
-
+  <p>Our model has 345,504 weights of 4 bytes, about 1.4 MB, and fits into the cache. A model with 8 billion weights at 4.85 bits needs 4.85 GB. For each token, all of it has to come from RAM or from the memory of a graphics card.</p>
+  <p>This cache is not the KV cache of chapter 8, which is a table that the program keeps.</p>
+  
+  <h2>A graphics card has its own memory</h2>
+  <p>The memory on a graphics card is called <dfn>VRAM</dfn>. It is several times faster than RAM, and cards for personal computers have between 8 and 32 GB of it. In a computer with one memory for both processors, this memory is larger but slower.</p>
   <figure class="fig" id="fig-pools">
-    <svg viewBox="0 0 760 250" role="img" aria-labelledby="f22b">
+    <svg class="wide-art" viewBox="0 0 760 250" role="img" aria-labelledby="f22b">
       <title id="f22b">Left: a desktop with a graphics card. The CPU has RAM, the GPU has its own VRAM, and a narrow link joins the two sides. Right: unified memory. CPU and GPU sit on one chip and both read the same single pool.</title>
       <text x="16" y="24" class="t-big">Two pools</text>
       <rect x="16" y="40" width="150" height="50" rx="8" class="bx-fwd"/><text x="91" y="70" text-anchor="middle">CPU</text>
@@ -100,36 +84,32 @@
       <rect x="426" y="110" width="318" height="100" rx="8" class="bx-prob"/><text x="585" y="150" text-anchor="middle" class="t-big">unified memory</text><text x="585" y="172" text-anchor="middle" class="t-small t-muted">16 to 512 GB, 150 to 1,200 GB/s</text>
       <line x1="506" y1="90" x2="506" y2="110" class="ln-fwd"/><line x1="664" y1="90" x2="664" y2="110" class="ln-fwd"/>
       <text x="585" y="234" text-anchor="middle" class="t-small">both processors read the same weights, in place</text>
-    </svg>
-    <figcaption><b>Two ways to build a computer.</b> Left, the fast memory is small and belongs to the graphics card. Right, there is one memory for everything: not as fast, and much larger.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 410" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">two memories</text><rect x="14" y="28" width="140" height="32" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="84" y="48" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">CPU</text><rect x="190" y="28" width="140" height="32" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="260" y="48" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">GPU</text><line x1="84" y1="92" x2="84" y2="68" stroke="var(--muted)" stroke-width="2"/><path d="M84.0,63.0 L80.5,70.2 L87.5,70.2 z" fill="var(--muted)"/><line x1="260" y1="92" x2="260" y2="68" stroke="var(--muted)" stroke-width="2"/><path d="M260.0,63.0 L256.5,70.2 L263.5,70.2 z" fill="var(--muted)"/><rect x="14" y="94" width="140" height="66" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="84" y="114" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">RAM</text><text x="84" y="131" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">large</text><text x="84" y="148" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">about 90 GB/s</text><rect x="190" y="94" width="140" height="66" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="260" y="114" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">VRAM</text><text x="260" y="131" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">12 to 32 GB</text><text x="260" y="148" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">670–1,790 GB/s</text><line x1="154" y1="44" x2="190" y2="44" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 3"/><text x="172" y="178" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">a slow connection joins the two sides</text><line x1="14" y1="202" x2="330" y2="202" stroke="var(--line)" stroke-width="1.5"/><text x="14" y="232" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">one shared memory</text><rect x="14" y="242" width="140" height="32" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="84" y="262" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">CPU</text><rect x="190" y="242" width="140" height="32" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="260" y="262" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">GPU</text><line x1="84" y1="306" x2="84" y2="282" stroke="var(--muted)" stroke-width="2"/><path d="M84.0,277.0 L80.5,284.2 L87.5,284.2 z" fill="var(--muted)"/><line x1="260" y1="306" x2="260" y2="282" stroke="var(--muted)" stroke-width="2"/><path d="M260.0,277.0 L256.5,284.2 L263.5,284.2 z" fill="var(--muted)"/><rect x="14" y="308" width="316" height="66" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="172" y="328" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">unified memory</text><text x="172" y="345" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">16 to 512 GB</text><text x="172" y="362" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">150–1,200 GB/s</text><text x="172" y="396" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">both processors read the same weights</text></svg></div>
+    <figcaption><b>Two ways to build a computer.</b> Left, the graphics card has a fast memory of its own. Right, both processors share one memory.</figcaption>
   </figure>
-
-  <h3>By hand: a model that does not quite fit</h3>
-  <p>Take a model of 40 GB, a card with 24 GB of VRAM that delivers 1,008 GB per second, and desktop RAM that delivers 89.6 GB per second. The card takes 24 GB of layers. The other 16 GB stay in RAM.</p>
-  <p>For each token, every weight is read once, each from where it sits. So it is the times that add up.</p>
+  <p>The connection between card and computer is slow, about 32 GB per second. The weights therefore pass through it only once, when the model is loaded.</p>
+  
+  <h2>A model that does not fit is divided</h2>
+  <p>If a model is larger than the VRAM, some of its layers stay in RAM and are calculated by the CPU. This is called <dfn>offloading</dfn>: only a part of the layers is given to the graphics card.</p>
+  <p>Here is an example with a model of 40 GB and a card with 24 GB. For each token, the time for both parts has to be added.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Where</th><th>Weights there</th><th>Delivered at</th><th>Time per token</th></tr>
     <tr><td>VRAM</td><td class="mono">24 GB</td><td class="mono">1,008 GB/s</td><td class="mono">24 &divide; 1,008 = 0.024 s</td></tr>
     <tr><td>RAM</td><td class="mono">16 GB</td><td class="mono">89.6 GB/s</td><td class="mono">16 &divide; 89.6 = 0.179 s</td></tr>
     <tr><td>Both</td><td class="mono">40 GB</td><td></td><td class="mono">0.202 s</td></tr>
   </table></div>
-  <p>One token every 0.202 seconds is at most 4.9 tokens per second. The smaller part of the model, the part in RAM, takes more than seven times as long as the larger part on the card. With all 40 GB in RAM the ceiling would be 2.2. With a 24 GB model entirely on the card it would be 42.</p>
-  <div class="eq">tokens per second &le; 1 / (GB in the first memory / its speed + GB in the second / its speed + &hellip;)</div>
-  <p>This counts the weights only. Each new token also reads the whole KV cache, which grows with the conversation (see below), so with a long context the real ceiling is lower still.</p>
-
+  <p>This gives at most 1 / 0.202 = 4.9 tokens per second. The smaller part in RAM takes seven times as long as the larger part on the card.</p>
+  <div class="eq">tokens per second ≤ 1 / (GB on the card / its speed + GB in RAM / its speed)</div>
+  
+  <h2>A few gigabytes in RAM halve the speed</h2>
+  <p>Keep the RTX 4090 and raise the size of the model from 20 to 30 GB. Up to 24 GB, the limit falls slowly to 42 tokens per second. At 26 GB it is only 22, although just 2 GB are in RAM.</p>
+  <p>Then choose a computer with one shared memory. The limit starts lower and falls without a jump.</p>
   <section class="bench" id="w-fit">
-    <h3>Where does it go, and how fast is that?</h3>
-    <p class="try"><b>Try this.</b> Keep the GeForce RTX 4090 and move the model's size from 20 GB up through 24, 26 and 30 GB. Watch the ceiling as the first gigabytes spill into RAM. Then choose a machine with unified memory and repeat.</p>
+    <h3>Size of the model and speed</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> Up to 24 GB the ceiling falls gently, as chapter 18 predicts: 50 tokens per second at 20 GB, 42 at 24 GB. Then it drops off a ledge. At 26 GB it is 22, about half, although only 2 GB of the 26 are in RAM. Those 2 GB are read eleven times more slowly, and take about as long as the 24 GB on the card. On a machine with unified memory there is no ledge. The same slide gives a smooth curve that starts lower and keeps going, far past the sizes where the card had already given up.</p>
-
-  <h2>One pool</h2>
-  <p>The second way to build a computer puts the CPU and the graphics processor on one chip and gives them a single memory to share.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Unified memory</dfn> is one pool of memory that the CPU and the graphics processor both read directly. There is no separate VRAM, and nothing has to be copied from one side to the other.</p>
-  </div>
-  <p>Phones have always been built this way. Apple's computers have been since 2020, and several small desktops sold for running models locally now are too. These are the makers' published figures, with the ceiling of this chapter's 40 GB model worked out from them.</p>
+  
+  <h2>Shared memory is larger and slower</h2>
+  <p>If CPU and GPU read the same memory, it is called <dfn>unified memory</dfn>. Phones, newer Apple computers and some small desktop computers are built like this.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Machine</th><th>Memory a model can use</th><th>Bandwidth</th><th>40 GB model, at most</th></tr>
     <tr><td>GeForce RTX 5090 (a card, for comparison)</td><td class="mono">32 GB</td><td class="mono">1,792 GB/s</td><td class="mono">does not fit</td></tr>
@@ -139,39 +119,40 @@
     <tr><td>AMD Ryzen AI Max+ 395</td><td class="mono">up to 96 of 128 GB</td><td class="mono">256 GB/s</td><td class="mono">6.4 tokens/s</td></tr>
     <tr><td>NVIDIA DGX Spark</td><td class="mono">128 GB</td><td class="mono">273 GB/s</td><td class="mono">6.8 tokens/s</td></tr>
   </table></div>
-  <p>Three things follow from the table.</p>
-  <ul>
-    <li><strong>Unified memory is slower than VRAM and much larger.</strong> A model that fits on a card runs faster on the card. A model that does not fit on any card you own runs on the unified machine, and that is the comparison that counts.</li>
-    <li><strong>The pool is shared with everything else.</strong> The operating system, the browser and the model all draw on it, so the whole of it is never free for weights. Makers set a limit: on the AMD machine above, up to 96 of the 128 GB can be assigned to the graphics processor.</li>
-    <li><strong>It is fixed at purchase.</strong> To reach those speeds the memory is soldered next to the chip. You cannot add more later, as you can with RAM modules or a second graphics card.</li>
-  </ul>
-  <p>This is also why chapter 20's experts matter so much on these machines. A mixture of experts needs a great deal of memory to hold and reads only a small part of it for each token. A large, moderately fast pool is exactly what that asks for.</p>
-
-  <h2>The context needs room too</h2>
-  <p>The weights are not the only thing that must fit. Chapter 8 introduced the KV cache: for every token in the window, every layer keeps one key and one value, so that earlier tokens need not be recomputed. It sits in the same fast memory as the weights, and it grows with the length of the conversation.</p>
-  <h3>By hand</h3>
-  <p>Our model has 3 layers, vectors of 96 numbers and a window of 64 tokens. Two vectors per token per layer:</p>
-  <div class="eq">2 &times; 3 layers &times; 96 numbers &times; 64 tokens = 36,864 numbers = 147,456 bytes</div>
-  <p>That is about a tenth of the 1.4 MB of weights. Now a full-size model. Llama 3.1 8B has 32 layers and keys of 1,024 numbers, stored on 2 bytes each.</p>
+  <p class="src">Published data of the makers. The last column is calculated.</p>
+  <p>A model that fits on a graphics card runs faster there. A larger model may run only on a computer with shared memory. The operating system and other programs use this memory too, so it is never completely free for the model. In most cases it cannot be extended later.</p>
+  <p>Models with experts (chapter 20) suit such computers well, because they need much memory and read only a small part of it for each token.</p>
+  
+  <h2>A long conversation needs memory too</h2>
+  <p>The KV cache stores two vectors for each token in each layer and is kept in the same fast memory. The table shows its size for Llama 3.1 8B, with 32 layers and vectors of 1,024 numbers with 2 bytes each.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Tokens in the window</th><th>KV cache</th><th>Weights at 4.85 bits</th></tr>
     <tr><td class="mono">8,192</td><td class="mono">1.1 GB</td><td class="mono">4.85 GB</td></tr>
     <tr><td class="mono">131,072</td><td class="mono">17.2 GB</td><td class="mono">4.85 GB</td></tr>
   </table></div>
-  <p>With the window filled to the 131,072 tokens this model allows, the cache is three and a half times the size of the model. A long session with an agent (chapter 16) can run out of memory with a model that fitted easily at the start.</p>
-
+  <p>With a full window of 131,072 tokens, the cache is three and a half times as large as the model.</p>
+  
+  <h2>Find the longest conversation that fits</h2>
+  <p>Take the model with 8 billion weights and a card with 12 GB, and make the context longer. The limit is a little above 50,000 tokens. Beyond this, the program refuses the request or moves a part of the model to RAM, where it becomes slow.</p>
   <section class="bench" id="w-room">
-    <h3>Does it still fit with its context?</h3>
-    <p class="try"><b>Try this.</b> Take the 8-billion-weight model on a 12 GB card. It fits. Now lengthen the context step by step, and find the length at which it stops fitting. Then try the same on a machine with more memory.</p>
+    <h3>Memory for model and conversation</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> At 8,192 tokens the model and its cache take 5.9 GB of the 12. The total passes 12 GB a little above 50,000 tokens. Nothing about the model changed. Only the conversation got longer. When that happens a runtime either refuses the request, or moves part of the model to RAM and falls off the ledge of the first experiment.</p>
-
+  
+  <h2>Model files are loaded only where needed</h2>
+  <p>The program <code>ch22_memory.py</code> opens a file of 256 MB in two ways.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>How</th><th>Time before the first number can be used</th></tr>
+    <tr><td>Read the whole file into memory</td><td class="mono">115 ms</td></tr>
+    <tr><td>Map the file, then use its first 4 KB</td><td class="mono">1.16 ms</td></tr>
+  </table></div>
+  <p>To <dfn>map</dfn> a file means that it appears as memory without being copied. The operating system loads each part when it is used for the first time. Programs such as llama.cpp open model files in this way, so they start quickly.</p>
+  <p>There is a risk. If the model is larger than the free memory, parts are removed and loaded from the disk again and again. The model still runs, but it may need several seconds for each token.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper, a pencil and a calculator · about 15 minutes</p>
     <p>A model of 14 billion weights at 4 bits each has 40 layers and keys of 1,024 numbers, stored on 2 bytes each. It runs on a graphics card with 16 GB of VRAM that delivers 448 GB per second. The computer's RAM delivers 89.6 GB per second.</p>
-    <p class="predict"><b>Predict first.</b> When the conversation grows long and a little of the model has to move to RAM, will the speed drop by a few percent or by about half? Write your guess down.</p>
+    <p class="predict"><b>Estimate first.</b> The conversation becomes long, and a small part of the model has to move to RAM. Does the speed fall by a few percent or by about half?</p>
     <ol>
       <li>How many GB are the weights, and what is the ceiling in tokens per second when they are all on the card?</li>
       <li>How many bytes of KV cache does one token of context need? How much is that at 16,384 tokens, and do model and cache still fit?</li>
@@ -185,33 +166,39 @@
         <li>The cache has 16 − 7 = 9 GB of room. 9,000,000,000 ÷ 163,840 is about 54,900 tokens.</li>
         <li>At 65,536 tokens the cache is 10.74 GB, and with the weights 17.74 GB: 1.74 GB too many. So 1.74 GB of weights go to RAM and 7 − 1.74 = 5.26 GB stay on the card. Time per token: 5.26 ÷ 448 = 0.0117 s, plus 1.74 ÷ 89.6 = 0.0194 s, 0.0312 s in all. The ceiling is 1 ÷ 0.0312 = 32 tokens per second.</li>
       </ol>
-      <p>Your prediction: from 64 tokens per second to 32. The same model on the same card writes half as fast because the conversation got longer, and the 1.74 GB in RAM take more time than the 5.26 GB on the card.</p>
+      <p>The limit falls from 64 to 32 tokens per second. The model and the card are the same, but the 1.74 GB in RAM take more time than the 5.26 GB on the card.</p>
     </details>
   </section>
-
-  <h2>Getting it into memory</h2>
-  <p>Before any of this, the file has to get from the disk into memory. There are two ways to open it, and <code>ch22_memory.py</code> times both on a file of 256 MB.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>How</th><th>Time before the first number can be used</th></tr>
-    <tr><td>Read the whole file into memory</td><td class="mono">115 ms</td></tr>
-    <tr><td>Map the file, then use its first 4 KB</td><td class="mono">1.16 ms</td></tr>
-  </table></div>
-  <div class="def"><span class="kind">Definition</span>
-    <p>To <dfn>map</dfn> a file is to ask the operating system to make it appear as memory without copying it. Each part is fetched from the disk the first time it is touched.</p>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, twelve books, a table and a shelf in another room, a watch · about 8 minutes</p>
+    <p>The table is the VRAM, the shelf is the RAM, and a slip of paper is the vector of the token.</p>
+    <ol>
+      <li>Put eight books open on the table and four on the shelf. One of you, the GPU, sits at the table. The other, the CPU, stands by the shelf and may hold only one book at a time.</li>
+      <li>The GPU makes a mark on the slip for each of its eight books, then carries the slip to the CPU. The CPU takes each of its four books down in turn, makes a mark, and puts it back. Time the two halves separately.</li>
+      <li>Move two of the shelf books to the table and play again.</li>
+    </ol>
+    <p>The four books on the shelf take at least as long as the eight on the table. Both times are added, so the small part in the slow memory determines the speed. Only the slip was carried between the two places.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>Cache, RAM and disk are three places for data. Each is larger and slower than the one before.</li>
+      <li>A graphics card has its own fast memory, the <a class="term" href="glossary.html#vram">VRAM</a>. If a model does not fit, it is <a class="term" href="glossary.html#offload">divided</a>, and the times for both parts are added.</li>
+      <li><a class="term" href="glossary.html#unified-memory">Unified memory</a> is shared by CPU and GPU. It is larger and slower than VRAM.</li>
+      <li>The KV cache grows with the conversation and can become larger than the model.</li>
+      <li>Model files are <a class="term" href="glossary.html#memory-map">mapped</a>. If memory is short, every token waits for the disk.</li>
+    </ul>
   </div>
-  <p>Runtimes such as llama.cpp map the model file. The program starts at once, two programs that use the same model share one copy, and if memory runs short the operating system can drop pages of the file and fetch them again later.</p>
-  <p>That last convenience is also a trap. If the model is larger than the free memory, the system keeps dropping and refetching pages, and every token then waits for the disk. A fast disk delivers a few gigabytes per second, a small fraction of what RAM does. The model still runs, at a token every few seconds, and nothing on the screen says why.</p>
-
-  <h2>Other places a model runs</h2>
-  <ul>
-    <li><strong>Several graphics cards.</strong> The layers are divided among the cards, and the vector for the current token is handed from one to the next. Their memories add up, so two 24 GB cards hold a 40 GB model. The speed is still that of one card's memory, because each weight is still read once per token.</li>
-    <li><strong>A phone.</strong> Unified memory, usually 8 to 16 GB shared with everything else, at well under 100 GB per second. Small models at a few bits per weight are what fit, which is the subject of chapter 23.</li>
-    <li><strong>A neural processing unit.</strong> Many recent laptops and phones carry a third processor built to run small networks at very low power. Whether a given runtime can use it for a language model depends on the runtime and on the model. Check before counting on it.</li>
-    <li><strong>A data-centre card.</strong> The same design as a desktop card with more memory, of a faster kind, and many of them wired together. The sums of this chapter are the same sums with larger numbers.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch22_memory.py#ladder">def read_speed(nbytes, seconds=0.25):
+  <div class="note">
+    <h3>Other computers</h3>
+    <p>Several graphics cards can share the layers of a model. Their memories add up, but the speed stays that of one card.</p>
+    <p>Phones have unified memory of about 8 to 16 GB with less than 100 GB per second. Small models fit (chapter 23).</p>
+    <p>Many laptops and phones have an additional processor for neural networks. Whether a language model can use it depends on the program.</p>
+  </div>
+  <div class="note">
+    <h3>Measuring the speed in code</h3>
+<pre class="code" data-src="ch22_memory.py#ladder">def read_speed(nbytes, seconds=0.25):
     """Read a block of `nbytes` again and again. Returns gigabytes read per second."""
     block = np.ones(nbytes // 4, dtype=np.float32)
     np.dot(block, block)                              # once to warm up
@@ -223,18 +210,25 @@
 
 def ladder(sizes):
     return [(n, max(read_speed(n) for _ in range(3))) for n in sizes]</pre>
-  <p class="src">From <code>code/ch22_memory.py</code>. The ladder: read a block again and again and count the gigabytes.</p>
-  <pre class="code" data-src="ch22_memory.py#split">def ceiling(places):
+  <p class="src"><code>code/ch22_memory.py</code></p>
+    <p>The program reads a block again and again and counts the gigabytes.</p>
+  </div>
+  <div class="note">
+    <h3>The calculations in code</h3>
+<pre class="code" data-src="ch22_memory.py#split">def ceiling(places):
     """At most how many tokens per second, when the weights are spread over several memories?
     places: (gigabytes that sit there, gigabytes per second it delivers), one pair per memory."""
     seconds_per_token = sum(gb / speed for gb, speed in places)   # every weight is read once per token
     return 1 / seconds_per_token</pre>
-  <p class="src">A model spread over several memories. Times add up.</p>
-  <pre class="code" data-src="ch22_memory.py#kv">def kv_cache_bytes(layers, width, context, bytes_per_number=2):
+    <p>For a model in several memories, the times are added.</p>
+<pre class="code" data-src="ch22_memory.py#kv">def kv_cache_bytes(layers, width, context, bytes_per_number=2):
     """Each layer keeps one key and one value (2 vectors of `width` numbers) for every token in the window."""
     return 2 * layers * width * context * bytes_per_number</pre>
-  <p class="src">The size of the KV cache.</p>
-  <pre class="code" data-src="ch22_memory.py#map">def load_two_ways(nbytes):
+    <p>This gives the size of the KV cache.</p>
+  </div>
+  <div class="note">
+    <h3>Reading and mapping a file in code</h3>
+<pre class="code" data-src="ch22_memory.py#map">def load_two_ways(nbytes):
     """Write a file of `nbytes`, then open it twice: by reading it all, and by mapping it."""
     with tempfile.NamedTemporaryFile(delete=False) as f:
         f.write(np.ones(nbytes // 4, dtype=np.float32).tobytes())
@@ -252,49 +246,22 @@ def ladder(sizes):
     del first, copy
     os.remove(f.name)
     return t_read, t_map, t_first</pre>
-  <p class="src">Reading a file against mapping it.</p>
-  <pre class="code" data-lang="text">python code/ch22_memory.py      # measures your machine, then prints every sum of this chapter</pre>
-
+    <p>The second way copies nothing until the data is used.</p>
+<pre class="code" data-lang="text">python code/ch22_memory.py      # measures your machine, then prints every sum of this chapter</pre>
+    <p>This measures your computer and prints all calculations of the chapter.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The ceilings are ceilings.</strong> As in chapter 18, real speeds are commonly half to three quarters of them. The published bandwidth of a unified memory is shared by the CPU and the graphics processor, and a model rarely gets all of it.</p>
-    <p><strong>The split is by layers.</strong> A runtime places whole layers on the card, so the share on the card moves in steps, and the KV cache of each layer goes with it. The experiment treats it as a smooth quantity.</p>
-    <p><strong>Keys are narrower than the model.</strong> The 1,024 numbers per key of Llama 3.1 are a quarter of that model's width of 4,096. Recent models share each key among a group of attention heads to make the cache smaller. A model without that trick needs four times the cache.</p>
-    <p><strong>The ladder was measured once, on one machine.</strong> It is a server processor with an unusually large cache. A laptop's ladder has the same shape with different numbers, and the script prints yours.</p>
-    <p><strong>The loading times do not include the disk.</strong> The file had just been written and was still held in memory by the operating system. The table times the copy that reading makes and mapping avoids.</p>
-    <p><strong>Left out.</strong> Memory spread over several processor sockets, the difference between the kinds of RAM chips, heat and power limits, and how servers with many cards are wired.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>All speeds are upper limits. In practice about half to three quarters is reached.</p>
+    <p>Programs move whole layers, so the share on the card changes in steps. The experiment treats it as continuous.</p>
+    <p>Llama 3.1 shares each key among several attention heads. Without this, its cache would be four times as large.</p>
+    <p>The measurements come from one server processor with a very large cache. A laptop gives other numbers with a similar pattern.</p>
+    <p>The times for the file do not include the disk, because the file was still in memory.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A computer has several memories. Each step away from the processor is larger and slower: <a class="term" href="glossary.html#cache-memory">cache</a>, RAM, disk. On the machine that built this course, a block that fits in the cache is read about 4 times faster than one that does not.</li>
-      <li>A graphics card has its own fast memory, <a class="term" href="glossary.html#vram">VRAM</a>. A model that fits there runs at its speed. A model that does not is <a class="term" href="glossary.html#offload">split</a>, and the times add up: 2 GB too many can halve the speed.</li>
-      <li><a class="term" href="glossary.html#unified-memory">Unified memory</a> is one pool for CPU and graphics processor: slower than VRAM, much larger, shared with the rest of the system, and fixed at purchase.</li>
-      <li>The KV cache needs room beside the weights and grows with the context: 17.2 GB for an 8-billion-weight model at 131,072 tokens.</li>
-      <li>Model files are <a class="term" href="glossary.html#memory-map">mapped</a>, not read. If the model is larger than free memory, every token waits for the disk.</li>
-    </ul>
-  </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, twelve books, a table and a shelf in another room, a watch · about 8 minutes</p>
-    <p>Play one token through a model that does not fit on the graphics card: the table is the VRAM, the shelf is the RAM, and a slip of paper is the token's vector.</p>
-    <ol>
-      <li>Put eight books open on the table and four on the shelf. One of you, the GPU, sits at the table. The other, the CPU, stands by the shelf and may hold only one book at a time.</li>
-      <li>The GPU makes a mark on the slip for each of its eight books, then carries the slip to the CPU. The CPU takes each of its four books down in turn, makes a mark, and puts it back. Time the two halves separately.</li>
-      <li>Move two of the shelf books to the table and play again.</li>
-    </ol>
-    <p>The four books on the shelf take about as long as the eight on the table, or longer, and only the slip crossed the door. Each half's time adds to the token's time, so the small part that spilled sets the pace.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-pools" data-explain="ram,vram,bandwidth,offload,unified-memory"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>A friend's 16 GB card runs a 14 GB model at 40 tokens per second. They load a 20 GB model and get 6. The card is the same. What happened?</summary><p>4 GB of the model did not fit and stayed in RAM, where the CPU computes those layers. Time per token is the sum over both memories, and RAM is around ten times slower per gigabyte, so the small part in RAM dominates.</p></details>
-  <details class="check"><summary>Why can a machine with 128 GB of unified memory at 273 GB per second be the better choice than a card with 32 GB at 1,792?</summary><p>For any model above 32 GB. The card cannot hold it, so part of it runs from RAM at RAM's speed. The unified machine holds all of it in one pool and reads all of it at 273 GB per second. For a model that fits in 32 GB, the card is several times faster.</p></details>
-  <details class="check"><summary>A model fits with 3 GB to spare. After an hour of work with an agent it slows to a crawl. Name a likely cause.</summary><p>The context grew, and the KV cache with it, until model and cache no longer fitted in the fast memory. Shortening the context (chapter 16) brings the speed back.</p></details>
-  <details class="check"><summary>Our own model runs at thousands of tokens per second on one CPU core. Which memory is it read from?</summary><p>The processor's cache. At 1.4 MB it fits there, so the weights never have to travel from RAM. That is the subject of the next chapter: a model small enough changes which rung of the ladder it lives on.</p></details>
+  <details class="check"><summary>A card with 16 GB runs a model of 14 GB at 40 tokens per second. With a model of 20 GB it reaches only 6. Why?</summary><p>About 4 GB do not fit and stay in RAM, which is roughly ten times slower. The times for both parts are added, and the small part takes most of the time.</p></details>
+  <details class="check"><summary>When is a computer with 128 GB of unified memory at 273 GB per second better than a card with 32 GB at 1,792 GB per second?</summary><p>For models larger than 32 GB. The card cannot hold them, and the rest would run from the slow RAM. For smaller models the card is several times faster.</p></details>
+  <details class="check"><summary>A model fits with 3 GB to spare. After an hour of work with an agent it is very slow. What is a likely reason?</summary><p>The conversation became longer and the KV cache larger, until both no longer fitted. A shorter context makes it fast again (chapter 16).</p></details>
+  <details class="check"><summary>Our model writes thousands of tokens per second on one CPU core. From which memory is it read?</summary><p>From the cache of the processor. With 1.4 MB it fits there.</p></details>
 </main>
 
 <script src="assets/glossary.js"></script>

@@ -25,46 +25,17 @@
 <main>
   <p class="where">Chapter 16</p>
   <h1>The context window</h1>
-  <p class="question">Every step of an agent sends the whole conversation again. What does that cost, and what do you do when it stops fitting?</p>
-
-  <p>The session of chapter 15 ended as a conversation of 3,025 characters. To get there the model read 12,749 characters, because each of its five requests contained everything before it. A longer task makes this worse quickly. The text grows by a steady amount per step, so each request is longer than the last, and the total read grows with the square of the number of steps: twice as many steps, about four times as much to read.</p>
-  <p>Two budgets are being spent. One is time: reading costs computation. The other is room: the window is finite (chapter 11). They are managed with different tools, and the tools interfere with each other. That interference is the subject here.</p>
-
-  <h2>Reading and writing are different work</h2>
-  <p>A request has two phases. First the model reads the prompt. All of those tokens are known in advance, so they can be processed together. Then it writes, and each new token has to wait for the one before it.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p><dfn>Prefill</dfn> is the reading phase of a request: the model processes the whole prompt.</p>
-    <p><dfn>Decode</dfn> is the writing phase: the model produces its reply one token at a time.</p>
-  </div>
-  <p>You feel them separately. The pause before the first word appears is the reading. The speed of the words after that is the writing. An agent step typically reads thousands of tokens and writes a few dozen, so its cost is mostly reading.</p>
-
-  <h2>Do not read it twice</h2>
-  <p>Chapter 8 introduced the KV cache: for every token read, the model stores a key and a value per layer, so that later tokens can read it without computing it again. Those stored numbers depend only on that token and the tokens before it, never on what comes after. So they stay valid for any text that begins the same way.</p>
-  <p>A server can use this between requests.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p>A <dfn>prefix cache</dfn> is a KV cache kept from one request to the next. When a new request arrives, the server compares it with the last one token by token, keeps the cache up to the first difference, and computes only the rest.</p>
-  </div>
-  <h3>By hand: what is reused</h3>
-  <p>The last request was <code>abcdef</code>. Three possible next requests:</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>New request</th><th>Same beginning</th><th>Tokens to compute</th></tr>
-    <tr><td class="mono">abcdefgh</td><td class="mono">abcdef</td><td class="mono">2</td></tr>
-    <tr><td class="mono">abcXefgh</td><td class="mono">abc</td><td class="mono">5</td></tr>
-    <tr><td class="mono">Xbcdefgh</td><td>nothing</td><td class="mono">8</td></tr>
-  </table></div>
-  <p>The second request differs from the old one in a single character, and five tokens have to be computed, because everything after the change had read the old character. In the third, one changed character at the start throws the whole cache away.</p>
-  <p>Measured on the model of this course, with five requests that each extend the previous one by nine characters:</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Server</th><th>Tokens computed per request</th><th>Total</th></tr>
-    <tr><td>Forgets between requests</td><td class="mono">25, 34, 43, 52, 61</td><td class="mono">215</td></tr>
-    <tr><td>Keeps the cache, text only grows</td><td class="mono">25, 9, 9, 9, 9</td><td class="mono">61</td></tr>
-    <tr><td>Keeps the cache, one character at the start changes each time</td><td class="mono">25, 34, 43, 52, 61</td><td class="mono">215</td></tr>
-  </table></div>
-  <p>The second row does 3.5 times less work and produces the same scores: the script checks every request against a computation from scratch. The third row is the warning. One character changed near the beginning, and the cache was worth nothing, because every later token had attended to it.</p>
-  <p>From this follows the first rule of building agents: <strong>keep the beginning of the conversation fixed, and only ever add to the end.</strong> No clock in the system prompt. The same tools in the same order at every step. No rewriting of earlier messages. The server of llama.cpp reuses the common beginning of requests that follow one another, without being asked, and services that charge by the token charge less for input that was cached, for the same reason.</p>
-
+  <p>Each step of an agent sends the whole conversation to the model again. In chapter 15, a conversation of 3,025 characters made the model read 12,749 characters. A task with twice as many steps makes it read about four times as much, and at some point the conversation no longer fits the window. This chapter shows two remedies: a cache for text that was read before, and methods to shorten the conversation.</p>
+  
+  <h2>Most of the work of an agent is reading</h2>
+  <p>A request has two phases. In the first, called <dfn>prefill</dfn>, the model reads the prompt. All its tokens are known, so they can be processed together. In the second, called <dfn>decode</dfn>, the model writes one token after the other.</p>
+  <figure class="fig"><svg viewBox="0 0 400 150" role="img" aria-labelledby="sv-prefill" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-prefill">Two bars for one step of an agent: 3,000 tokens are read and 40 are written.</title><text x="14" y="20" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">read (prefill): 3,000 tokens</text><rect x="14" y="30" width="372" height="30" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="14" y="96" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">written (decode): 40 tokens</text><rect x="14" y="106" width="5" height="30" rx="1" fill="var(--prob)" fill-opacity="0.95"/></svg><figcaption><b>One step of an agent.</b> The model reads thousands of tokens and writes a few dozen.</figcaption></figure>
+  <p>The pause before the first word is the reading. The speed of the words after it is the writing.</p>
+  
+  <h2>A prefix cache avoids reading the same text twice</h2>
+  <p>The KV cache of chapter 8 stores a key and a value for each token that was read. They depend only on this token and the ones before it. They therefore remain valid for every text with the same beginning.</p>
   <figure class="fig" id="fig-prefix">
-    <svg viewBox="0 0 760 190" role="img" aria-labelledby="f16a">
+    <svg class="wide-art" viewBox="0 0 760 190" role="img" aria-labelledby="f16a">
       <title id="f16a">Two requests drawn as bars. The second begins with exactly the same text as the first and adds a little at the end. The shared beginning is taken from the cache, and only the new end is computed. Below, a third request in which one character near the start has changed: everything after the change is computed again.</title>
       <g class="t-small">
       <text x="16" y="36" class="t-muted">request 1</text><rect x="110" y="20" width="420" height="26" rx="4" class="bx-fwd"/><text x="320" y="38" text-anchor="middle">computed</text>
@@ -72,33 +43,54 @@
       <text x="16" y="136" class="t-muted">changed</text><rect x="110" y="120" width="40" height="26" rx="4" class="bx-soft"/><rect x="152" y="120" width="12" height="26" rx="2" class="bx-grad"/><rect x="166" y="120" width="446" height="26" rx="4" class="bx-fwd"/><text x="390" y="138" text-anchor="middle">computed again</text>
       <text x="158" y="170" text-anchor="middle" class="t-grad">one character changed</text>
       </g>
-    </svg>
-    <figcaption><b>Only what follows a change is read again.</b> A change at the end costs little. A change at the start costs everything.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 262" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="20" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">request 1</text><rect x="14" y="30" width="228" height="34" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="128" y="52" text-anchor="middle" style="fill:#10172B;font-size:13px;font-weight:600">computed</text><text x="14" y="104" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">request 2: text added at the end</text><rect x="14" y="114" width="228" height="34" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="128" y="136" text-anchor="middle" style="fill:#10172B;font-size:13px;font-weight:600">from the cache</text><rect x="244" y="114" width="72" height="34" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="280" y="136" text-anchor="middle" style="fill:#10172B;font-size:13px;font-weight:600">new</text><text x="14" y="188" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">request 3: one character changed</text><rect x="14" y="198" width="38" height="34" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><rect x="54" y="198" width="6" height="34" rx="3" fill="var(--prob)" fill-opacity="0.85"/><rect x="62" y="198" width="254" height="34" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="189" y="220" text-anchor="middle" style="fill:#10172B;font-size:13px;font-weight:600">computed again</text></svg></div>
+    <figcaption><b>Three requests.</b> Only the text after the first difference has to be computed.</figcaption>
   </figure>
-
+  <p>A <dfn>prefix cache</dfn> keeps these values from one request to the next. The server compares the new request with the last one, token by token. It uses the cache up to the first difference and computes the rest.</p>
+  
+  <h2>A change at the beginning makes the cache useless</h2>
+  <p>The last request was <code>abcdef</code>. The table shows three possible next requests.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>New request</th><th>Same beginning</th><th>Tokens to compute</th></tr>
+    <tr><td class="mono">abcdefgh</td><td class="mono">abcdef</td><td class="mono">2</td></tr>
+    <tr><td class="mono">abcXefgh</td><td class="mono">abc</td><td class="mono">5</td></tr>
+    <tr><td class="mono">Xbcdefgh</td><td>nothing</td><td class="mono">8</td></tr>
+  </table></div>
+  <p>In the second request only one character is different. The characters after it have to be computed again as well, because their keys and values were calculated from all the characters before them.</p>
+  
+  <h2>The saving on our model</h2>
+  <p>Five requests were sent to our model. Each contains the previous one and nine new characters.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Server</th><th>Tokens computed per request</th><th>Total</th></tr>
+    <tr><td>Forgets between requests</td><td class="mono">25, 34, 43, 52, 61</td><td class="mono">215</td></tr>
+    <tr><td>Keeps the cache, text only grows</td><td class="mono">25, 9, 9, 9, 9</td><td class="mono">61</td></tr>
+    <tr><td>Keeps the cache, one character at the start changes each time</td><td class="mono">25, 34, 43, 52, 61</td><td class="mono">215</td></tr>
+  </table></div>
+  <p>With the cache, the model computes 61 tokens in place of 215 and gives the same scores. If one character at the beginning changes each time, nothing is saved.</p>
+  <p>An agent should therefore keep the beginning of the conversation fixed and only add text at the end. The system prompt should not contain the current time, and the tools should always be in the same order. Services that charge for each token usually charge less for text from the cache.</p>
+  
+  <h2>Four ways to run the same task</h2>
+  <p>The experiment calculates a task with 14 steps. If text is only added at the end, the model computes 14,931 characters. Without a cache it would compute 127,365. Choose the clock in the system prompt: the whole saving is lost.</p>
+  <p>Then set 30 steps. The largest request now has 29,651 characters, and the window holds 16,000. Compare the two ways to shorten the conversation. Shortening old results at every step makes the model compute 61,011 characters. Three summaries, each made when the window is three quarters full, need only 33,611.</p>
   <section class="bench" id="w-cache">
     <h3>One session, four ways to run it</h3>
-    <p class="try"><b>Try this.</b> A session of 14 steps. Start with "Only add to the end" and note the total. Switch to the clock. Then set the steps to 30, which no longer fits the window, and try the two ways of shrinking the conversation.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> At 14 steps, adding only to the end makes the model compute 14,931 characters, where a server with no cache would compute 127,365, 8.5 times as much. With a clock in the system prompt it computes all 127,365: the cache is never used. At 30 steps the largest request is 29,651 characters and does not fit the window of 16,000. Trimming old results at every step fits it, at 61,011 characters computed. Compacting when three quarters full fits it too, with three compactions and 33,611 characters computed, about half as much.</p>
-
-  <h2>When it no longer fits</h2>
-  <p>Adding to the end cannot go on for ever. Past the size of the window the request is refused, or the oldest text falls out without notice. Three tools make the conversation smaller, from the gentlest to the most drastic.</p>
-  <p><strong>Clip at the source.</strong> Cut a long tool result before it enters the conversation, as <code>clip</code> does in chapter 15. This costs nothing later, because nothing already read is changed.</p>
-  <p><strong>Trim old results.</strong> A file read ten steps ago has usually done its job. Replace old results with their first lines.</p>
-  <p><strong>Compact.</strong> Ask the model to summarise the work so far, and replace the middle of the conversation with that summary.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Compaction</dfn> is replacing a long stretch of a conversation by a summary of it, written by the model.</p>
-  </div>
-  <p>The last two rewrite text the model has already read, so they break the first rule. From the first changed character on, the cache is useless and everything is read again. Measured on a session of six file reads of 1,500 characters each: trimming takes it from 10,870 to 5,722 characters and leaves the first 883 identical. Compacting takes it to 4,036 and leaves the first 483 identical.</p>
-  <p>So the two budgets pull against each other. The experiment shows the way out: trimming a little at every step pays the re-reading price at every step, while compacting rarely, in one large cut, pays it once and then enjoys a short conversation that grows at the end again. Shrink seldom and shrink a lot.</p>
-
+  
+  <h2>Three ways to shorten a conversation</h2>
+  <p>The table lists them, beginning with the one that changes least.</p>
+  <table class="mini"><tr><th>Method</th><th>What happens</th><th>Effect on the cache</th></tr><tr><td>limit new results</td><td>A long result is cut before it is added (chapter 15).</td><td>none</td></tr><tr><td>shorten old results</td><td>Only the first lines of results from earlier steps are kept.</td><td>lost from the first change on</td></tr><tr><td><dfn>compaction</dfn></td><td>The model writes a summary, which replaces the middle of the conversation.</td><td>lost from the summary on</td></tr></table>
+  <p>The last two methods change text that was already read. A change at every step causes this loss at every step. It is cheaper to shorten rarely and by a large amount.</p>
+  <figure class="fig"><svg viewBox="0 0 400 220" role="img" aria-labelledby="sv-compactsaw" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-compactsaw">The length of the request at each of 30 steps. It rises by 1,000 characters at each step until 12,000, falls to about 4,000 with each summary, and rises again. A dashed line shows the window of 16,000 characters.</title><line x1="48" y1="180" x2="385" y2="180" stroke="var(--line)" stroke-width="1"/><text x="42" y="184" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">0</text><line x1="48" y1="146.667" x2="385" y2="146.667" stroke="var(--line)" stroke-width="1"/><text x="42" y="150.667" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">4,000</text><line x1="48" y1="113.333" x2="385" y2="113.333" stroke="var(--line)" stroke-width="1"/><text x="42" y="117.333" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">8,000</text><line x1="48" y1="80" x2="385" y2="80" stroke="var(--line)" stroke-width="1"/><text x="42" y="84" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">12,000</text><line x1="48" y1="46.6667" x2="385" y2="46.6667" stroke="var(--line)" stroke-width="1"/><text x="42" y="50.6667" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">16,000</text><text x="59" y="198" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">1</text><text x="158" y="198" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">10</text><text x="268" y="198" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">20</text><text x="378" y="198" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">30</text><line x1="48" y1="46.6667" x2="385" y2="46.6667" stroke="var(--prob)" stroke-width="1.5" stroke-dasharray="5 5"/><text x="385" y="39.6667" text-anchor="end" style="fill:var(--prob);font-size:13px;font-weight:400">the window</text><polyline points="59.0,163.3 70.0,155.0 81.0,146.7 92.0,138.3 103.0,130.0 114.0,121.7 125.0,113.3 136.0,105.0 147.0,96.7 158.0,88.3 169.0,80.0" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="180.0,146.7 191.0,138.3 202.0,130.0 213.0,121.7 224.0,113.3 235.0,105.0 246.0,96.7 257.0,88.3 268.0,80.0" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="279.0,146.7 290.0,138.3 301.0,130.0 312.0,121.7 323.0,113.3 334.0,105.0 345.0,96.7 356.0,88.3 367.0,80.0" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="378.0,146.7" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><line x1="169" y1="80" x2="180" y2="146.667" stroke="var(--grad)" stroke-width="2" stroke-dasharray="4 4"/><line x1="268" y1="80" x2="279" y2="146.667" stroke="var(--grad)" stroke-width="2" stroke-dasharray="4 4"/><line x1="367" y1="80" x2="378" y2="146.667" stroke="var(--grad)" stroke-width="2" stroke-dasharray="4 4"/><text x="188" y="160.667" text-anchor="start" style="fill:var(--grad);font-size:13px;font-weight:600">summary</text><text x="216" y="215" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">step</text></svg><figcaption><b>Length of the requests</b> in a task with steps of 1,000 characters. Each summary shortens the conversation strongly, and then text is again only added at the end.</figcaption></figure>
+  
+  <h2>Memory means putting text back into the window</h2>
+  <p>A model keeps nothing between two sessions. What is called the memory of an agent is text that the program saves and later adds to the window. There are three common forms.</p>
+  <table class="mini"><tr><th>Form</th><th>How it works</th></tr><tr><td>notes in a file</td><td>The agent writes down what it learned. The next session reads the file at the start (chapter 42).</td></tr><tr><td>search</td><td>Passages from earlier conversations are found with the method of chapter 11.</td></tr><tr><td>a second window</td><td>Another agent does a side task in its own window and returns a few lines (chapter 32).</td></tr></table>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 12 minutes</p>
-    <p>Count, for a small session, how many characters the model computes with a prefix cache, and then which of two ways of shrinking it costs less.</p>
-    <p class="predict"><b>Predict first.</b> Dropping the oldest step removes a little at every request. Compacting once removes a lot, one time. Which will make the prefix cache compute less over the whole session? Write your guess down.</p>
+    <p>Count how many characters the model computes in a small session with a prefix cache. Then compare two ways of shortening it.</p>
+    <p class="predict"><b>Estimate first.</b> One method removes the oldest step at every request. The other makes one summary. With which one does the model compute less over the whole session?</p>
     <pre class="code" data-lang="text">fixed beginning P   system prompt, tools and task       1,200 characters
 each step s1, s2 …  one request and its result            400 characters
 request n           P + s1 + … + s(n−1)
@@ -117,18 +109,22 @@ window                                                  3,000 characters</pre>
         <li>Request 6 would be 1,200 + 5 × 400 = 3,200 characters, more than 3,000. Requests 1 to 5 fit.</li>
         <li><strong>Drop the oldest step.</strong> Request 6 is P s2 s3 s4 s5, 2,800 characters. Request 5 was P s1 s2 s3 s4. They agree only on P, so 2,800 − 1,200 = 1,600 are computed. The same happens at requests 7 and 8: 3 × 1,600 = 4,800, and 2,800 + 4,800 = 7,600 for the whole session. <strong>Compact once.</strong> Request 6 is P, the summary and s5: 1,200 + 200 + 400 = 1,800, of which 600 are new. Requests 7 and 8 only add to the end: 2,200 and 2,600, 400 new each. Requests 6 to 8 cost 600 + 400 + 400 = 1,400, and the whole session 2,800 + 1,400 = 4,200.</li>
       </ol>
-      <p>Your prediction: compacting once. Dropping a little at every step re-reads four steps' worth each time, four times the 400 the session grows by. One compaction pays one re-read of 600 and then lets the cache work again: 4,200 against 7,600. Shrink seldom and by a lot.</p>
+      <p>One summary needs less: 4,200 characters against 7,600. When the oldest step is removed each time, four steps are read again at every request. The summary causes one reading of 600 characters, and after that the cache works again.</p>
     </details>
   </section>
-
-  <h2>Memory is a decision about the window</h2>
-  <p>Chapter 11 said the model's only memory is the list of messages. Everything called memory in an agent is a way of choosing what goes back into that list.</p>
-  <p><strong>Notes on disk.</strong> The agent writes what it learned into a file with its ordinary tools. A later session reads the file at the start. The memory is as good as what was written down.</p>
-  <p><strong>Retrieval.</strong> Chapter 11's search, pointed at past conversations or notes: fetch the few passages that match the present task.</p>
-  <p><strong>A fresh window.</strong> Hand a side task to a helper agent. It spends its own window on the reading and returns three lines.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch16_context.py#prefix">class PrefixCache:
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>An agent reads much more than it writes, and it reads the same beginning at every step.</li>
+      <li>A <a class="term" href="glossary.html#prefix-cache">prefix cache</a> keeps the work for the common beginning of two requests. On our model, 61 tokens were computed in place of 215.</li>
+      <li>A change near the beginning makes the cache useless. Keep the beginning fixed and add text only at the end.</li>
+      <li>If the window is full, cut new results, shorten old ones or use <a class="term" href="glossary.html#compaction">compaction</a>. Shorten rarely and by a large amount.</li>
+      <li>The memory of an agent is text that the program puts back into the window.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The prefix cache in code</h3>
+<pre class="code" data-src="ch16_context.py#prefix">class PrefixCache:
     """Keep the keys and values of the last text. For the next text, compute only what differs."""
     def __init__(self, run):
         self.run, self.ids, self.cache = run, [], run.new_cache()
@@ -145,8 +141,12 @@ window                                                  3,000 characters</pre>
             logits = self.run.step(t, self.cache)      # the only real work
         self.ids = list(ids)
         return logits, len(ids) - same                 # scores for the next token, tokens computed</pre>
-  <p class="src">From <code>code/ch16_context.py</code>. A prefix cache on top of the code of chapter 8: find the shared beginning, drop the rest of the cache, compute what is new.</p>
-  <pre class="code" data-src="ch16_context.py#trim">def trim_results(messages, keep=2, limit=200):
+  <p class="src"><code>code/ch16_context.py</code></p>
+    <p>The program finds the common beginning, deletes the rest of the cache and computes what is new.</p>
+  </div>
+  <div class="note">
+    <h3>Shortening in code</h3>
+<pre class="code" data-src="ch16_context.py#trim">def trim_results(messages, keep=2, limit=200):
     """Old tool results are most of an agent's context. Shorten all but the latest `keep`."""
     out, seen = [], 0
     for m in reversed(messages):
@@ -166,37 +166,21 @@ def compact(messages, summarize, keep=4):
         return messages
     note = summarize(messages[2:cut])
     return messages[:2] + [{'role': 'user', 'content': 'Summary of the work so far:\n' + note}] + messages[cut:]</pre>
-  <p class="src">Two ways to shrink a conversation. Both keep a tool result next to the request that caused it, because a result without its request confuses the model and is rejected by some servers.</p>
-
+    <p>Both functions keep a result together with the request that caused it. Some servers reject a result without its request.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>Characters stand in for tokens.</strong> The session sizes are counted in characters. Divide by about four for tokens of English text. The table on our own model counts real tokens, since for it a token is a character.</p>
-    <p><strong>The experiment is arithmetic.</strong> It adds up sizes under stated rules. The fixed part, 1,921 characters of system prompt and tool descriptions, is the measured figure from chapter 15. The rest is set by the sliders.</p>
-    <p><strong>A summary loses things.</strong> What to keep is a judgment the model makes for you, and a detail dropped there is gone. Good harnesses keep the full record on disk so it can be searched.</p>
-    <p><strong>Real servers have more moving parts.</strong> A local server keeps a small number of caches. A summarising request is itself a request, and on a server with a single cache it can push out the conversation it was meant to help.</p>
-    <p><strong>A full window is also a worse window.</strong> Models tend to use a long, cluttered context less reliably than a short, relevant one. Size is not only a cost.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The sizes are given in characters. For English text, a token has about four characters. In our model each character is a token.</p>
+    <p>The experiment adds up sizes and does not run a model. The 1,921 characters of the system prompt and the tools were measured in chapter 15.</p>
+    <p>A summary loses details, and the model decides which. A harness should keep the full record in a file.</p>
+    <p>A request for a summary also uses the server. If the server has only one cache, this request can replace the one of the conversation.</p>
+    <p>Models use a long window with much irrelevant text less reliably than a short one. This is a second reason to keep it short.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>An agent reads far more than it writes, and it reads the same beginning at every step. The cost of a task is mostly reading.</li>
-      <li>A <a class="term" href="glossary.html#prefix-cache">prefix cache</a> keeps the work done on the shared beginning of two requests. On our model: 61 tokens computed instead of 215, with the same results.</li>
-      <li>One change near the start throws the cache away. Keep the beginning fixed and only add to the end.</li>
-      <li>When the window fills, cut results before they enter, trim old ones, or <a class="term" href="glossary.html#compaction">compact</a>. The last two change text already read, so everything after the change is read again.</li>
-      <li>Shrink seldom and by a lot: in the experiment, compacting three times cost about half the reading of trimming at every step.</li>
-      <li>What is called memory in an agent is a choice of what to put back into the window.</li>
-    </ul>
-  </div>
-
-  <div class="stick" data-draw="fig-prefix" data-explain="prefill,kv-cache,prefix-cache,context-window,compaction"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The last request was <code>hello world</code>. The new one is <code>hello there world</code>. How many characters does a prefix cache save?</summary><p>The two agree on <code>hello </code>, six characters, and differ from the seventh on. Those six are reused, and the other eleven are computed, although most of them were in the old request too. Only an unchanged beginning counts.</p></details>
-  <details class="check"><summary>Someone adds "The current time is 14:32:07" as the first line of the system prompt. What happens to the cost of a twenty-step task?</summary><p>If the time is refreshed on each request, the first line differs every time, so the shared beginning has length zero and every request is read in full. Put changing information at the end, in the newest message, where nothing after it depends on it.</p></details>
-  <details class="check"><summary>Why does the cache become invalid after the first difference, and not only at the changed token?</summary><p>Each token's stored keys and values were computed by attending to all the tokens before it. Change one early token and every later token would have computed something different. Only what came before the change is untouched.</p></details>
-  <details class="check"><summary>Trimming old results at every step keeps the window small. Why does it cost more reading than compacting now and then?</summary><p>Each trim changes text two steps back, so each request is read again from that point on: about two results' worth per step instead of one. A compaction costs one larger re-read, after which the conversation again grows only at the end.</p></details>
-  <details class="check"><summary>An agent "remembers" your preferences from last week. Where are they stored?</summary><p>Not in the model: its weights did not change. They are in text that the harness saved and now puts back into the request, as a note file read at the start or a retrieved passage.</p></details>
+  <details class="check"><summary>The last request was <code>hello world</code>, and the new one is <code>hello there world</code>. How many characters does the prefix cache save?</summary><p>Six: <code>hello</code> and the space. The other eleven are computed, although most of them were in the last request too.</p></details>
+  <details class="check"><summary>The first line of the system prompt gives the current time. What does this cost in a task with twenty steps?</summary><p>The first line is different in every request, so every request is read completely. The time should be in the newest message, at the end.</p></details>
+  <details class="check"><summary>Why is the cache lost for everything after the first difference, and not only for the changed token?</summary><p>The stored values of each token were calculated from all tokens before it. If an early token changes, all later values change.</p></details>
+  <details class="check"><summary>Shortening old results at every step keeps the window small. Why does it cost more than an occasional summary?</summary><p>Each shortening changes text a few steps back, and everything after it is read again, at every step. A summary causes one larger reading, and after it the cache works again.</p></details>
+  <details class="check"><summary>An assistant knows your preferences from last week. Where are they stored?</summary><p>In text that the program has saved, for example in a file of notes. It adds this text to the request. The weights have not changed.</p></details>
 </main>
 
 <script src="assets/glossary.js"></script>
