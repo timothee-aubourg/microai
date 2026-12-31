@@ -266,24 +266,24 @@ M.ready(function () {
     return { request: 'add up: ' + terms.join(', '), helpers: helpers, got: bad ? null : got, right: !bad && got === total, total: total };
   }
   M.jobsRun = function (k, parts, seed, n) { var m = models[k] || (models[k] = M.loadWeights(P.models[k])), rnd = M.rng(seed), ok = 0; for (var i = 0; i < n; i++) ok += job(parts, rnd, m).right; return ok; };
-  var kS = M.select('Helper', [['pre', 'Careless: pre-trained only'], ['rl', 'Trained (chapter 24)']], function (v) { kind = v; });
-  var nS = M.slider({ label: 'Parts in each job', min: 1, max: 6, step: 1, value: 3, fmt: function (v) { return v; } });
+  var kS = M.select('Helper', [['pre', 'only pre-trained'], ['rl', 'with post-training (chapter 24)']], function (v) { kind = v; });
+  var nS = M.slider({ label: 'Parts of each task', min: 1, max: 6, step: 1, value: 3, fmt: function (v) { return v; } });
   var bars = M.el('div'), stat = M.el('p', { class: 'readout', text: 'Nothing run yet.' }), show = M.el('div');
   function go() {
     var m = models[kind] || (models[kind] = M.loadWeights(P.models[kind])), rnd = M.rng(97 * (presses++) + 3), ok = 0, first = null;
     for (var i = 0; i < 30; i++) { var j = job(nS.value, rnd, m); ok += j.right; if (!first) first = j; }
-    M.bars(bars, [{ label: 'jobs right', p: ok / 30, text: ok + ' of 30', hl: true }, { label: 'jobs wrong', p: (30 - ok) / 30, text: (30 - ok) + ' of 30', cut: true }], 1);
-    stat.textContent = 'Thirty jobs of ' + nS.value + (nS.value > 1 ? ' parts' : ' part') + ' each. Below: the first of them.';
+    M.bars(bars, [{ label: 'tasks right', p: ok / 30, text: ok + ' of 30', hl: true }, { label: 'tasks wrong', p: (30 - ok) / 30, text: (30 - ok) + ' of 30', cut: true }], 1);
+    stat.textContent = 'Thirty tasks of ' + nS.value + (nS.value > 1 ? ' parts' : ' part') + ' each. The first one is shown below.';
     show.textContent = '';
-    show.appendChild(M.el('div', { class: 'caption', style: 'margin:8px 0 2px', text: 'The lead\'s notes' }));
+    show.appendChild(M.el('div', { class: 'caption', style: 'margin:8px 0 2px', text: 'Notes of the leading agent' }));
     show.appendChild(M.el('div', { style: 'font-family:var(--mono);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid ' + M.css('--fwd') + ';padding-left:10px', text: first.request + '\nback: ' + first.helpers.map(function (h) { return h.number === null ? '?' : h.number; }).join(', ') + '\ntotal: ' + (first.got === null ? 'none' : first.got) + (first.right ? '  (right)' : '  (wrong: it is ' + first.total + ')') }));
     first.helpers.forEach(function (h, i) {
       show.appendChild(M.el('div', { class: 'caption', style: 'margin:8px 0 2px', text: 'Helper ' + (i + 1) + ': its own context, ' + h.text.length + ' characters' }));
       show.appendChild(M.el('div', { style: 'font-family:var(--mono);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid var(--line);padding-left:10px', text: h.text }));
     });
   }
-  box.appendChild(M.row(kS)); box.appendChild(M.row(nS)); box.appendChild(M.row(M.button('Run thirty jobs', go, 'go'))); box.appendChild(bars); box.appendChild(stat); box.appendChild(show);
-  box.appendChild(M.el('p', { class: 'caption', text: 'The agents of chapter 24, running in your browser. Each helper answers by drawing characters from its probabilities, so each press gives different jobs and different answers.' }));
+  box.appendChild(M.row(kS)); box.appendChild(M.row(nS)); box.appendChild(M.row(M.button('Run thirty tasks', go, 'go'))); box.appendChild(bars); box.appendChild(stat); box.appendChild(show);
+  box.appendChild(M.el('p', { class: 'caption', text: 'The agents of chapter 24, running in your browser. Each helper answers by drawing characters from its probabilities, so the tasks and answers are different each time.' }));
 });
 </script>
 </body>

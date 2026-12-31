@@ -25,35 +25,17 @@
 <main>
   <p class="where">Chapter 42</p>
   <h1>Notes between sessions</h1>
-  <p class="question">The model forgets everything when a session ends. What should the harness write down, and what should it put back?</p>
-
-  <p>A model's weights do not change while you use it, and each session starts with an empty context (chapters 11 and 16). Whatever an assistant "remembers" about you from last week, a program wrote down and put back into the context. So memory is two decisions for the harness: what to keep, and what to show the model each time.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p><dfn>Long-term memory</dfn> is what an agent keeps between sessions, outside the model: notes in a file or a database, put back into the context when they are needed.</p>
-    <p>A <dfn>stale note</dfn> is one whose fact has since changed. "n is 42", written before the person said n is now 50.</p>
-  </div>
-
-  <h3>By hand: seven sessions</h3>
-  <p>The agent of chapter 39 was trained to read notes: lines <code>M n is 42</code> before the question, which let the question say <code>n</code> instead of a number. Here are seven sessions with one person:</p>
-  <pre class="code" data-lang="text">session 1   the person says  n is 42
-session 2   the person says  k is 9
-session 3   the person asks  what is n times 3?
-session 4   the person says  n is now 50
-session 5   the person says  k is now 3
-session 6   the person says  p is 18
-session 7   the person asks  what is n plus 7?</pre>
-  <p>Before session 7 the harness's log holds five facts, two of them out of date. If it shows every note, the context is:</p>
-  <pre class="code" data-lang="text">M n is 42
-M k is 9
-M n is 50
-M k is 3
-M p is 18
-U what is n plus 7?</pre>
-  <p>The agent wrote <code>add 28 7</code> and answered 35. 28 is neither the old value of <code>n</code> nor the new one: with five notes in view, it mixed them. If the harness keeps only the latest value of each name and shows only the name in the question, the context holds <code>M n is 50</code> alone, and the agent writes <code>add 50 7</code> and answers 57.</p>
-
+  <p>A language model does not keep anything from one conversation to the next. If an assistant still knows your name after a week, a program has stored a note and put it back into the context. This program has to decide what to store and which notes to show. This chapter compares four ways to do this and shows why it can harm to show too many notes.</p>
+  
+  <h2>What the model sees</h2>
+  <p>Notes that are kept between sessions are called <dfn>long-term memory</dfn>. Our agent has learned to read them as lines at the beginning of the context. The note <code>M n is 42</code> allows a question such as <code>what is n times 3?</code></p>
+  <p>A person tells the agent several values and later changes some of them:</p>
+  <figure class="fig"><svg viewBox="0 0 400 268" role="img" aria-labelledby="sv-memlog" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-memlog">Session 1: n is 42. 2: k is 9. 3: question n times 3. 4: n is now 50. 5: k is now 3. 6: p is 18. 7: question n plus 7. The notes n is 42 and k is 9 are out of date.</title><text x="14" y="24" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">1</text><rect x="40" y="4" width="220" height="30" rx="5" fill="var(--grad)" fill-opacity="0.18" stroke="var(--grad)" stroke-width="1.5"/><text x="54" y="24" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">n is 42</text><text x="272" y="24" text-anchor="start" style="fill:var(--grad);font-size:12.5px;font-weight:600">out of date</text><text x="14" y="62" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">2</text><rect x="40" y="42" width="220" height="30" rx="5" fill="var(--grad)" fill-opacity="0.18" stroke="var(--grad)" stroke-width="1.5"/><text x="54" y="62" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">k is 9</text><text x="272" y="62" text-anchor="start" style="fill:var(--grad);font-size:12.5px;font-weight:600">out of date</text><text x="14" y="100" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">3</text><rect x="40" y="80" width="220" height="30" rx="5" fill="var(--line)" fill-opacity="0.1" stroke="var(--line)" stroke-width="1.5"/><text x="54" y="100" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">what is n times 3?</text><text x="272" y="100" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">question</text><text x="14" y="138" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">4</text><rect x="40" y="118" width="220" height="30" rx="5" fill="var(--ok)" fill-opacity="0.18" stroke="var(--ok)" stroke-width="1.5"/><text x="54" y="138" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">n is now 50</text><text x="272" y="138" text-anchor="start" style="fill:var(--ok);font-size:12.5px;font-weight:600">new value</text><text x="14" y="176" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">5</text><rect x="40" y="156" width="220" height="30" rx="5" fill="var(--ok)" fill-opacity="0.18" stroke="var(--ok)" stroke-width="1.5"/><text x="54" y="176" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">k is now 3</text><text x="272" y="176" text-anchor="start" style="fill:var(--ok);font-size:12.5px;font-weight:600">new value</text><text x="14" y="214" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">6</text><rect x="40" y="194" width="220" height="30" rx="5" fill="var(--ok)" fill-opacity="0.18" stroke="var(--ok)" stroke-width="1.5"/><text x="54" y="214" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">p is 18</text><text x="272" y="214" text-anchor="start" style="fill:var(--ok);font-size:12.5px;font-weight:600"></text><text x="14" y="252" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">7</text><rect x="40" y="232" width="220" height="30" rx="5" fill="var(--line)" fill-opacity="0.1" stroke="var(--line)" stroke-width="1.5"/><text x="54" y="252" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">what is n plus 7?</text><text x="272" y="252" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">question</text></svg><figcaption><b>Seven sessions with one person.</b> In the last one, two notes are out of date.</figcaption></figure>
+  <p>An old note that is no longer right is called a <dfn>stale note</dfn>.</p>
+  
+  <h2>Which notes should be shown?</h2>
   <figure class="fig" id="fig-notes">
-    <svg viewBox="0 0 760 250" role="img" aria-labelledby="f42a">
+    <svg class="wide-art" viewBox="0 0 760 250" role="img" aria-labelledby="f42a">
       <title id="f42a">What four ways of keeping notes put into the context before the question "what is n plus 7?". Nothing: no notes. Every note: every fact ever stated, the old value of n next to the new one, cut from the oldest when it does not fit. Latest: one note per name, the newest value. Latest, picked: only the note for n, the name in the question.</title>
       <g class="t-small">
       <text x="16" y="38" class="t-muted">nothing</text><rect x="170" y="20" width="270" height="28" rx="6" class="bx-fwd"/><text x="180" y="39" class="t-mono">U what is n plus 7?</text>
@@ -74,13 +56,91 @@ U what is n plus 7?</pre>
       <rect x="170" y="200" width="74" height="28" rx="6" class="bx"/><text x="207" y="219" text-anchor="middle" class="t-mono">n 50</text>
       <rect x="248" y="200" width="184" height="28" rx="6" class="bx-fwd"/><text x="258" y="219" class="t-mono">U what is n plus 7?</text>
       </g>
-    </svg>
-    <figcaption><b>Four ways to fill the context.</b> Grey boxes are note lines (<code>M n is 50</code>, shortened), pink a stale one. Each way keeps the same log; only what it shows differs.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 308" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">no notes</text><text x="14" y="46" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">nothing</text><text x="14" y="94" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">all notes</text><text x="386" y="94" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">old and new values</text><rect x="14" y="106" width="52" height="26" rx="4" fill="var(--grad)" fill-opacity="0.22" stroke="var(--grad)" stroke-width="1.5"/><text x="40" y="124" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:500;font-family:var(--mono)">n 42</text><rect x="72" y="106" width="52" height="26" rx="4" fill="var(--grad)" fill-opacity="0.22" stroke="var(--grad)" stroke-width="1.5"/><text x="98" y="124" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:500;font-family:var(--mono)">k 9</text><rect x="130" y="106" width="52" height="26" rx="4" fill="var(--muted)" fill-opacity="0.16" stroke="var(--muted)" stroke-width="1.5"/><text x="156" y="124" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:500;font-family:var(--mono)">n 50</text><rect x="188" y="106" width="52" height="26" rx="4" fill="var(--muted)" fill-opacity="0.16" stroke="var(--muted)" stroke-width="1.5"/><text x="214" y="124" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:500;font-family:var(--mono)">k 3</text><rect x="246" y="106" width="52" height="26" rx="4" fill="var(--muted)" fill-opacity="0.16" stroke="var(--muted)" stroke-width="1.5"/><text x="272" y="124" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:500;font-family:var(--mono)">p 18</text><text x="14" y="172" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">latest notes</text><text x="386" y="172" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">one for each name</text><rect x="14" y="184" width="52" height="26" rx="4" fill="var(--muted)" fill-opacity="0.16" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="202" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:500;font-family:var(--mono)">n 50</text><rect x="72" y="184" width="52" height="26" rx="4" fill="var(--muted)" fill-opacity="0.16" stroke="var(--muted)" stroke-width="1.5"/><text x="98" y="202" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:500;font-family:var(--mono)">k 3</text><rect x="130" y="184" width="52" height="26" rx="4" fill="var(--muted)" fill-opacity="0.16" stroke="var(--muted)" stroke-width="1.5"/><text x="156" y="202" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:500;font-family:var(--mono)">p 18</text><text x="14" y="250" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">only the necessary note</text><text x="386" y="250" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">the name in the question</text><rect x="14" y="262" width="52" height="26" rx="4" fill="var(--ok)" fill-opacity="0.22" stroke="var(--ok)" stroke-width="1.5"/><text x="40" y="280" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:500;font-family:var(--mono)">n 50</text></svg></div>
+    <figcaption><b>Four ways to choose the notes for the question "what is n plus 7?".</b> Pink notes are out of date.</figcaption>
   </figure>
+  <p>With all five notes, the agent answered 35. It had used the number 28, which was not in any note. With only the note for <code>n</code>, it answered 57, which is right.</p>
+  
+  <h2>The results</h2>
+  <p>The test simulated eight people with sixty sessions each. In some sessions, a person told a new value, and in the others they asked a question. The number of different names was 2, 4, 8 or 16.</p>
+  <figure class="fig"><svg viewBox="0 0 400 290" role="img" aria-labelledby="sv-memways" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-memways">Right answers in percent for 2, 4, 8 and 16 names. No notes: about 2. All notes: 27, 20, 12, 16. Latest: 41, 24, 14, 17. Only the necessary note: 98, 97, 96, 99.</title><line x1="44" y1="206" x2="376" y2="206" stroke="var(--line)" stroke-width="1"/><text x="38" y="210" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="44" y1="115" x2="376" y2="115" stroke="var(--line)" stroke-width="1"/><text x="38" y="119" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">50</text><line x1="44" y1="24" x2="376" y2="24" stroke="var(--line)" stroke-width="1"/><text x="38" y="28" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">100</text><line x1="44" y1="206" x2="376" y2="206" stroke="var(--muted)" stroke-width="1.5"/><text x="210" y="242" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400"></text><text x="44" y="224" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">2</text><text x="154.667" y="224" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">4</text><text x="265.333" y="224" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">8</text><text x="376" y="224" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">16</text><text x="210" y="244" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">number of different names</text><polyline points="44.0,27.6 154.7,29.5 265.3,31.3 376.0,25.8" fill="none" stroke="var(--ok)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="44" cy="27.64" r="4" fill="var(--ok)"/><circle cx="154.667" cy="29.46" r="4" fill="var(--ok)"/><circle cx="265.333" cy="31.28" r="4" fill="var(--ok)"/><circle cx="376" cy="25.82" r="4" fill="var(--ok)"/><polyline points="44.0,131.4 154.7,162.3 265.3,180.5 376.0,175.1" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="44" cy="131.38" r="4" fill="var(--fwd)"/><circle cx="154.667" cy="162.32" r="4" fill="var(--fwd)"/><circle cx="265.333" cy="180.52" r="4" fill="var(--fwd)"/><circle cx="376" cy="175.06" r="4" fill="var(--fwd)"/><polyline points="44.0,156.9 154.7,169.6 265.3,184.2 376.0,176.9" fill="none" stroke="var(--grad)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="44" cy="156.86" r="4" fill="var(--grad)"/><circle cx="154.667" cy="169.6" r="4" fill="var(--grad)"/><circle cx="265.333" cy="184.16" r="4" fill="var(--grad)"/><circle cx="376" cy="176.88" r="4" fill="var(--grad)"/><polyline points="44.0,201.4 154.7,204.0 265.3,202.7 376.0,201.1" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="44" cy="201.45" r="4" fill="var(--muted)"/><circle cx="154.667" cy="203.998" r="4" fill="var(--muted)"/><circle cx="265.333" cy="202.724" r="4" fill="var(--muted)"/><circle cx="376" cy="201.086" r="4" fill="var(--muted)"/><text x="210" y="53.46" text-anchor="middle" style="fill:var(--ok);font-size:13px;font-weight:600">only the necessary note</text><text x="127" y="138.66" text-anchor="start" style="fill:var(--fwd);font-size:13px;font-weight:600">latest notes</text><rect x="60" y="258" width="12" height="12" rx="2" fill="var(--grad)" fill-opacity="0.9"/><text x="78" y="269" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">all notes</text><rect x="190" y="258" width="12" height="12" rx="2" fill="var(--muted)" fill-opacity="0.9"/><text x="208" y="269" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">no notes</text></svg><figcaption><b>Right answers in percent.</b></figcaption></figure>
+  <details class="watch"><summary>Right answers in numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Names per person</th><th>Nothing</th><th>Every note</th><th>Latest</th><th>Latest, picked</th></tr>
+    <tr><td>2</td><td class="mono">7 / 283</td><td class="mono">75 / 283</td><td class="mono">117 / 283</td><td class="mono">277 / 283</td></tr>
+    <tr><td>4</td><td class="mono">3 / 278</td><td class="mono">55 / 278</td><td class="mono">67 / 278</td><td class="mono">270 / 278</td></tr>
+    <tr><td>8</td><td class="mono">5 / 285</td><td class="mono">33 / 285</td><td class="mono">40 / 285</td><td class="mono">274 / 285</td></tr>
+    <tr><td>16</td><td class="mono">7 / 264</td><td class="mono">43 / 264</td><td class="mono">46 / 264</td><td class="mono">261 / 264</td></tr>
+  </table></div>
+  </details>
+  <p>If all notes are shown, old and new values stand next to each other. The list also becomes too long, and the oldest notes are cut off.</p>
+  <p>The latest notes contain no old values. However, the list still grows with the number of names.</p>
+  <p>If only the necessary note is shown, more than 96 percent of the answers are right, for any number of names.</p>
+  
+  <h2>Unnecessary notes also do harm</h2>
+  <p>With two names, all latest notes had enough space. Still, only 117 of 283 answers were right. With the necessary note alone, it was 277.</p>
+  <figure class="fig"><svg viewBox="0 0 400 118" role="img" aria-labelledby="sv-memextra" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-memextra">Two notes shown: 117 of 283 right. Only the necessary note: 277 of 283 right.</title><text x="126" y="30" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">both notes</text><rect x="136" y="12" width="203.76" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="136" y="12" width="84.24" height="28" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="346" y="31" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">117</text><text x="126" y="82" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">necessary note</text><rect x="136" y="64" width="203.76" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="136" y="64" width="199.44" height="28" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="346" y="83" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">277</text></svg><figcaption><b>Two names, all notes fit into the context.</b></figcaption></figure>
+  <p>In one case, the notes said <code>g is 41</code> and <code>v is 43</code>, and the agent wrote 42. Text that is not needed for a question can distract the model.</p>
+  
+  <h2>Try it yourself</h2>
+  <p>Tell the agent a value, ask a question, then change the value and ask again. Compare what the model sees in each way.</p>
+  <section class="bench" id="w-notes">
+    <h3>Several sessions with one person</h3>
+  </section>
+  <p>With a few notes, the agent often finds the right value. Add more names and change them, and errors become more frequent if all notes are shown.</p>
+  
+  <h2>Memory in real assistants</h2>
+  <table class="mini"><tr><th>Question</th><th>Common solution</th></tr><tr><td>Who writes the notes?</td><td>often the model itself, with a tool for this purpose</td></tr><tr><td>Where are they?</td><td>in files or a database, read at the start of a session</td></tr><tr><td>How are they found?</td><td>by a search for a similar meaning (chapter 11)</td></tr><tr><td>What happens with old ones?</td><td>they are changed or deleted</td></tr></table>
+  <p>A person must be able to correct notes and have them deleted.</p>
+  <p>Notes are text that the agent will follow. If a hidden instruction from a document becomes a note (chapter 17), it acts in all later sessions. The program therefore has to check what is stored.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 10 minutes</p>
+    <p>Here are the values that a person gave, in their order, and the next question. "All notes" keeps every value. "Latest notes" keeps the newest value of each name, in the place where the name first occurred. "Only the necessary note" shows the name in the question. If there is not enough space, the first line is removed, again and again.</p>
+    <p class="predict"><b>Estimate first.</b> The way "latest notes" removes all old values. Does the model see the value of <code>n</code> that this question needs?</p>
+    <pre class="code" data-lang="text">n is 42    k is 19    p is 18    b is 33    d is 27
+f is 61    n is now 50    g is 75    h is 12    k is now 30
 
-  <h2>Eight people, sixty sessions each</h2>
-  <p><code>code/ch42_memory.py</code> simulates eight people, each over 60 sessions. In each session a person either states a fact, new or changed (four sessions in ten), or asks a question of one or two links that uses one of the names. The harness keeps a log of every fact stated, and shows notes in one of four ways. The test is repeated with 2, 4, 8 and 16 names per person. The window of the agent is 160 characters, and the question and its working need about 60 of them, so the notes get what is left.</p>
-  <pre class="code" data-src="ch42_memory.py#keep">def notes(way, log, question_names, room):
+U what is n times 3 minus 11?</pre>
+    <ol>
+      <li>Calculate the space for notes: 160 &minus; (characters in the question) &minus; 60. A line such as <code>M n is 50</code> needs its characters and one more for the end of the line. How many lines fit?</li>
+      <li>Write the lines that each way shows to the model, also for the way without notes.</li>
+      <li>What is the right answer? In which ways does the model see the necessary value?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>The question has 27 characters, so the space is 160 &minus; 27 &minus; 60 = 73. Each line needs 10, so seven lines fit.</li>
+        <li>Without notes, there are no lines. All notes:  10 lines, 100 characters; the three oldest go (<code>n is 42</code>, <code>k is 19</code>, <code>p is 18</code>), leaving <code>M b is 33</code>, <code>M d is 27</code>, <code>M f is 61</code>, <code>M n is 50</code>, <code>M g is 75</code>, <code>M h is 12</code>, <code>M k is 30</code>. Latest notes: 8 names in the order first stated, <code>n 50, k 30, p 18, b 33, d 27, f 61, g 75, h 12</code>, 80 characters; the first goes, and that is <code>M n is 50</code>, leaving <code>M k is 30</code>, <code>M p is 18</code>, <code>M b is 33</code>, <code>M d is 27</code>, <code>M f is 61</code>, <code>M g is 75</code>, <code>M h is 12</code>. Only the necessary note: <code>M n is 50</code>.</li>
+        <li>50 × 3 = 150, and 150 − 11 = 139. The value <code>n is 50</code> is visible with all notes and with the necessary note, but not with the latest notes.</li>
+      </ol>
+      <p>No. The changed note for <code>n</code> keeps its first place, and the list is cut from the top. With all notes shown, the new value is still visible, but the agent took a wrong number and answered 55. Only with the single necessary note did it answer 139.</p>
+    </details>
+  </section>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, index cards, a pencil · about 5 minutes</p>
+    <p>Play the seven sessions of this chapter with index cards.</p>
+    <ol>
+      <li>One of you is the <b>harness</b>, who keeps the cards. The other is the <b>agent</b>, who turns away between sessions and may use only the cards laid on the table.</li>
+      <li>The harness plays sessions 1 to 6. Each time the person states a fact, write a new card as the note line, <code>n is 42</code>, then <code>k is 9</code>, then <code>n is 50</code> (the note holds the value, not the word "now"), and so on. Keep the cards in order.</li>
+      <li>In session 7, first lay down all five cards and ask <code>what is n plus 7?</code> Then lay down only the newest card for <code>n</code> and ask again.</li>
+    </ol>
+    <p>The agent knew <code>n</code> only from the cards. With all cards, there were two values for <code>n</code>, and only their order showed which one was newer. A person can use this order, but our agent mixed the values and answered 35. With one card, no choice was needed.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>The model keeps nothing between two sessions. <a class="term" href="glossary.html#long-term-memory">Long-term memory</a> consists of notes that a program stores and shows again.</li>
+      <li>If all notes were shown, only 12 to 27 percent of the answers were right, because of <a class="term" href="glossary.html#stale-note">stale notes</a> and a list that was too long.</li>
+      <li>If only the latest necessary note was shown, 96 to 99 percent were right.</li>
+      <li>Unnecessary notes do harm even if there is enough space for them.</li>
+      <li>A memory needs functions to correct and delete notes.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The choice of notes in code</h3>
+<pre class="code" data-src="ch42_memory.py#keep">def notes(way, log, question_names, room):
     """The note lines the harness puts before the question. `log` is every fact stated so far, in order."""
     if way == 'nothing':
         return []
@@ -95,111 +155,35 @@ U what is n plus 7?</pre>
     while lines and sum(len(l) + 1 for l in lines) &gt; room:
         lines = lines[1:]                                      # does not fit: the oldest go first
     return lines</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>Names per person</th><th>Nothing</th><th>Every note</th><th>Latest</th><th>Latest, picked</th></tr>
-    <tr><td>2</td><td class="mono">7 / 283</td><td class="mono">75 / 283</td><td class="mono">117 / 283</td><td class="mono">277 / 283</td></tr>
-    <tr><td>4</td><td class="mono">3 / 278</td><td class="mono">55 / 278</td><td class="mono">67 / 278</td><td class="mono">270 / 278</td></tr>
-    <tr><td>8</td><td class="mono">5 / 285</td><td class="mono">33 / 285</td><td class="mono">40 / 285</td><td class="mono">274 / 285</td></tr>
-    <tr><td>16</td><td class="mono">7 / 264</td><td class="mono">43 / 264</td><td class="mono">46 / 264</td><td class="mono">261 / 264</td></tr>
-  </table></div>
-  <p class="src">Right answers, of the questions asked. The number of questions differs a little between rows because the people are drawn at random.</p>
-  <div class="scroll"><table class="mini">
+    <p>The variable <code>room</code> contains the space that is left for notes.</p>
+  </div>
+  <div class="note">
+    <h3>How much the model read</h3>
+<div class="scroll"><table class="mini">
     <tr><th>Names per person</th><th>Nothing</th><th>Every note</th><th>Latest</th><th>Latest, picked</th></tr>
     <tr><td>2</td><td class="mono">60</td><td class="mono">122</td><td class="mono">80</td><td class="mono">71</td></tr>
     <tr><td>4</td><td class="mono">58</td><td class="mono">124</td><td class="mono">95</td><td class="mono">69</td></tr>
     <tr><td>8</td><td class="mono">60</td><td class="mono">125</td><td class="mono">118</td><td class="mono">70</td></tr>
     <tr><td>16</td><td class="mono">60</td><td class="mono">124</td><td class="mono">121</td><td class="mono">71</td></tr>
   </table></div>
-  <p class="src">Characters in the context at the end of each question, on average.</p>
-  <ul>
-    <li><strong>Nothing: almost never right,</strong> 3 to 7 times. Without a note the model has no way to know what <code>n</code> stands for, and guesses.</li>
-    <li><strong>Every note: right 12% to 27% of the time,</strong> reading 122 to 125 characters, the window nearly full. Stale values sit beside new ones, and the list is cut from the oldest end to fit, which can cut the note that matters.</li>
-    <li><strong>Latest: 117 of 283 with two names,</strong> falling to 40 with eight. Replacing old values removes the stale notes, but every name still comes back each time, and the list grows with the names.</li>
-    <li><strong>Latest, picked: right 96% to 99% of the time,</strong> at about 70 characters, however many names a person has. The question names what it needs, and only that is shown.</li>
-    <li><strong>The surprise is the two-name row.</strong> Everything fits, and still showing one unneeded note cost 160 right answers: 117 against 277. With <code>M g is 41</code> and <code>M v is 43</code> both in view, the agent wrote 42. The agent was trained with up to three unneeded notes. Even so, text in the context that the question does not need was a distraction.</li>
-  </ul>
-
-  <section class="bench" id="w-notes">
-    <h3>A person, over several sessions</h3>
-    <p class="try"><b>Try this.</b> State a fact, ask a question that uses it, then change the fact and ask again. Switch between the ways of keeping notes and read what the model was shown each time.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> The log starts with <code>n is 42, k is 9</code>. After you set n to 50, <code>what is n plus 7?</code> gives 57 with every way that keeps notes, and a guess (12) with none. The context grows from 53 characters with one note to 72 with every note. With so few notes the agent copes with the stale one. Add more names and change a few of them, and "every note" starts to fail, as the table shows it does on average.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>A person's log, in the order the facts were stated, and the question that comes next. Apply the four ways exactly as the code above does: "every note" keeps every fact in order; "latest" keeps one line per name, with its newest value, in the place where the name was first stated; "latest, picked" keeps from those only the names in the question. If the lines do not fit in the room, the first line is dropped, again and again, until they do.</p>
-    <p class="predict"><b>Predict first.</b> "Latest" removes every stale note. Will it show the model the value of <code>n</code> that this question needs? Write your guess down.</p>
-    <pre class="code" data-lang="text">n is 42    k is 19    p is 18    b is 33    d is 27
-f is 61    n is now 50    g is 75    h is 12    k is now 30
-
-U what is n times 3 minus 11?</pre>
-    <ol>
-      <li>Work out the room for notes: 160 − (characters in the question) − 60. A note line such as <code>M n is 50</code> takes its characters plus one for the end of the line. How many note lines fit?</li>
-      <li>Write the note lines that each of the four ways shows the model.</li>
-      <li>What is the right answer? Which ways show the model the value it needs?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>The question has 27 characters, so the room is 160 − 27 − 60 = 73. Every note line here takes 9 + 1 = 10, so seven fit, 70 characters.</li>
-        <li>Nothing: no lines. Every note: 10 lines, 100 characters; the three oldest go (<code>n is 42</code>, <code>k is 19</code>, <code>p is 18</code>), leaving <code>M b is 33</code>, <code>M d is 27</code>, <code>M f is 61</code>, <code>M n is 50</code>, <code>M g is 75</code>, <code>M h is 12</code>, <code>M k is 30</code>. Latest: 8 names in the order first stated, <code>n 50, k 30, p 18, b 33, d 27, f 61, g 75, h 12</code>, 80 characters; the first goes, and that is <code>M n is 50</code>, leaving <code>M k is 30</code>, <code>M p is 18</code>, <code>M b is 33</code>, <code>M d is 27</code>, <code>M f is 61</code>, <code>M g is 75</code>, <code>M h is 12</code>. Latest, picked: <code>M n is 50</code> alone.</li>
-        <li>50 × 3 = 150, and 150 − 11 = 139. "Every note" and "latest, picked" show <code>n is 50</code>. "Latest" does not show <code>n</code> at all.</li>
-      </ol>
-      <p>Your prediction: no, the cut drops <code>M n is 50</code>. "Latest" lost the one note the question needed: replacing a value kept <code>n</code> in its first place at the top, and the cut takes from the top. "Every note" kept it by luck of order. Given these four contexts, the agent of chapter 39 answered 139 only with the picked note. With every note in view it wrote <code>mul 22 3</code> and answered 55, with "latest" <code>mul 12 3</code> and 25, with nothing <code>mul 1 3</code> and −8.</p>
-    </details>
-  </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>Memory files.</strong> Coding agents read a file of instructions and facts about the project at the start of every session, and some let the model add to it. It is the "latest" way: the file is edited, not appended to, so old facts are replaced.</li>
-    <li><strong>The model writes the notes.</strong> Here the harness wrote each note from a fixed sentence. A full-size agent decides itself what is worth remembering, often through a memory tool it can call. Deciding what to keep is then the model's job, with its own mistakes.</li>
-    <li><strong>Picking needs search.</strong> Our harness picks notes by the exact name in the question. Real notes are matched to a request by meaning, with the embedding search of chapter 11.</li>
-    <li><strong>Forgetting is a feature.</strong> Notes go out of date, and people ask to have things removed. A memory needs a way to correct and delete, not only to add.</li>
-    <li><strong>A note is text the agent obeys.</strong> A note written from a document can carry the injected instructions of chapter 17 into every future session. What goes into memory deserves the same care as what goes into the context.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch42_memory.py     # eight people, four ways, about 3 minutes; needs  python code/ch39_plan.py --train</pre>
-
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The notes are written by rule.</strong> A fact arrives as a fixed sentence and becomes a note exactly. Deciding what is a fact, and what a fact means, was left out.</p>
-    <p><strong>One name per question.</strong> The agent reads one note reliably and confuses two in the same question more often, so each question uses one name. The test is of the notes, not of the reading.</p>
-    <p><strong>The agent was trained on up to four notes.</strong> Longer lists are new to it, which is part of what "every note" and "latest" measure.</p>
-    <p><strong>"Latest" keeps each name where it was first stated.</strong> When the list is too long it is cut from the top, so a name whose value just changed can be the first to go. Ordering the notes by their last change would keep fresh values longer; the harness here does not, and the exercise above shows the cost.</p>
-    <p><strong>One run, no sampling.</strong></p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch42_memory.py     # eight people, four ways, about 3 minutes; needs  python code/ch39_plan.py --train</pre>
+    <p>The test takes about 3 minutes and needs the agent of chapter 39.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>The model keeps nothing between sessions. <a class="term" href="glossary.html#long-term-memory">Long-term memory</a> is notes a program writes down and puts back into the context.</li>
-      <li>Showing every note ever written was right 12% to 27% of the time: <a class="term" href="glossary.html#stale-note">stale notes</a> next to new ones, and lists cut to fit.</li>
-      <li>Keeping only the latest value of each name, and showing only those the question names, was right 96% to 99% of the time, at about 70 characters whatever the number of names.</li>
-      <li>Unneeded notes hurt even when they fit: 117 right against 277 with two names.</li>
-      <li>A memory needs updating and forgetting, and its notes are text the agent will obey.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>The notes come from fixed sentences. Real assistants have to decide what is worth keeping.</p>
+    <p>Each question contains only one name, because the agent often confuses two notes.</p>
+    <p>The agent was trained with up to four notes. Longer lists are new to it.</p>
+    <p>A changed note keeps its place in the list, and the list is cut from the top. A new value can therefore be cut off first, as the exercise shows.</p>
+    <p>There was one run without random choice.</p>
   </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, index cards, a pencil · about 5 minutes</p>
-    <p>Play the seven sessions of "By hand", with the notes on index cards.</p>
-    <ol>
-      <li>One of you is the <b>harness</b>, who keeps the cards. The other is the <b>agent</b>, who turns away between sessions and may use only the cards laid on the table.</li>
-      <li>The harness plays sessions 1 to 6. Each time the person states a fact, write a new card as the note line, <code>n is 42</code>, then <code>k is 9</code>, then <code>n is 50</code> (the note holds the value, not the word "now"), and so on. Keep the cards in order.</li>
-      <li>Session 7, every note: lay all five cards in a row and ask <code>what is n plus 7?</code>. Then latest, picked: put away each card that a newer one replaced, and lay only the card that names <code>n</code>. Ask again.</li>
-    </ol>
-    <p>The agent knew <code>n</code> only from the cards, and with every note laid out it had two values for <code>n</code>, and only the order of the cards to say which is current. A person can use that order; the agent of this chapter, given the same five lines, mixed them and answered 35. With one card there was nothing to choose.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-notes" data-explain="long-term-memory,stale-note,context,harness,context-window"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>An assistant "remembers" your name from last week. Where is that memory?</summary><p>Outside the model: a program stored a note and put it back into the context of this session. The model's weights did not change.</p></details>
-  <details class="check"><summary>Why can keeping every note be worse than keeping only the latest one, although it holds more information?</summary><p>The old values are still there, next to the new ones, and the model has to guess which is current. And the list grows until it no longer fits, so the notes that matter can be cut.</p></details>
-  <details class="check"><summary>The "latest, picked" way read the fewest characters and was the most often right. What does it depend on?</summary><p>On finding the right notes for the question. Here an exact name made that easy. At full size it is a search, and a note it fails to find is as good as forgotten.</p></details>
-  <details class="check"><summary>A person asks the agent to forget a fact. What has to happen?</summary><p>The note has to be removed from the store, and from any summary or copy made from it. Nothing in the model needs to change, because the model never held it.</p></details>
+  <details class="check"><summary>An assistant knows your name from last week. Where was it stored?</summary><p>Outside the model. A program stored a note and put it into the context of the new session. The weights did not change.</p></details>
+  <details class="check"><summary>Why can it be worse to show all notes than only the latest ones?</summary><p>The old values are still visible next to the new ones. The list also grows until important notes are cut off.</p></details>
+  <details class="check"><summary>What does the best way in the test depend on?</summary><p>On finding the right note for each question. Here the name in the question was enough. In real systems, a search is needed, and a note that is not found does not help.</p></details>
+  <details class="check"><summary>A person asks an assistant to forget something. What has to happen?</summary><p>The note has to be deleted, including copies and summaries. The model itself does not have to change.</p></details>
 </main>
 
 <script src="assets/work.js"></script>
@@ -211,7 +195,7 @@ M.ready(function () {
   var box = M.$('#w-notes');
   if (!window.MICRO_WORK || !M.Work) { box.appendChild(M.el('p', { text: 'The trained agent did not load, so this experiment is unavailable.' })); return; }
   var W = new M.Work(M.loadWeights(window.MICRO_WORK)), way = 'latest, picked', log = [['n', 42], ['k', 9]];
-  var WAYS = [['nothing', 'Nothing'], ['every note', 'Every note, old values too'], ['latest', 'Latest value of each name'], ['latest, picked', 'Latest, only the names asked about']];
+  var WAYS = [['nothing', 'Nothing'], ['every note', 'all notes, also old ones'], ['latest', 'latest notes'], ['latest, picked', 'only the necessary note']];
   function notes(q) {
     var room = W.m.cfg.block - q.length - 60;      // as in ch42_memory.py: what the question and its working leave
     if (way === 'nothing') return [];
@@ -228,7 +212,7 @@ M.ready(function () {
   }
   var NAMES = 'bcdfghjkmnpqrstvwxz';
   var logBox = M.el('p', { class: 'readout' }), out = M.el('div', { style: 'font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid var(--line);padding-left:10px;margin:10px 0' }), stat = M.el('p', { class: 'readout' });
-  function showLog() { logBox.innerHTML = 'The harness\'s log, oldest first: <b>' + log.map(function (f) { return f[0] + ' is ' + f[1]; }).join(', ') + '</b>'; }
+  function showLog() { logBox.innerHTML = 'All values so far, oldest first: <b>' + log.map(function (f) { return f[0] + ' is ' + f[1]; }).join(', ') + '</b>'; }
   var nameS = M.select('Name', NAMES.split('').map(function (c) { return [c, c]; }), function () {});
   nameS.sel.value = 'n';
   var valS = M.slider({ label: 'is', min: 0, max: 99, step: 1, value: 50 });
@@ -246,15 +230,15 @@ M.ready(function () {
   }
   box.appendChild(M.row(M.select('Notes shown', WAYS, function (v) { way = v; ask(); }).el));
   box.querySelector('select').value = way;
-  box.appendChild(M.el('h3', { text: 'A session where the person states a fact', style: 'margin-top:14px' }));
+  box.appendChild(M.el('h3', { text: 'The person gives a value', style: 'margin-top:14px' }));
   box.appendChild(M.row(nameS, valS));
   box.appendChild(M.row(M.button('Remember this', function () { log.push([nameS.sel.value, valS.value]); showLog(); ask(); }), M.button('Forget everything', function () { log = []; showLog(); ask(); })));
   box.appendChild(logBox);
-  box.appendChild(M.el('h3', { text: 'A session where the person asks', style: 'margin-top:14px' }));
+  box.appendChild(M.el('h3', { text: 'The person asks a question', style: 'margin-top:14px' }));
   q.addEventListener('keydown', function (e) { if (e.key === 'Enter') ask(); });
   box.appendChild(q); box.appendChild(M.row(M.button('Ask', ask, 'go')));
   box.appendChild(out); box.appendChild(stat);
-  box.appendChild(M.el('p', { class: 'caption', text: 'The agent of chapter 39 runs in your browser. M lines are notes written by the harness; the model writes the C and A lines. Notes that do not fit in what the question leaves of the 160-character window are cut, oldest first.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'The agent of chapter 39 runs in your browser. M lines are notes written by the harness; the model writes the C and A lines. If there is not enough space, the oldest notes are cut off.' }));
   showLog(); ask();
 });
 </script>

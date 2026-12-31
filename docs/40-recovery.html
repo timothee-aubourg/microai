@@ -25,23 +25,17 @@
 <main>
   <p class="where">Chapter 40</p>
   <h1>Recovering from errors</h1>
-  <p class="question">A tool call fails half-way through a job. Should the agent stop, try again, or be told what went wrong?</p>
-
-  <p>Tools fail. A network times out, a service is busy, a file is locked. In a job of several steps, one failure ruins the whole job unless something handles it. Two things can: the harness, which is code, and the model, which can read an error the way it reads a result.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>transient error</dfn> is a failure that goes away if you try again: the service was busy, the connection dropped.</p>
-    <p>A <dfn>loop guard</dfn> is a rule in the harness that stops an agent repeating itself, for example when it sends the same call several times in a row.</p>
-    <p>An action is <dfn>idempotent</dfn> when doing it twice has the same effect as doing it once. Reading a file is. Appending a line to it is not.</p>
-    <p>A <dfn>rollback</dfn> undoes the effects of a job that failed part-way, so that nothing is left half done.</p>
-  </div>
-
-  <h3>By hand: how often a job survives</h3>
-  <p>The agent of chapter 39 answers chains like <code>what is 23 times 45 minus 17?</code>, one call per link. Make its calculator fail one call in five, at random. A chain of two links needs two calls to succeed: 0.8 × 0.8 = 0.64. Three links: 0.8³ ≈ 0.51. So if the harness stops at the first error, between a third and a half of the jobs are lost to a tool that works 80% of the time.</p>
-  <p>Now let the harness try a failed call again, up to three times in all. A call is lost only if all three tries fail: 0.2³ = 0.008. A chain of three links then survives with probability (1 − 0.008)³ ≈ 0.98.</p>
-
+  <p>Tools sometimes fail: a network connection breaks, a service is busy, or a file is locked. In a task with several steps, one error can make all the work useless. The harness can react to it, or the model can read the error message and react itself. This chapter compares both with a tool that fails in one of five calls.</p>
+  
+  <h2>One error can end the whole task</h2>
+  <p>The agent of chapter 39 needs one successful call for each step. If a call works with a probability of 80 percent, two steps work with 64 percent and three with 51.</p>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-survive" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-survive">Probability that a job finishes against the number of calls, if each call fails with 20 percent. Without a retry: 80, 64, 51, 41, 33 percent. With up to three tries: 99, 98, 98, 97, 96 percent.</title><line x1="40" y1="206" x2="388" y2="206" stroke="var(--line)" stroke-width="1"/><text x="34" y="210" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="40" y1="115" x2="388" y2="115" stroke="var(--line)" stroke-width="1"/><text x="34" y="119" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">50</text><line x1="40" y1="24" x2="388" y2="24" stroke="var(--line)" stroke-width="1"/><text x="34" y="28" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">100</text><line x1="40" y1="206" x2="388" y2="206" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><text x="127" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">2</text><text x="214" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">4</text><text x="301" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">6</text><text x="388" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">8</text><text x="214" y="242" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">calls in the job</text><text x="40" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">jobs finished (percent)</text><polyline points="40.0,24.0 83.5,60.4 127.0,89.5 170.5,112.8 214.0,131.5 257.5,146.4 301.0,158.3 344.5,167.8 388.0,175.5" fill="none" stroke="var(--grad)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="40.0,24.0 83.5,25.5 127.0,26.9 170.5,28.3 214.0,29.8 257.5,31.2 301.0,32.6 344.5,34.0 388.0,35.3" fill="none" stroke="var(--ok)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="24" r="3.5" fill="var(--grad)"/><circle cx="83.5" cy="60.4" r="3.5" fill="var(--grad)"/><circle cx="127" cy="89.52" r="3.5" fill="var(--grad)"/><circle cx="170.5" cy="112.816" r="3.5" fill="var(--grad)"/><circle cx="214" cy="131.453" r="3.5" fill="var(--grad)"/><circle cx="257.5" cy="146.362" r="3.5" fill="var(--grad)"/><circle cx="301" cy="158.29" r="3.5" fill="var(--grad)"/><circle cx="344.5" cy="167.832" r="3.5" fill="var(--grad)"/><circle cx="388" cy="175.465" r="3.5" fill="var(--grad)"/><circle cx="40" cy="24" r="3.5" fill="var(--ok)"/><circle cx="83.5" cy="25.456" r="3.5" fill="var(--ok)"/><circle cx="127" cy="26.9004" r="3.5" fill="var(--ok)"/><circle cx="170.5" cy="28.3331" r="3.5" fill="var(--ok)"/><circle cx="214" cy="29.7545" r="3.5" fill="var(--ok)"/><circle cx="257.5" cy="31.1644" r="3.5" fill="var(--ok)"/><circle cx="301" cy="32.5631" r="3.5" fill="var(--ok)"/><circle cx="344.5" cy="33.9506" r="3.5" fill="var(--ok)"/><circle cx="388" cy="35.327" r="3.5" fill="var(--ok)"/><text x="379.3" y="58.92" text-anchor="end" style="fill:var(--ok);font-size:13px;font-weight:600">up to three tries</text><text x="180.5" y="105.18" text-anchor="start" style="fill:var(--grad);font-size:13px;font-weight:600">one try, 51 % after 3 calls</text></svg><figcaption><b>Tasks that are finished if one of five calls fails.</b></figcaption></figure>
+  <p>With up to three tries, a call is lost only if all three fail. This happens in 0.8 percent of the calls, so a task with three steps works with 98 percent.</p>
+  <p>This helps if the error disappears by itself, for example when a busy service is free again. Such an error is called a <dfn>transient error</dfn>.</p>
+  
+  <h2>Four reactions</h2>
   <figure class="fig" id="fig-fail">
-    <svg viewBox="0 0 760 270" role="img" aria-labelledby="f40a">
+    <svg class="wide-art" viewBox="0 0 760 270" role="img" aria-labelledby="f40a">
       <title id="f40a">The same failed call handled four ways. Stop: the harness gives up on the whole job. Retry quietly: the harness calls the tool again and the model never knows. Tell clearly: the error is written into the context as "R error busy", a wording seen in training, and the model sends the call again. Tell vaguely: the error is written as "R failed", a wording it never saw.</title>
       <g class="t-small">
       <text x="16" y="34" class="t-muted">the model writes</text><rect x="150" y="16" width="150" height="28" rx="6" class="bx-fwd"/><text x="225" y="35" text-anchor="middle" class="t-mono">C mul 23 45</text>
@@ -51,13 +45,118 @@
       <text x="16" y="188" class="t-muted">tell, clearly</text><rect x="150" y="170" width="150" height="28" rx="6" class="bx"/><text x="225" y="189" text-anchor="middle" class="t-mono">R error busy</text><rect x="316" y="170" width="150" height="28" rx="6" class="bx-fwd"/><text x="391" y="189" text-anchor="middle" class="t-mono">C mul 23 45</text><text x="480" y="189" class="t-muted">the model decides to try again</text>
       <text x="16" y="238" class="t-muted">tell, vaguely</text><rect x="150" y="220" width="150" height="28" rx="6" class="bx"/><text x="225" y="239" text-anchor="middle" class="t-mono">R failed</text><rect x="316" y="220" width="150" height="28" rx="6" class="bx-fwd"/><text x="391" y="239" text-anchor="middle">?</text><text x="480" y="239" class="t-muted">a wording it never saw</text>
       </g>
-    </svg>
-    <figcaption><b>Who handles the failure.</b> In the first two rows the harness does, and the model never sees an error. In the last two the model reads the error and chooses what to do.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 392" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="20" y="6" width="360" height="32" rx="6" fill="var(--grad)" fill-opacity="0.12" stroke="var(--grad)" stroke-width="1.5"/><text x="34" y="27" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">C mul 23 45</text><text x="366" y="27" text-anchor="end" style="fill:var(--ink);font-size:13px;font-weight:600">The tool fails.</text><line x1="20" y1="24" x2="20" y2="342" stroke="var(--line)" stroke-width="1.6"/><rect x="40" y="54" width="340" height="72" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="54" y="78" text-anchor="start" style="fill:var(--grad);font-size:14px;font-weight:650">stop</text><text x="54" y="104" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">The harness ends the job.</text><text x="368" y="78" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:500;font-family:var(--mono)">no answer</text><line x1="20" y1="90" x2="40" y2="90" stroke="var(--line)" stroke-width="1.6"/><rect x="40" y="138" width="340" height="72" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--ok)" stroke-width="1.5"/><text x="54" y="162" text-anchor="start" style="fill:var(--ok);font-size:14px;font-weight:650">retry in the harness</text><text x="54" y="188" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">The harness calls again, up to three times.</text><text x="368" y="162" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:500;font-family:var(--mono)">R 1035</text><line x1="20" y1="174" x2="40" y2="174" stroke="var(--line)" stroke-width="1.6"/><rect x="40" y="222" width="340" height="72" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="54" y="246" text-anchor="start" style="fill:var(--fwd);font-size:14px;font-weight:650">clear message</text><text x="54" y="272" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">The model reads the error and calls again.</text><text x="368" y="246" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:500;font-family:var(--mono)">R error busy</text><line x1="20" y1="258" x2="40" y2="258" stroke="var(--line)" stroke-width="1.6"/><rect x="40" y="306" width="340" height="72" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="54" y="330" text-anchor="start" style="fill:var(--prob);font-size:14px;font-weight:650">unclear message</text><text x="54" y="356" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">The model does not know this text.</text><text x="368" y="330" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:500;font-family:var(--mono)">R failed</text><line x1="20" y1="342" x2="40" y2="342" stroke="var(--line)" stroke-width="1.6"/></svg></div>
+    <figcaption><b>The same error, four reactions.</b> In the first two, only the harness reacts. In the last two, the model reads the error.</figcaption>
   </figure>
-
-  <h2>200 questions, a tool that fails one call in five</h2>
-  <p><code>code/ch40_recover.py</code> asks 200 chains of two and three links, with number pairs the agent never saw in training. With a reliable tool, it gets <b>199</b> right. Then the tool fails each call with probability 0.2, and the harness handles failures in one of four ways.</p>
-  <pre class="code" data-src="ch40_recover.py#ways">def tool_for(way, rng, fail=0.2):
+  
+  <h2>The results</h2>
+  <p>The agent received 200 questions with two or three calls. Without any errors, it solved 199.</p>
+  <figure class="fig"><svg viewBox="0 0 400 232" role="img" aria-labelledby="sv-fourfail" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-fourfail">Right answers of 200. No failures: 199. Retry in the harness: 194. Clear message: 175. Unclear message: 130. Stop: 115.</title><text x="158" y="28" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">no failures</text><rect x="168" y="11" width="199" height="26" rx="3" fill="var(--muted)" fill-opacity="0.85"/><text x="373" y="29" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">199</text><text x="158" y="73" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">retry in the harness</text><rect x="168" y="56" width="194" height="26" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="368" y="74" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">194</text><text x="158" y="118" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">clear message</text><rect x="168" y="101" width="175" height="26" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="349" y="119" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">175</text><text x="158" y="163" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">unclear message</text><rect x="168" y="146" width="130" height="26" rx="3" fill="var(--prob)" fill-opacity="0.85"/><text x="304" y="164" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">130</text><text x="158" y="208" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">stop</text><rect x="168" y="191" width="115" height="26" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="289" y="209" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">115</text></svg><figcaption><b>Right answers of 200.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Way</th><th>Right, of 200</th><th>Model passes per question</th></tr>
+    <tr><td>No failures at all</td><td class="mono">199</td><td class="mono">—</td></tr>
+    <tr><td>Stop</td><td class="mono">115</td><td class="mono">2.65</td></tr>
+    <tr><td>Retry quietly</td><td class="mono">194</td><td class="mono">3.45</td></tr>
+    <tr><td>Tell, clearly</td><td class="mono">175</td><td class="mono">4.13</td></tr>
+    <tr><td>Tell, vaguely</td><td class="mono">130</td><td class="mono">3.92</td></tr>
+  </table></div>
+  </details>
+  <p>The retry in the harness was the best solution. The model did not see the errors, and no additional pass was needed.</p>
+  <p>With a clear message, the model called the tool again, as it had learned in its training. Every new call takes space in the context. In 23 questions, the context was full before the answer.</p>
+  <p>The unclear message <code>failed</code> had not occurred in the training. The model had learned no reaction to it, and the result was hardly better than stopping.</p>
+  
+  <h2>When can a call be repeated?</h2>
+  <p>Some actions have the same effect if they are done twice. They are called <dfn>idempotent</dfn>.</p>
+  <table class="mini"><tr><th>Action</th><th>Repeat it safely?</th></tr><tr><td>read a file</td><td>yes</td></tr><tr><td>calculate a sum</td><td>yes</td></tr><tr><td>add a line to a file</td><td>no, the line would be there twice</td></tr><tr><td>make a payment</td><td>no, it would be paid twice</td></tr></table>
+  <p>Payment services accept an identification number with each request. If the same number arrives again, the payment is not made a second time.</p>
+  <p>Harnesses usually wait before a new try, for example one second, then two, then four. A busy service then has time to recover.</p>
+  
+  <h2>A tool that is broken</h2>
+  <p>A broken tool does not recover. Our agent still tries again, because it learned to do this after the message "busy". Something has to stop it.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>What stops it</th><th>Calls written before it stops, on average</th><th>At most</th></tr>
+    <tr><td>Nothing but the window</td><td class="mono">4.50</td><td class="mono">5</td></tr>
+    <tr><td>A limit of 8 calls</td><td class="mono">4.50</td><td class="mono">5</td></tr>
+    <tr><td>A loop guard: the same call 3 times</td><td class="mono">3.00</td><td class="mono">3</td></tr>
+  </table></div>
+  <p>Our agent stops after about five calls, because its context is full. A large model has much more space and would continue for a long time.</p>
+  <p>A <dfn>loop guard</dfn> is a rule in the harness that recognises repeated calls. Here it stops the agent when the same call arrives for the third time.</p>
+  
+  <h2>Test the reactions</h2>
+  <p>Let the tool fail in one of five calls and read one conversation. Then start twenty questions with each reaction.</p>
+  <section class="bench" id="w-fail">
+    <h3>A tool that fails</h3>
+  </section>
+  <p>If every call fails, the loop guard stops the agent at the third identical call.</p>
+  
+  <h2>Half of the work is done</h2>
+  <p>Many tools also change something, for example a file or a database. If a task stops in the middle, some changes are already made.</p>
+  <p>In the next test, each step wrote its result to a list. Of 200 tasks, 43 failed.</p>
+  <figure class="fig"><svg viewBox="0 0 400 170" role="img" aria-labelledby="sv-ledger" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-ledger">Of 43 failed jobs, 20 left entries behind if each step wrote at once, 0 if the entries were written at the end, and 0 if they were removed after a failure.</title><text x="176" y="32" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">write at once</text><rect x="186" y="14" width="170" height="28" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="364" y="33" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">20</text><text x="176" y="86" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">write at the end</text><line x1="187" y1="68" x2="187" y2="96" stroke="var(--ok)" stroke-width="3"/><text x="194" y="87" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">0</text><text x="176" y="140" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">write at once and undo</text><line x1="187" y1="122" x2="187" y2="150" stroke="var(--ok)" stroke-width="3"/><text x="194" y="141" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">0</text></svg><figcaption><b>Failed tasks that left entries in the list.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>When to write</th><th>Jobs finished, of 200</th><th>Failed jobs that left writes behind</th></tr>
+    <tr><td>As you go</td><td class="mono">157</td><td class="mono">20</td></tr>
+    <tr><td>At the end, all or nothing</td><td class="mono">157</td><td class="mono">0</td></tr>
+    <tr><td>As you go, undone on failure</td><td class="mono">157</td><td class="mono">0</td></tr>
+  </table></div>
+  </details>
+  <p>There are two solutions. All changes can be written together at the end, or the changes of a failed task can be undone. This is called a <dfn>rollback</dfn>.</p>
+  <p>Coding agents use version control for this purpose, and databases have transactions. Some actions cannot be undone, for example a message that was sent.</p>
+  
+  <h2>Error messages for a model</h2>
+  <p>The model can react well only if the message explains the problem.</p>
+  <table class="mini"><tr><th>Not helpful</th><th>Helpful</th></tr><tr><td>error</td><td>file not found, did you mean src/app.py?</td></tr><tr><td>invalid input</td><td>write the date as 2026-11-16</td></tr></table>
+  <p>Harnesses also limit the number of steps, the time and the cost of a task.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 15 minutes</p>
+    <p>The agent receives <code>what is 23 times 45 minus 17?</code> The results of the tool are fixed in advance. Each try takes the next one.</p>
+    <p class="predict"><b>Estimate first.</b> In step 3, the loop guard is switched on. Does it help to finish this task, or does it stop it?</p>
+    <pre class="code" data-lang="text">ok, busy, busy, ok, ok, ok, …        (every try after the third is ok)</pre>
+    <ol>
+      <li><b>Stop.</b> What happens in this task, and how many model passes are needed? Each written call is one pass.</li>
+      <li><b>Retry in the harness</b>, up to three tries for each call. How often is the tool called, how many model passes are needed, and what does the model read?</li>
+      <li><b>Clear message.</b> Write the conversation that the model reads. After <code>R error busy</code>, it writes the same call again. Count the passes. Then switch on the loop guard, which stops the third identical call. What happens now?</li>
+      <li>Now each step writes its result to a list, and a failed step stops the task. The results of the tool are ok, then busy. What does the list contain if the steps write at once, if they write at the end, and if the changes are undone?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li><code>mul 23 45</code> works: <code>R 1035</code>. <code>sub 1035 17</code> meets a busy tool, and the harness stops. There is no answer after 2 passes.</li>
+        <li><code>mul</code>: ok on try 1. <code>sub</code>: busy, busy, ok on tries 2, 3 and 4, so <code>R 1018</code>. 4 tries at the tool, 3 model passes: 2 calls and the answer. The model does not see any error.</li>
+        <li><code>U what is 23 times 45 minus 17?</code>, <code>C mul 23 45</code>, <code>R 1035</code>, <code>C sub 1035 17</code>, <code>R error busy</code>, <code>C sub 1035 17</code>, <code>R error busy</code>, <code>C sub 1035 17</code>, <code>R 1018</code>, <code>A 1018.</code> Four calls and the answer: 5 passes, and 135 of the 160 characters of the window. With the loop guard, the harness stops at the third <code>sub 1035 17</code>. There is no answer, although this call would have worked.</li>
+        <li>If the steps write at once, the list contains 1035, so half of the work is visible. If they write at the end, or if the changes are undone, the list is empty.</li>
+      </ol>
+      <p>The guard stops the task one try before the successful call. The rule "three identical calls" is only an estimate of how long a tool can be busy. The same errors led to no answer, to a right answer after 3 passes or to a right answer after 5, depending only on the harness.</p>
+    </details>
+  </section>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, slips of paper, a calculator, a die · about 10 minutes</p>
+    <p>Play three of the reactions and then a broken tool, with the task <code>what is 23 times 45 minus 17?</code> The tool fails if the die shows 1.</p>
+    <ol>
+      <li>One of you is the <b>model</b>, who only writes calls on slips. The other is the <b>harness</b>, who holds the calculator and the die. For every try at the tool, the harness rolls: 1 means the tool is busy, anything else means it works.</li>
+      <li><b>Stop, then retry in the harness.</b> In the first round, the harness ends the task at the first 1. In the second, it rolls again, up to three times for each call, and gives only the number to the model.</li>
+      <li><b>Clear message.</b> At a 1, the harness gives back a slip with <code>R error busy</code>, and the model writes the same call on a new slip. Count the slips of the model in each round.</li>
+      <li><b>A broken tool.</b> Now every roll counts as a 1. The model writes the same call again and again. The harness stops the task when the call arrives for the third time.</li>
+    </ol>
+    <p>In the first two rounds, the model did not notice the errors, and the rule of the harness decided the result. In the third round, each error needed another slip and more space in the context. The broken tool was stopped only by the loop guard.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>With a tool that failed in one of five calls, the agent solved 115 of 200 questions if the harness stopped at the first error.</li>
+      <li>With up to three tries in the harness, it solved 194. This is safe only for <a class="term" href="glossary.html#idempotent">idempotent</a> actions.</li>
+      <li>A clear error message helped the model, while an unknown one hardly did.</li>
+      <li>A <a class="term" href="glossary.html#loop-guard">loop guard</a> stops an agent that repeats the same call.</li>
+      <li>A <a class="term" href="glossary.html#rollback">rollback</a> removes the changes of a failed task.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The four reactions in code</h3>
+<pre class="code" data-src="ch40_recover.py#ways">def tool_for(way, rng, fail=0.2):
     """What the harness does when the model sends a call, for each way of handling a failure."""
     def call(name, a, b):
         tries = 3 if way == 'retry quietly' else 1
@@ -70,24 +169,10 @@
             raise GiveUp()                                    # three failures in a row: give up too
         return w.BUSY if way == 'tell, clearly' else 'failed' # the model reads the error and decides
     return call</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>Way</th><th>Right, of 200</th><th>Model passes per question</th></tr>
-    <tr><td>No failures at all</td><td class="mono">199</td><td class="mono">—</td></tr>
-    <tr><td>Stop</td><td class="mono">115</td><td class="mono">2.65</td></tr>
-    <tr><td>Retry quietly</td><td class="mono">194</td><td class="mono">3.45</td></tr>
-    <tr><td>Tell, clearly</td><td class="mono">175</td><td class="mono">4.13</td></tr>
-    <tr><td>Tell, vaguely</td><td class="mono">130</td><td class="mono">3.92</td></tr>
-  </table></div>
-  <ul>
-    <li><strong>Stop: 115.</strong> As the arithmetic predicted: about 57% of the 199 questions it gets right with a reliable tool.</li>
-    <li><strong>Retry quietly: 194.</strong> The harness absorbed nearly every failure, and the model never saw one. The extra cost is tool calls, not passes of the model. Retrying blindly is safe here because a sum is <a class="term" href="glossary.html#idempotent">idempotent</a>: asking twice changes nothing.</li>
-    <li><strong>Tell, clearly: 175.</strong> The model learned to send the same call again after <code>R error busy</code>, and it does. But each retry costs a pass and about 24 characters of context. Of the 25 questions it lost, 23 ended with no answer because its 160-character window was full, at about 148 characters, after five calls. It was doing the right thing and ran out of room.</li>
-    <li><strong>Tell, vaguely: 130.</strong> Only 15 better than stopping. <code>R failed</code> means the same thing, but the model never saw that wording, so it has no learned response to it. An error message is part of the interface the model reads, like a tool description (chapter 37).</li>
-  </ul>
-
-  <h2>When the tool is down for good</h2>
-  <p>A busy tool comes back. A broken one does not. Make every call fail and keep telling the model <code>R error busy</code>. It was trained to try again after that error, so it tries again, and again. Something has to stop it.</p>
-  <pre class="code" data-src="ch40_recover.py#guard">def guarded(call, repeats=3):
+  </div>
+  <div class="note">
+    <h3>The loop guard in code</h3>
+<pre class="code" data-src="ch40_recover.py#guard">def guarded(call, repeats=3):
     """A loop guard: stop when the model sends the same call `repeats` times in a row."""
     last = []
     def wrapped(name, a, b):
@@ -96,17 +181,10 @@
             raise GiveUp()                                    # it is going round in circles
         return call(name, a, b)
     return wrapped</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>What stops it</th><th>Calls written before it stops, on average</th><th>At most</th></tr>
-    <tr><td>Nothing but the window</td><td class="mono">4.50</td><td class="mono">5</td></tr>
-    <tr><td>A limit of 8 calls</td><td class="mono">4.50</td><td class="mono">5</td></tr>
-    <tr><td>A loop guard: the same call 3 times</td><td class="mono">3.00</td><td class="mono">3</td></tr>
-  </table></div>
-  <p>Our agent never reaches the limit of 8 calls. Its window fills after at most 5, and the harness stops when there is no room left, so "nothing" and "a limit of 8" give the same result here. A large model's window holds hundreds of thousands of tokens, so without a limit it would keep trying for a long time, and pay for every pass. The loop guard stopped ours after 3 calls every time, as soon as the pattern was clear.</p>
-
-  <h2>Half a job</h2>
-  <p>So far a failed job just gave no answer. Many real steps also change something: a file written, a row added, a message sent. Give each step of our job an effect: it writes its result to a ledger. If a step fails, the job stops. What is left in the ledger?</p>
-  <pre class="code" data-src="ch40_recover.py#ledger">def job_with_ledger(run, nums, ops, values, rng, fail, mode):
+  </div>
+  <div class="note">
+    <h3>The list and the rollback in code</h3>
+<pre class="code" data-src="ch40_recover.py#ledger">def job_with_ledger(run, nums, ops, values, rng, fail, mode):
     """Each step of the job writes its result to a ledger. Returns what the ledger holds afterwards.
     'as you go' writes at once; 'at the end' keeps the writes aside and adds them only if the job finished;
     'undo' writes at once and removes its own writes if the job fails."""
@@ -128,94 +206,23 @@
     if mode == 'undo' and not ok:
         del ledger[start:]                                    # roll back what this job wrote
     return ledger, ok</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>When to write</th><th>Jobs finished, of 200</th><th>Failed jobs that left writes behind</th></tr>
-    <tr><td>As you go</td><td class="mono">157</td><td class="mono">20</td></tr>
-    <tr><td>At the end, all or nothing</td><td class="mono">157</td><td class="mono">0</td></tr>
-    <tr><td>As you go, undone on failure</td><td class="mono">157</td><td class="mono">0</td></tr>
-  </table></div>
-  <p>Each step now fails one time in ten, so 157 of the 200 jobs finished. When each step wrote at once, 20 of the 43 failed jobs left writes behind: half a job, in a ledger that now looks as though work was done. The other 23 failed before writing anything. Writing only at the end, all or nothing, or undoing the writes of a failed job, left none. "At the end" means nothing is visible until the job is done. "Undo" means every step needs an inverse, and some actions, such as a sent message, have none.</p>
-
-  <section class="bench" id="w-fail">
-    <h3>A tool that fails</h3>
-    <p class="try"><b>Try this.</b> Set the tool to fail one call in five, pick a way, and run one question to read the transcript. Then run twenty and compare the ways. Last, set the tool to fail every call and switch the loop guard on and off.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> With the tool failing one call in five, three runs of twenty questions gave 9 to 14 right when the harness stops, 19 or 20 with quiet retries, 16 to 19 when the model is told <code>error busy</code>, and 8 to 12 when it is told <code>failed</code>. Twenty is a small sample, so each run differs, but the order is the table's. With every call failing and the guard on, the agent is stopped at its third identical call. With the guard off it writes five calls and stops only when its window is full.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 15 minutes</p>
-    <p>The agent gets <code>what is 23 times 45 minus 17?</code>. The tool's outcomes, in the order they come, are fixed in advance: each try at the tool, by whoever makes it, takes the next one.</p>
-    <p class="predict"><b>Predict first.</b> In step 3 the loop guard is switched on. With these outcomes, will it help the job finish, or stop it? Write your guess down.</p>
-    <pre class="code" data-lang="text">ok, busy, busy, ok, ok, ok, …        (every try after the third is ok)</pre>
-    <ol>
-      <li><strong>Stop.</strong> Follow the job. What happens, and how many model passes does it take? Count, as the chapter does, one pass for every call the model writes.</li>
-      <li><strong>Retry quietly</strong>, up to three tries per call. How many tries at the tool, how many model passes, and what does the model read?</li>
-      <li><strong>Tell, clearly.</strong> Write the conversation the model reads, assuming it sends the same call again after <code>R error busy</code>, as it was trained to. Count the passes. Then switch on the loop guard of this chapter, the same call 3 times: what happens now?</li>
-      <li>Now each step writes its result to a ledger, and a failed step stops the job, with no retry. With the outcomes ok, then busy, what does the ledger hold after the job when writing as you go, at the end, and as you go with undo?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li><code>mul 23 45</code> takes ok: <code>R 1035</code>. <code>sub 1035 17</code> takes busy, and the harness stops. No answer, after 2 calls written: 2 passes.</li>
-        <li><code>mul</code>: ok on try 1. <code>sub</code>: busy, busy, ok on tries 2, 3 and 4, so <code>R 1018</code>. 4 tries at the tool, 3 model passes: 2 calls and the answer. The model reads exactly the conversation of chapter 39's example, 81 characters, and never sees an error.</li>
-        <li><code>U what is 23 times 45 minus 17?</code>, <code>C mul 23 45</code>, <code>R 1035</code>, <code>C sub 1035 17</code>, <code>R error busy</code>, <code>C sub 1035 17</code>, <code>R error busy</code>, <code>C sub 1035 17</code>, <code>R 1018</code>, <code>A 1018.</code> Four calls and the answer: 5 passes, and 135 of the 160 characters of the window. With the guard on, the third <code>sub 1035 17</code> is the same call for the third time in a row, and the harness stops before running it. No answer, after 4 calls written, and the call it stopped would have taken an ok.</li>
-        <li>As you go: step 1 writes 1035, step 2 fails, so the ledger holds 1035, half a job. At the end: 1035 was set aside and never added, so the ledger is empty. Undo: 1035 was written, then removed when the job failed, so it is empty too.</li>
-      </ol>
-      <p>Your prediction: it stops the job, one try before the ok that would have finished it. The same outcomes give no answer, a right answer in 3 passes, or a right answer in 5, and only the harness differs. The guard that stops a dead tool also stopped a job one try short of finishing: "3 identical calls" is a guess about how long busy lasts. We ran these outcomes through the trained agent and the chapter's harness code, and it wrote exactly these lines.</p>
-    </details>
-  </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>Retries wait.</strong> A real harness waits before trying again, longer each time (one second, two, four), so that a busy service gets room to recover. This is called backoff.</li>
-    <li><strong>Only idempotent calls are retried blindly.</strong> Reading again is safe. Paying again is not. Services that take payments accept a key with each request, so that the same request sent twice is carried out once.</li>
-    <li><strong>Error messages are written for the model.</strong> An error that says what went wrong and what to do ("file not found: did you mean src/app.py?") lets the model recover. "Error" alone does not. The difference between our clear and vague errors is the small version of this.</li>
-    <li><strong>Harnesses cap the loop.</strong> A maximum number of turns per task, and limits on time and cost, are standard settings. Some also notice when the same tool is called with the same arguments again and again.</li>
-    <li><strong>Rollback uses what is already there.</strong> Coding agents keep the files in version control, so a bad change can be undone. Databases have transactions. A harness can also take a snapshot before a risky step, the checkpoint of chapter 39.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch40_recover.py    # failures, a dead tool and a ledger, about 2 minutes; needs  python code/ch39_plan.py --train</pre>
-
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>Failures here are independent coin flips.</strong> Real failures come in bursts: a service that is down stays down for a while, which is why retries wait.</p>
-    <p><strong>Only one kind of error.</strong> The agent was trained on one error, "busy", whose answer is always to try again. Errors that call for a different action, such as a wrong argument, need training or instructions of their own.</p>
-    <p><strong>The ledger is a list in memory.</strong> Undoing real effects, such as a sent email, is often impossible, which is the case for asking first (chapter 43).</p>
-    <p><strong>One run, no sampling,</strong> 200 questions per way.</p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch40_recover.py    # failures, a dead tool and a ledger, about 2 minutes; needs  python code/ch39_plan.py --train</pre>
+    <p>The test takes about 2 minutes and needs the agent of chapter 39.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A tool that fails one call in five lost 42% of the jobs when the harness stopped at the first error: 115 right of the 199 it got with a reliable tool.</li>
-      <li>Three quiet retries in the harness brought it back to 194, without the model knowing. That is safe for <a class="term" href="glossary.html#idempotent">idempotent</a> calls only.</li>
-      <li>Telling the model, in the error wording it was trained on, gave 175, at the cost of passes and context. A wording it never saw gave 130. Error messages are part of the interface.</li>
-      <li>Something must stop an agent that keeps calling a dead tool: a step limit, the window, or a <a class="term" href="glossary.html#loop-guard">loop guard</a>, which stopped ours after three calls.</li>
-      <li>A job that fails part-way leaves half its effects unless writes wait for the end or are undone: 20 half-done jobs against 0. That is <a class="term" href="glossary.html#rollback">rollback</a>.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>In the test, errors are independent. In reality, a service that is down stays down for some time.</p>
+    <p>There is only one kind of error. A wrong argument, for example, would need another reaction than a new try.</p>
+    <p>The list of changes is only in the memory of the program. Real changes are often harder to undo (chapter 43).</p>
+    <p>There was one run with 200 questions for each reaction.</p>
   </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, slips of paper, a calculator, a die · about 10 minutes</p>
-    <p>Play three of the figure's ways, and then a dead tool, with the job <code>what is 23 times 45 minus 17?</code> and a tool that fails on a roll of 1.</p>
-    <ol>
-      <li>One of you is the <b>model</b>, who only writes calls on slips. The other is the <b>harness</b>, who holds the calculator and the die. For every try at the tool, the harness rolls: 1 means the tool is busy, anything else means it works.</li>
-      <li><b>Stop</b>, then <b>retry quietly</b>. In the first round the harness ends the job at the first 1. In the second it rolls again, up to three tries per call, and hands the model only the number.</li>
-      <li><b>Tell.</b> On a 1 the harness hands back a slip <code>R error busy</code>, and the model writes the same call again on a new slip. Count the model's slips in each round.</li>
-      <li><b>A dead tool.</b> Now every roll counts as a 1. The model keeps sending the call. The harness stops the job when the same call arrives for the third time in a row: the loop guard.</li>
-    </ol>
-    <p>In the first two rounds the model never knew a call had failed: whether the job finished was decided by the harness's rule. Telling cost a slip and room in the context for every failure, and the dead tool's loop ended only because a rule in the harness stopped it.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-fail" data-explain="transient-error,harness,idempotent,loop-guard,context"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>A tool fails one call in ten. A job needs five calls. If the harness stops at the first error, how often does the job finish?</summary><p>0.9⁵ ≈ 0.59, so about six jobs in ten. With three tries per call, each call fails with probability 0.001, and the job finishes about 99.5% of the time.</p></details>
-  <details class="check"><summary>Why can a harness retry a read without asking, but not a payment?</summary><p>A read is idempotent: doing it twice changes nothing. A payment made twice is two payments. Retrying it needs a key that lets the service recognise the second request as the same one.</p></details>
-  <details class="check"><summary>The model was told "R failed" and did worse than when told "R error busy". Both mean the call did not work. Why the difference?</summary><p>The model learned what to do after one wording, the one in its training. The other is new text, and it has no learned response to it. Error messages are part of the interface the model reads, like tool descriptions.</p></details>
-  <details class="check"><summary>An agent keeps calling a broken tool. Name two ways the harness can stop it, and what each costs.</summary><p>A limit on the number of calls: simple, but it may also stop a long job that was going well. A loop guard on repeated identical calls: it stops a stuck agent early, but an agent that varies its call a little gets past it.</p></details>
+  <details class="check"><summary>A tool fails in one of ten calls. A task needs five calls, and the harness stops at the first error. How often is the task finished?</summary><p>In about 59 percent of the cases (0.9⁵). With three tries for each call, it is about 99.5 percent.</p></details>
+  <details class="check"><summary>Why can the harness repeat reading a file, but not a payment?</summary><p>Reading twice changes nothing. A second payment moves money again, unless the service recognises the request by its number.</p></details>
+  <details class="check"><summary>Why was the message "failed" worse than "error busy"?</summary><p>The model had learned a reaction to "error busy" only. The other text was new to it.</p></details>
+  <details class="check"><summary>How can the harness stop an agent that always calls a broken tool?</summary><p>With a limit on the number of calls, which can also stop a useful long task. Or with a loop guard, which does not recognise calls that change a little each time.</p></details>
 </main>
 
 <script src="assets/work.js"></script>
@@ -227,7 +234,7 @@ M.ready(function () {
   var box = M.$('#w-fail');
   if (!window.MICRO_WORK || !M.Work) { box.appendChild(M.el('p', { text: 'The trained agent did not load, so this experiment is unavailable.' })); return; }
   var W = new M.Work(M.loadWeights(window.MICRO_WORK)), way = 'tell, clearly', fail = 0.2, guard = true, presses = 0;
-  var WAYS = [['stop', 'Stop at the first error'], ['retry quietly', 'Retry quietly, up to 3 tries'], ['tell, clearly', 'Tell the model: "error busy"'], ['tell, vaguely', 'Tell the model: "failed"']];
+  var WAYS = [['stop', 'stop at the first error'], ['retry quietly', 'retry in the harness, up to 3 tries'], ['tell, clearly', 'clear message: "error busy"'], ['tell, vaguely', 'unclear message: "failed"']];
   function stop(why) { var e = new Error(why); e.stop = why; return e; }
   function caller(rnd) {
     return function (name, a, b, calls) {
@@ -267,7 +274,7 @@ M.ready(function () {
   box.appendChild(M.row(M.el('label', { class: 'ctl', 'for': 'fail-guard', style: 'flex:0 1 auto;min-width:0' }, g, ' Loop guard: stop at the same call 3 times')));
   box.appendChild(M.row(M.button('Another question', show, 'go'), M.button('Run twenty', run20)));
   box.appendChild(out); box.appendChild(stat); box.appendChild(bars); box.appendChild(many);
-  box.appendChild(M.el('p', { class: 'caption', text: 'The agent of chapter 39 runs in your browser. Every line after the question is written either by the model (C, A) or by the harness (R). Without the loop guard, the agent stops only when its window of 160 characters is full.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'The agent of chapter 39 runs in your browser. Every line after the question is written either by the model (C, A) or by the harness (R). Without the loop guard, the agent stops only when its context of 160 characters is full.' }));
   show();
 });
 </script>

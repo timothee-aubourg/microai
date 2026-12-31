@@ -292,7 +292,7 @@ M.ready(function () {
       if (h[3]) items.push({ label: 'in RAM', p: rest / scale, text: rest + ' GB', cut: rest === 0 });
       items.push({ label: h[3] ? 'VRAM' : 'memory', p: h[1] / scale, text: h[1] + ' GB' });
       M.bars(bars, items, 1);
-      if (!h[3] && rest > 0) { stat.innerHTML = bad('It does not fit in ' + h[1] + ' GB.') + ' There is no second memory to spill into. Lower the bits per weight (chapter 9) or choose a smaller model.'; return; }
+      if (!h[3] && rest > 0) { stat.innerHTML = bad('It does not fit in ' + h[1] + ' GB.') + ' There is no second memory. Use fewer bits per weight (chapter 9) or a smaller model.'; return; }
       var t = fast / h[2] + rest / RAM;
       stat.innerHTML = 'Ceiling: <b>' + rate(1 / t) + ' tokens per second</b>. ' +
         (rest > 0 ? 'The ' + fast + ' GB on the card take ' + (1000 * fast / h[2]).toFixed(0) + ' ms per token. ' + bad('The ' + rest + ' GB in RAM take ' + (1000 * rest / RAM).toFixed(0) + ' ms.')
@@ -319,7 +319,7 @@ M.ready(function () {
       M.bars(bars, [{ label: 'weights', p: weights / scale, text: weights.toFixed(1) + ' GB', hl: true }, { label: 'KV cache', p: kv / scale, text: kv.toFixed(1) + ' GB', hl: true },
         { label: 'together', p: total / scale, text: total.toFixed(1) + ' GB', cut: !fits }, { label: 'memory', p: h[1] / scale, text: h[1] + ' GB' }], 1);
       stat.innerHTML = fits ? 'Weights and context take <b>' + total.toFixed(1) + ' GB</b> of ' + h[1] + '. It fits, with ' + (h[1] - total).toFixed(1) + ' GB to spare.'
-                            : bad('Weights and context take ' + total.toFixed(1) + ' GB. That does not fit in ' + h[1] + ' GB.') + ' Shorten the context, lower the bits, or accept the ledge of the first experiment.';
+                            : bad('Weights and context take ' + total.toFixed(1) + ' GB. That does not fit in ' + h[1] + ' GB.') + ' Use a shorter context or fewer bits, or accept the lower speed.';
     }
     box.appendChild(M.row(mS)); box.appendChild(M.row(hS)); box.appendChild(M.row(bits)); box.appendChild(M.row(ctx)); box.appendChild(bars); box.appendChild(stat);
     box.appendChild(M.el('p', { class: 'caption', text: 'KV cache = 2 × layers × numbers per key × tokens × 2 bytes. The shapes are those of Llama 3.1 8B and 70B. What the operating system and other programs need is left out.' }));

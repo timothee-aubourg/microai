@@ -25,32 +25,26 @@
 <main>
   <p class="where">Chapter 38</p>
   <h1>Skills</h1>
-  <p class="question">Every tool description takes room in the context, on every request, used or not. What happens when there are hundreds?</p>
-
-  <p>Chapter 37 ended on a cost. The agent can use any tool that is on its list, and the list is read again for every request. Chapter 16 showed that the context is the scarcest thing an agent has. So the list competes with the conversation for the same room.</p>
-  <p>Our agent makes the problem easy to see, because everything about it is small. Its window is 112 characters. A question, its call, the result and the answer need up to 70 of them. What is left holds four entries of the list. This chapter gives it a catalogue of six.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p><dfn>Progressive disclosure</dfn> is giving the model a short note that something exists, and the full text only when a task needs it.</p>
-    <p>A <dfn>skill</dfn> is a folder of instructions for one kind of task, with a one-line description. The description is always in the context. The instructions are loaded when the task comes up.</p>
-  </div>
-
-  <h3>By hand: the cost of a list</h3>
-  <p>The whole catalogue, as a list:</p>
-  <pre class="code" data-lang="text">T plus=at minus=hx times=sv mod=wu max=mr min=cl</pre>
-  <p>An entry takes about 8 characters, so six take 48 with the <code>T</code> in front. The rest of a conversation takes up to 70 more, and the window is 112. So the list is held to four entries, which is also the most the agent ever saw in training:</p>
-  <pre class="code" data-lang="text">T plus=at minus=hx times=sv mod=wu</pre>
-  <p>The tools for <code>max, min</code> are gone. Nothing warns the agent or the user. And the cost is paid on every request, including the ones that need no tool at all. Now scale it:</p>
+  <p>Each tool description takes space in the context, even if the tool is not used. With hundreds of tools or long instructions, too little space remains for the work itself. The solution is to show the model only a short note and to load the full text when it is needed. This chapter compares three ways to do this and calculates when they are worth the effort.</p>
+  
+  <h2>The list is too long</h2>
+  <p>The context of our agent has 112 characters. A question with its call, result and answer needs up to 70. The rest is enough for four tools, but there are six.</p>
+  <figure class="fig"><svg viewBox="0 0 400 150" role="img" aria-labelledby="sv-cutlist" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-cutlist">Six entries: plus=at, minus=hx, times=sv, mod=wu fit into the context. max=mr and min=cl are cut off.</title><rect x="14" y="34" width="88" height="32" rx="5" fill="var(--fwd)" fill-opacity="0.2" stroke="var(--fwd)" stroke-width="1.5"/><text x="58" y="55" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">plus=at</text><rect x="108" y="34" width="88" height="32" rx="5" fill="var(--fwd)" fill-opacity="0.2" stroke="var(--fwd)" stroke-width="1.5"/><text x="152" y="55" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">minus=hx</text><rect x="202" y="34" width="88" height="32" rx="5" fill="var(--fwd)" fill-opacity="0.2" stroke="var(--fwd)" stroke-width="1.5"/><text x="246" y="55" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">times=sv</text><rect x="296" y="34" width="88" height="32" rx="5" fill="var(--fwd)" fill-opacity="0.2" stroke="var(--fwd)" stroke-width="1.5"/><text x="340" y="55" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">mod=wu</text><rect x="14" y="98" width="88" height="32" rx="5" fill="var(--grad)" fill-opacity="0.2" stroke="var(--grad)" stroke-width="1.5"/><text x="58" y="119" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">max=mr</text><rect x="108" y="98" width="88" height="32" rx="5" fill="var(--grad)" fill-opacity="0.2" stroke="var(--grad)" stroke-width="1.5"/><text x="152" y="119" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">min=cl</text><text x="14" y="20" text-anchor="start" style="fill:var(--fwd);font-size:13px;font-weight:600">in the context</text><text x="208" y="119" text-anchor="start" style="fill:var(--grad);font-size:13px;font-weight:600">cut off</text></svg><figcaption><b>Six tools, space for four.</b> The last two are cut off, and no error is shown.</figcaption></figure>
+  <p>If a question needs <code>max</code>, the agent answers that it has no such tool. This is right for the list it sees, but the tool exists.</p>
+  
+  <h2>The cost of a long list</h2>
+  <p>The whole list is read again for every question.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Tools in the catalogue</th><th>Characters to list them all, without the <code>T</code></th><th>Characters to list the one that is needed</th></tr>
     <tr><td class="mono">6</td><td class="mono">47</td><td class="mono">8</td></tr>
     <tr><td class="mono">60</td><td class="mono">468</td><td class="mono">8</td></tr>
     <tr><td class="mono">600</td><td class="mono">4,680</td><td class="mono">8</td></tr>
   </table></div>
-  <p>The left column grows with the catalogue. The right one does not. The rest of the chapter is about getting to the right column.</p>
-
+  <p>The first column of numbers grows with the number of tools. The second one always stays the same.</p>
+  
+  <h2>Three ways</h2>
   <figure class="fig" id="fig-ways">
-    <svg viewBox="0 0 760 260" role="img" aria-labelledby="f38a">
+    <svg class="wide-art" viewBox="0 0 760 260" role="img" aria-labelledby="f38a">
       <title id="f38a">Three ways to handle a catalogue of six tools when the context has room for four. Everything: the list is cut after four entries and two tools are lost. Harness picks: the harness reads the question and lists only the matching tool. Agent asks: the agent starts with an empty list, says which tool it lacks, the harness loads that one entry, and the agent is asked again.</title>
       <defs><marker id="c38a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <text x="16" y="44" class="t-small t-muted">everything</text>
@@ -67,18 +61,78 @@
       <rect x="376" y="184" width="60" height="32" rx="5" class="bx-fwd"/>
       <rect x="456" y="184" width="184" height="32" rx="5" class="bx"/><text x="548" y="205" text-anchor="middle" class="t-small">the conversation</text>
       <text x="150" y="240" class="t-small t-muted">first pass: nothing listed</text><text x="376" y="240" class="t-small t-muted">second pass: the one entry it named</text>
-    </svg>
-    <figcaption><b>Three ways to spend the same window.</b> Blue boxes are entries of the tool list. The first way loses tools. The other two list one.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 360" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="20" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">everything</text><rect x="14" y="30" width="30" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="50" y="30" width="30" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="86" y="30" width="30" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="122" y="30" width="30" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="160" y="30" width="130" height="24" rx="3" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="225" y="47" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">conversation</text><rect x="304" y="30" width="30" height="24" rx="3" fill="var(--grad)" fill-opacity="0.35" stroke="var(--grad)" stroke-width="1.5"/><rect x="340" y="30" width="30" height="24" rx="3" fill="var(--grad)" fill-opacity="0.35" stroke="var(--grad)" stroke-width="1.5"/><text x="338" y="72" text-anchor="middle" style="fill:var(--grad);font-size:12.5px;font-weight:400">cut off</text><text x="14" y="120" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">the harness chooses</text><rect x="14" y="130" width="30" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="52" y="130" width="130" height="24" rx="3" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="117" y="147" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">conversation</text><text x="196" y="147" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">one suitable tool</text><text x="14" y="200" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">the agent asks</text><rect x="14" y="210" width="200" height="24" rx="3" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="114" y="227" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">"i have no tool for plus."</text><text x="228" y="227" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">first pass, no tools</text><line x1="28" y1="236" x2="28" y2="257" stroke="var(--muted)" stroke-width="2"/><path d="M28.0,262.0 L31.5,254.8 L24.5,254.8 z" fill="var(--muted)"/><rect x="14" y="264" width="30" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="52" y="264" width="130" height="24" rx="3" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="117" y="281" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">conversation</text><text x="196" y="281" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">second pass, tool loaded</text></svg></div>
+    <figcaption><b>What the context contains in each case.</b> The boxes are entries of the tool list.</figcaption>
   </figure>
-
-  <h2>Three ways, measured</h2>
-  <p><code>code/ch38_skills.py</code> asks the agent of chapter 37 the same 300 questions, spread over all six operations, in three ways.</p>
-  <ul>
-    <li><strong>Everything.</strong> The catalogue goes into the context, and what does not fit is cut off.</li>
-    <li><strong>Harness picks.</strong> Before the model sees anything, the harness reads the question and lists only the tools whose description it finds there. This is the retrieval of chapter 11, applied to tools.</li>
-    <li><strong>Agent asks.</strong> The first pass has an empty list. The agent of chapter 37 then says which tool it lacks: <code>i have no tool for plus.</code> The harness takes that as a request, loads that one entry, and asks again.</li>
-  </ul>
-  <pre class="code" data-src="ch38_skills.py#ways">def everything(model, question):
+  <table class="mini"><tr><th>Way</th><th>What happens</th></tr><tr><td>everything</td><td>the whole list is shown, and the end is cut off</td></tr><tr><td>the harness chooses</td><td>the harness searches the question for a known word and shows only this tool</td></tr><tr><td>the agent asks</td><td>the list is empty, the agent names the missing tool, and the harness loads it</td></tr></table>
+  
+  <h2>The results</h2>
+  <p>The agent received the same 300 questions in each way.</p>
+  <figure class="fig"><svg viewBox="0 0 400 196" role="img" aria-labelledby="sv-threeways" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-threeways">Everything: 210 right of 300, 95 characters. The harness chooses: 300 right, 74 characters. The agent asks: 300 right, 125 characters in two passes.</title><text x="150" y="16" text-anchor="start" style="fill:var(--ok);font-size:12.5px;font-weight:600">right, of 300</text><text x="280" y="16" text-anchor="start" style="fill:var(--fwd);font-size:12.5px;font-weight:600">characters read</text><text x="14" y="51" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">everything</text><rect x="150" y="34" width="58.8" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="214.8" y="51" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">210</text><rect x="280" y="34" width="57" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="343" y="51" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">95</text><text x="14" y="105" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">harness chooses</text><rect x="150" y="88" width="84" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="240" y="105" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">300</text><rect x="280" y="88" width="44.4" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="330.4" y="105" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">74</text><text x="14" y="159" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">agent asks</text><rect x="150" y="142" width="84" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="240" y="159" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">300</text><rect x="280" y="142" width="75" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="361" y="159" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">125</text></svg><figcaption><b>Right answers and characters read for each question.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Way</th><th>Right, of 300</th><th>Said it had no tool</th><th>Characters read per question</th><th>Passes per question</th></tr>
+    <tr><td>Everything</td><td class="mono">210</td><td class="mono">90</td><td class="mono">95</td><td class="mono">1</td></tr>
+    <tr><td>Harness picks</td><td class="mono">300</td><td class="mono">0</td><td class="mono">74</td><td class="mono">1</td></tr>
+    <tr><td>Agent asks</td><td class="mono">300</td><td class="mono">0</td><td class="mono">125</td><td class="mono">2</td></tr>
+  </table></div>
+  </details>
+  <p>With the whole list, all questions for the two missing tools failed.</p>
+  <p>The choice by the harness needs the fewest characters. It works here because the question contains exactly the word of the description. For real requests, this is often not the case.</p>
+  <p>If the agent asks, the harness does not have to understand the question. The price is a second pass through the model.</p>
+  
+  <h2>When is it worth loading later?</h2>
+  <p>The additional pass costs about 52 characters. Each tool in the list costs about 8 characters in every question.</p>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-breakeven" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-breakeven">Characters read per question against the number of tools. Listing everything rises by about 8 per tool. Loading when needed stays at 125. The lines cross at about 8 tools.</title><line x1="40" y1="206" x2="388" y2="206" stroke="var(--line)" stroke-width="1"/><text x="34" y="210" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="40" y1="130.167" x2="388" y2="130.167" stroke="var(--line)" stroke-width="1"/><text x="34" y="134.167" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">100</text><line x1="40" y1="54.3333" x2="388" y2="54.3333" stroke="var(--line)" stroke-width="1"/><text x="34" y="58.3333" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">200</text><line x1="40" y1="206" x2="388" y2="206" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><text x="127" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">5</text><text x="214" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">10</text><text x="301" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">15</text><text x="388" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">20</text><text x="214" y="242" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">number of tools</text><text x="40" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">characters</text><polyline points="40.0,155.9 388.0,37.7" fill="none" stroke="var(--grad)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="40.0,111.2 388.0,111.2" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="171.544" cy="111.208" r="5" fill="var(--prob)"/><text x="266.2" y="63.055" text-anchor="end" style="fill:var(--grad);font-size:13px;font-weight:600">show the whole list</text><text x="388" y="131.208" text-anchor="end" style="fill:var(--fwd);font-size:13px;font-weight:600">load when needed</text><text x="171.544" y="131.208" text-anchor="middle" style="fill:var(--prob);font-size:13px;font-weight:600">8 tools</text></svg><figcaption><b>Characters read for each question.</b> The lines cross at about 8 tools.</figcaption></figure>
+  <p>A few tools that are used all the time should stay in the list. A large collection should be loaded only when it is needed.</p>
+  
+  <h2>Compare the three ways</h2>
+  <p>Ask one question with plus and one with max in each way. Then start thirty questions.</p>
+  <section class="bench" id="w-skills">
+    <h3>Six tools, space for four</h3>
+  </section>
+  <p>With the whole list, about 20 of 30 answers are right. The other two ways solve all 30.</p>
+  
+  <h2>How skills work</h2>
+  <p>A <dfn>skill</dfn> is a folder with instructions for one kind of task. It is loaded in three levels.</p>
+  <table class="mini"><tr><th>Level</th><th>When it is loaded</th><th>Size</th></tr><tr><td>name and one line of description</td><td>always</td><td>about 100 tokens</td></tr><tr><td>instructions</td><td>when the model chooses this skill</td><td>less than 5,000 tokens recommended</td></tr><tr><td>scripts and other files</td><td>when the instructions refer to them</td><td>any size</td></tr></table>
+  <p>Showing a short note first and the full text later is called <dfn>progressive disclosure</dfn>.</p>
+  <p>Twenty skills with 5,000 tokens each would need 100,000 tokens in every request. Their descriptions need only about 2,000.</p>
+  <p>The model chooses a skill from its description alone. The description therefore has to say what the skill does and when it should be used.</p>
+  <p>Several assistants use <a href="https://agentskills.io/client-implementation/adding-skills-support">the same open format</a>. The method also works for large numbers of tools, for documents and for notes.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 10 minutes</p>
+    <p>Count what the agent reads for the question <code>what is 61 min 17?</code> in each of the three ways. Count every character including the spaces, one more for the end of each line, and one for the empty line before the list. An empty list is the line <code>T</code> alone.</p>
+    <p class="predict"><b>Estimate first.</b> Which of the three ways reads the most characters for this question? Which one reads the fewest and still gives the right answer?</p>
+    <ol>
+      <li><b>Everything.</b> Write the context with the first four tools, and the answer of the agent. Count the characters.</li>
+      <li><b>The harness chooses.</b> Write the context with the suitable tool, then the call, the result and the answer. Count.</li>
+      <li><b>The agent asks.</b> Write both passes and count all characters.</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>The empty line 1, <code>T plus=at minus=hx times=sv mod=wu</code> 35, <code>U what is 61 min 17?</code> 21, <code>A i have no tool for min.</code> 26. Total 83 characters, one pass, and no answer: <code>min=cl</code> was cut off.</li>
+        <li>1, <code>T min=cl</code> 9, <code>U what is 61 min 17?</code> 21, <code>C min=cl 61 17</code> 15, <code>R 17</code> 5, <code>A 61 min 17 is 17.</code> 19. Total 70, one pass.</li>
+        <li>First pass: 1, <code>T</code> 2, the question 21, <code>A i have no tool for min.</code> 26, so 50. The harness loads <code>min=cl</code> and asks again, and the second pass is the context of step 2, 70. Total 120 in two passes. </li>
+      </ol>
+      <p>If the agent asks, it reads the most, 120 characters. If the harness chooses, 70 characters are enough. The whole list needs 83 characters and still gives no answer, because the tool for min was cut off.</p>
+    </details>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A list that is too long is cut off, sometimes without a warning. Our agent then solved only 210 of 300 questions.</li>
+      <li>If only the necessary tool was shown, it solved all 300.</li>
+      <li>In <a class="term" href="glossary.html#progressive-disclosure">progressive disclosure</a>, a short note is always visible, and the full text is loaded when it is needed.</li>
+      <li>A <a class="term" href="glossary.html#skill">skill</a> consists of a short description, instructions and further files.</li>
+      <li>Loading later needs an additional pass. It is worth it for large collections.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The three ways in code</h3>
+<pre class="code" data-src="ch38_skills.py#ways">def everything(model, question):
     tools = CATALOGUE[:ROOM]                              # the rest does not fit, and is silently gone
     _, reply, read = t37.answer(model, tools, local, question)
     return reply, read, 1
@@ -98,87 +152,23 @@ def agent_asks(model, question):
             _, reply, read = t37.answer(model, tools, local, question)
             cost, passes = cost + read, 2
     return reply, cost, passes</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>Way</th><th>Right, of 300</th><th>Said it had no tool</th><th>Characters read per question</th><th>Passes per question</th></tr>
-    <tr><td>Everything</td><td class="mono">210</td><td class="mono">90</td><td class="mono">95</td><td class="mono">1</td></tr>
-    <tr><td>Harness picks</td><td class="mono">300</td><td class="mono">0</td><td class="mono">74</td><td class="mono">1</td></tr>
-    <tr><td>Agent asks</td><td class="mono">300</td><td class="mono">0</td><td class="mono">125</td><td class="mono">2</td></tr>
-  </table></div>
-  <p class="src">"Characters read" counts everything in the context at the end of each pass, including the line break the harness writes first.</p>
-  <ul>
-    <li><strong>Everything: 210 right, and the most to read in one pass.</strong> The 90 questions on max and min were answered <code>i have no tool</code>: 0 of 52 and 0 of 38 right. Both tools were in the catalogue, past the cut. And each question cost 95 characters, most of them a list it did not need.</li>
-    <li><strong>Harness picks: 300 right with 74 characters.</strong> One entry in the list instead of four. It is the cheapest way, and it works here because the question contains the very word of the description.</li>
-    <li><strong>Agent asks: 300 right, in two passes and 125 characters.</strong> More than either of the others. But the harness never had to understand the question. The agent said what it lacked.</li>
-  </ul>
-  <h3>The price of loading late</h3>
-  <p>Loading on demand costs a pass. With six tools that pass costs more than it saves. Each entry in the list costs about 8 characters on every question, and the extra pass about 52. The two meet at about 8 tools. With 60 tools, listing everything would cost about 532 characters per question if it fitted at all, and asking would still cost 125.</p>
-  <p>So the rule is not "always load late". Load late when the catalogue is large compared with the work, and list a handful of tools that are used all the time.</p>
-
-  <section class="bench" id="w-skills">
-    <h3>Six tools, room for four</h3>
-    <p class="try"><b>Try this.</b> Ask a plus question each way and compare what the agent had to read. Then ask a max question each way. Then run thirty questions each way.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> A plus question is answered right in all three ways. The agent read 99 characters with everything listed, 74 when the harness picked, and 126 in two passes when it asked. A max question shows the difference. With everything listed the agent says <code>i have no tool for max.</code>, because max is past the cut. The other two ways answer <code>23 max 45 is 45.</code> Thirty questions gave 20 or 21 right with everything listed, and 30 of 30 in each of the other two ways.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>Count what the agent reads for one question, <code>what is 61 min 17?</code>, with the six-tool catalogue above, in each of the three ways. Count as the program does: every character, spaces included, one more for the end of each line, and one for the empty line the harness writes before the list. An empty list is the line <code>T</code> alone.</p>
-    <p class="predict"><b>Predict first.</b> Which of the three ways will read the most characters for this one question, and which will read the least while still answering right? Write your guess down.</p>
-    <ol>
-      <li><strong>Everything.</strong> Write the context, with the list cut to its first four entries, and the agent's answer. Count the characters.</li>
-      <li><strong>Harness picks.</strong> Write the context with the one entry the harness finds, and the whole conversation: call, result and answer. Count.</li>
-      <li><strong>Agent asks.</strong> Write both passes and count the total. Which way read the most, and which read the least for a right answer?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>The empty line 1, <code>T plus=at minus=hx times=sv mod=wu</code> 35, <code>U what is 61 min 17?</code> 21, <code>A i have no tool for min.</code> 26. Total 83 characters, one pass, and no answer: <code>min=cl</code> was past the cut.</li>
-        <li>1, <code>T min=cl</code> 9, <code>U what is 61 min 17?</code> 21, <code>C min=cl 61 17</code> 15, <code>R 17</code> 5, <code>A 61 min 17 is 17.</code> 19. Total 70, one pass.</li>
-        <li>First pass: 1, <code>T</code> 2, the question 21, <code>A i have no tool for min.</code> 26, so 50. The harness loads <code>min=cl</code> and asks again, and the second pass is the context of step 2, 70. Total 120 in two passes. Asking read the most, 120; the harness's pick read the least for a right answer, 70.</li>
-      </ol>
-      <p>Your prediction: asking read the most, 120; the harness's pick read the least, 70. "Everything" read 83 characters to fail. The first pass of "agent asks" ended the same way, with <code>i have no tool for min.</code>, but there the harness treats the refusal as a request and acts on it. The trained agent of chapter 37 gave these answers, and the program counted 83, 70 and 120 characters.</p>
-    </details>
-  </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>This is how skills work.</strong> A skill is a folder with a file of instructions. Under the <a href="https://agentskills.io/client-implementation/adding-skills-support">open format</a> that several agents now share, loading has three levels. The name and a one-line description of every installed skill are always in the context, at a cost of about 100 tokens each. The body of instructions, which the format recommends keeping under 5,000 tokens, is read only when the model decides the task calls for it. Scripts and reference files inside the folder are read or run only if the body points to them.</li>
-    <li><strong>The arithmetic is the table above.</strong> Twenty skills loaded whole could cost 100,000 tokens on every request. Their twenty descriptions cost about 2,000, plus one body when one is used.</li>
-    <li><strong>The model does the choosing.</strong> It reads the descriptions and decides which body to load. So the description decides whether a skill is ever used: it has to say what the skill does and when to use it.</li>
-    <li><strong>The same idea for tools.</strong> With many servers connected, a harness can keep the tool descriptions out of the context and give the model one tool that searches them. Descriptions are loaded when the search finds them.</li>
-    <li><strong>And for memory and documents.</strong> A table of contents in the context and the chapters on disk; the notes of chapter 16; the retrieval of chapter 11. Each keeps a pointer in the window and the bulk outside it.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch38_skills.py               # the three ways, about 2 minutes; needs chapter 37's trained agent</pre>
-
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>Our agent starts with nothing.</strong> In "agent asks" the first context has no list at all, and the agent names what it lacks. A real agent starts with one line per skill and chooses among them. That first level is not free, and ours is.</p>
-    <p><strong>The harness looks up an exact word.</strong> Both the picking and the loading match one word. Matching a real request to a real description is a search problem, with the misses of chapter 11.</p>
-    <p><strong>A body here is one entry.</strong> What is loaded is nine characters. A real body is pages of instructions, which is why loading it late saves so much.</p>
-    <p><strong>A cut list fails silently.</strong> Real harnesses refuse to start, or warn, when descriptions do not fit. The silent cut is shown because it is the failure to design against.</p>
-    <p><strong>One run.</strong> 300 questions per way, answers chosen without chance.</p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch38_skills.py               # the three ways, about 2 minutes; needs chapter 37's trained agent</pre>
+    <p>The test takes about 2 minutes and needs the agent of chapter 37.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A list that does not fit is cut, and nothing says so. With six tools and room for four: 210 of 300 right, and 90 answers of "no tool" for tools that existed.</li>
-      <li>Listing only the tool a question needs gave 300 of 300 with 74 characters to read, against 95. Letting the agent say what it lacks also gave 300, in two passes.</li>
-      <li><a class="term" href="glossary.html#progressive-disclosure">Progressive disclosure</a> keeps a short note in the context and loads the full text when a task needs it. The cost of a catalogue then stops growing with its size.</li>
-      <li>A <a class="term" href="glossary.html#skill">skill</a> works this way at full size: about 100 tokens of description always, the instructions when used, the files inside it when those are needed.</li>
-      <li>Loading late is paid for with an extra pass. It is worth it when the catalogue is large compared with the work.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>In our third way, the agent starts without any list. Real agents always see one line for each skill.</p>
+    <p>The harness compares single words. In real systems, this is a search problem with the errors of chapter 11.</p>
+    <p>What is loaded here is a single entry. Real instructions are several pages long, so the advantage is larger.</p>
+    <p>A good harness gives a warning when a list is cut off.</p>
   </div>
-
-  <div class="stick" data-draw="fig-ways" data-explain="progressive-disclosure,skill,tool-description,context-window,harness"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>With the whole catalogue listed, the agent said "i have no tool for max". The tool exists. What went wrong?</summary><p>The list was cut to fit the window, and the entry for max was past the cut. The agent answered truthfully about the list it was shown. The fault is in what the harness put in the context.</p></details>
-  <details class="check"><summary>"Agent asks" reads more characters per question than "harness picks". When is it still the better way?</summary><p>When the harness cannot tell from the request which tool is needed. The model understands the request better than a word match does, so letting it say what it needs finds tools that the harness would miss. The price is the extra pass.</p></details>
-  <details class="check"><summary>A team installs 50 skills, each with 3,000 tokens of instructions. What is in the context before the first request?</summary><p>Fifty descriptions, about 5,000 tokens. Loaded whole it would be 150,000. The instructions of a skill enter the context only when a task calls for it.</p></details>
-  <details class="check"><summary>Why does the wording of a skill's one-line description matter so much?</summary><p>It is the only part the model sees when it decides whether to load the skill. If the description does not say when to use it, the instructions behind it are never read, however good they are.</p></details>
+  <details class="check"><summary>With the whole list, the agent said "i have no tool for max", although the tool exists. Why?</summary><p>The list was cut off before this entry. The answer was right for the list that the agent saw.</p></details>
+  <details class="check"><summary>If the agent asks, it reads more characters than if the harness chooses. When is it still the better way?</summary><p>When the harness cannot see from the request which tool is needed. The model understands requests better than a search for single words.</p></details>
+  <details class="check"><summary>A team installs 50 skills with 3,000 tokens of instructions each. What does the context contain before the first request?</summary><p>50 descriptions with about 5,000 tokens. All instructions together would need 150,000.</p></details>
+  <details class="check"><summary>Why is the description of a skill so important?</summary><p>The model sees only this line when it chooses a skill. If the line does not say when to use it, the instructions are never loaded.</p></details>
 </main>
 
 <script src="assets/tools.js"></script>
@@ -261,20 +251,20 @@ M.ready(function () {
       out.appendChild(M.el('div', { class: 'caption', style: 'margin:8px 0 2px', text: (r.passes.length > 1 ? 'Pass ' + (i + 1) + ': ' : '') + p.read + ' characters read' }));
       out.appendChild(M.el('div', { style: 'font-family:var(--mono);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid var(--line);padding-left:10px', text: p.text }));
     });
-    stat.innerHTML = 'In all the agent read <b>' + r.read + '</b> characters in ' + r.passes.length + (r.passes.length > 1 ? ' passes.' : ' pass.');
+    stat.innerHTML = 'The agent read <b>' + r.read + '</b> characters in ' + r.passes.length + (r.passes.length > 1 ? ' passes.' : ' pass.');
   }
-  var wS = M.select('Way', [['everything', 'Everything: list the catalogue, cut to fit'], ['picks', 'Harness picks: list what the question names'], ['asks', 'Agent asks: start empty, load what it lacks']], function (v) { way = v; go(); });
+  var wS = M.select('Way', [['everything', 'everything, cut off after four tools'], ['picks', 'the harness chooses the tool'], ['asks', 'the agent asks for the tool']], function (v) { way = v; go(); });
   var oS = M.select('Question', CAT.map(function (e) { return [e.op, 'what is a ' + e.op + ' b?']; }), function (v) { op = v; go(); });
   var aS = M.slider({ label: 'a', min: 0, max: 99, step: 1, value: 23, fmt: function (v) { return v; }, oninput: function () { go(); } });
   var bS = M.slider({ label: 'b', min: 0, max: 99, step: 1, value: 45, fmt: function (v) { return v; }, oninput: function () { go(); } });
   function many() {
     var r = M.skillsRun(way, 53 * (presses++) + 5, 30);
     M.bars(bars, [{ label: 'right', p: r.right / 30, text: r.right + ' of 30', hl: true }, { label: 'wrong', p: (30 - r.right) / 30, text: (30 - r.right) + ' of 30', cut: true }], 1);
-    runStat.textContent = 'Thirty questions over the six operations: ' + r.read + ' characters read per question.';
+    runStat.textContent = 'Thirty questions with all six tools: ' + r.read + ' characters read per question.';
   }
   box.appendChild(M.row(wS)); box.appendChild(M.row(oS)); box.appendChild(M.row(aS)); box.appendChild(M.row(bS)); box.appendChild(out); box.appendChild(stat);
   box.appendChild(M.row(M.button('Run thirty questions this way', many, 'go'))); box.appendChild(bars); box.appendChild(runStat);
-  box.appendChild(M.el('p', { class: 'caption', text: 'The agent of chapter 37, running in your browser. The catalogue has six tools and the list has room for ' + T.room + '. "Characters read" counts everything in the context by the end of each pass.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'The agent of chapter 37, running in your browser. There are six tools, and the list has space for ' + T.room + '. The characters of all passes are counted.' }));
   go();
 });
 </script>

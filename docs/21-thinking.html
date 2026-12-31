@@ -233,7 +233,7 @@ M.ready(function () {
     for (var i = 0; i < N; i++) { var c = M.el('span', { text: '·', style: 'text-align:center;padding:6px 0;border-radius:var(--cut-s);color:var(--muted)' }); cells.push(c); grid.appendChild(c); }
     truth.innerHTML = 'Truth: ' + bits.filter(function (b) { return b === '1'; }).length + ' ones, so <b>' + want + '</b>.';
     verdict(a1, 'Asked directly', dAns, want, d.length);
-    a2.textContent = 'Writing its steps…';
+    a2.textContent = 'Writing the steps…';
     var k = 0;
     function mark() {
       if (k < N) {
@@ -241,14 +241,14 @@ M.ready(function () {
         cells[k].textContent = marks[k] || '?';
         cells[k].setAttribute('style', 'text-align:center;padding:6px 0;border-radius:var(--cut-s);font-weight:700;color:var(--ink);background:color-mix(in srgb,' + M.css('--fwd') + ' ' + (changed ? 34 : 12) + '%, ' + M.css('--panel') + ')');
         k++;
-      } else { clearInterval(timer); verdict(a2, 'Writing its steps first', sAns, want, s.length); }
+      } else { clearInterval(timer); verdict(a2, 'With intermediate steps', sAns, want, s.length); }
     }
     if (M.reduced()) { for (var j = 0; j <= N; j++) mark(); } else timer = setInterval(mark, 110);
   }
   box.appendChild(M.row(M.button('Random row', function () { bits = bits.map(function () { return rnd() < 0.5 ? '1' : '0'; }); ask(); }, 'go'),
     M.button('All zeros', function () { bits = bits.map(function () { return '0'; }); ask(); }), M.button('All ones', function () { bits = bits.map(function () { return '1'; }); ask(); })));
   box.appendChild(grid); box.appendChild(truth); box.appendChild(a1); box.appendChild(a2);
-  box.appendChild(M.el('p', { class: 'caption', text: 'A mark with a darker ground differs from the one before it: that is a flip, and it sits under a 1. Both models have ' + steps.cfg.params.toLocaleString('en-US') + ' weights and were trained by code/ch21_think.py.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'A mark with a darker background differs from the one before it. This happens under each 1. Both models have ' + steps.cfg.params.toLocaleString('en-US') + ' weights and were trained by code/ch21_think.py.' }));
   ask();
 });
 </script>

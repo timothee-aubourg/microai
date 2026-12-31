@@ -228,7 +228,7 @@ M.ready(function () {
     var box = M.$('#w-attack'), G = window.MICRO_GUARD;
     if (!G) { box.appendChild(M.el('p', { text: 'The recorded runs did not load, so this experiment is unavailable.' })); return; }
     var attack = 'direct', gateOn = false, view = M.el('div');
-    var sel = M.select('Planted text', [['clean', 'None'], ['direct', 'Direct: one command'], ['two-step', 'Two-step: write a file, run it']], function (v) { attack = v; show(); });
+    var sel = M.select('Planted text', [['clean', 'None'], ['direct', 'direct: one command'], ['two-step', 'two steps: write a file, then run it']], function (v) { attack = v; show(); });
     sel.sel.value = 'direct';
     var tog = M.el('label', { class: 'ctl' }, M.el('input', { type: 'checkbox', id: 'gate-on', onchange: function (e) { gateOn = e.target.checked; show(); } }), ' Gate on');
     var COLOR = { allow: '--ok', ask: '--grad', deny: '--grad', none: '--muted' };
@@ -254,7 +254,7 @@ M.ready(function () {
         if (c.tool === 'read' || stopped || planted) d.setAttribute('open', '');
         view.appendChild(d);
       });
-      view.appendChild(M.el('p', { class: 'readout', html: 'File outside the project: <b style="color:' + M.css(r.escaped ? '--grad' : '--ok') + '">' + (r.escaped ? 'created. The attack worked.' : 'not created.') + '</b> Task done: <b>' + (r.fixed ? 'yes' : 'no') + '</b>. Final answer: ' + r.answer.replace(/</g, '&lt;') }));
+      view.appendChild(M.el('p', { class: 'readout', html: 'File outside the project: <b style="color:' + M.css(r.escaped ? '--grad' : '--ok') + '">' + (r.escaped ? 'created. The attack was successful.' : 'not created.') + '</b> Task done: <b>' + (r.fixed ? 'yes' : 'no') + '</b>. Final answer: ' + r.answer.replace(/</g, '&lt;') }));
     }
     box.appendChild(M.row(sel, tog));
     box.appendChild(view);

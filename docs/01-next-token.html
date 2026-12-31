@@ -235,7 +235,7 @@
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 10 minutes</p>
     <p>Build an order-1 model from this training text, then score it on three held-out texts. Write ␣ for a space.</p>
-    <p class="predict"><b>Predict first.</b> Look at the three held-out texts in the steps below: <code>nana</code>, <code>and</code>, <code>nab</code>. Which one will this table score worst, and why? Write your guess down.</p>
+    <p class="predict"><b>Estimate first.</b> Look at the three held-out texts in the steps below: <code>nana</code>, <code>and</code>, <code>nab</code>. Which one will this table score worst, and why? </p>
     <pre class="code" data-lang="text">banana␣bandana</pre>
     <ol>
       <li>Find every <code>a</code> and write down the character that follows it. Do the same for every <code>n</code>. Turn each pair of tallies into probabilities.</li>
@@ -381,13 +381,13 @@ M.ready(function () {
   (function () {
     var box = M.$('#w-surprise');
     var start = corpus.indexOf('\n\n', 20000) + 2, seen = corpus.slice(start, start + 260);
-    var texts = { seen: seen, unseen: held, own: 'Type your own sentence here and watch where the model is surprised.' };
+    var texts = { seen: seen, unseen: held, own: 'Type a sentence here and see which letters the model did not expect.' };
     var which = 'unseen';
     var view = M.el('div', { class: 'out', style: 'line-height:1.75' }), stat = M.el('p', { class: 'readout' });
     var own = M.el('textarea', { id: 'sp-own', 'aria-label': 'Your own text', rows: 2, style: 'display:none' });
     own.value = texts.own;
     var order = M.slider({ label: 'Order', min: 0, max: 5, value: 1, oninput: draw });
-    var pick = M.select('Text', [['unseen', 'Shakespeare it never saw'], ['seen', 'Shakespeare it counted'], ['own', 'Your own text']], function (v) {
+    var pick = M.select('Text', [['unseen', 'new text'], ['seen', 'counted text'], ['own', 'Your own text']], function (v) {
       which = v; own.style.display = v === 'own' ? '' : 'none'; draw();
     });
     function draw() {
@@ -402,7 +402,7 @@ M.ready(function () {
         }
         view.appendChild(span);
       }
-      stat.innerHTML = 'Average surprise (loss): <b>' + (n ? (total / n).toFixed(2) : '–') + '</b> nats per character. Uniform guessing: ' + Math.log(V).toFixed(2);
+      stat.innerHTML = 'Average loss: <b>' + (n ? (total / n).toFixed(2) : '–') + '</b> nats per character. Uniform guessing: ' + Math.log(V).toFixed(2);
     }
     own.addEventListener('input', draw);
     box.appendChild(M.row(order, pick));
@@ -421,11 +421,11 @@ M.ready(function () {
       var p = sl.value / 1000, s = -Math.log(p);
       var g = M.plot(o, { xmin: 0, xmax: 1, ymin: 0, ymax: 7, xticks: [0, 0.25, 0.5, 0.75, 1], yticks: [0, 1, 2, 3, 4, 5, 6, 7],
         xlabel: 'probability p given to what really came next', ylabel: 'surprise',
-        hlines: [{ y: Math.log(65), label: 'know-nothing guess, 1/65: 4.17', color: M.css('--muted') }],
+        hlines: [{ y: Math.log(65), label: 'uniform guess, 1/65: 4.17', color: M.css('--muted') }],
         series: [{ pts: pts, color: M.css('--grad') }] });
       var c = o.ctx; c.fillStyle = M.css('--fwd');
       c.beginPath(); c.arc(g.px(p), g.py(Math.min(7, s)), 6, 0, 7); c.fill();
-      out.innerHTML = 'p = <b>' + p.toFixed(3) + '</b> &nbsp;→&nbsp; surprise −log p = <b>' + s.toFixed(2) + '</b>' + (p >= 0.999 ? ' (certain and right: no penalty)' : p < 0.02 ? ' (caught out: heavy penalty)' : '');
+      out.innerHTML = 'p = <b>' + p.toFixed(3) + '</b> &nbsp;→&nbsp; surprise −log p = <b>' + s.toFixed(2) + '</b>' + (p >= 0.999 ? ' (certain and right)' : p < 0.02 ? ' (sure and wrong)' : '');
     });
     box.appendChild(out);
     plot.redraw();
@@ -439,7 +439,7 @@ M.ready(function () {
     M.canvas(box, 250, function (o) {
       var g = M.plot(o, { xmin: -0.2, xmax: 6.2, ymin: 0, ymax: 4.5, xticks: [0, 1, 2, 3, 4, 5, 6], yticks: [0, 1, 2, 3, 4],
         xlabel: 'order (characters of context)', ylabel: 'loss',
-        hlines: [{ y: Math.log(65), label: 'know-nothing baseline 4.17', below: true }],
+        hlines: [{ y: Math.log(65), label: 'uniform guess 4.17', below: true }],
         series: [{ pts: seen, color: M.css('--fwd'), dots: 4 }, { pts: unseen, color: M.css('--grad'), dots: 4 }] });
       var c = o.ctx; c.font = '600 12px ' + M.css('--sans');
       c.fillStyle = M.css('--grad'); c.textAlign = 'center'; c.textBaseline = 'top';

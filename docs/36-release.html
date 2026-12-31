@@ -25,19 +25,11 @@
 <main>
   <p class="where">Chapter 36</p>
   <h1>Release and monitoring</h1>
-  <p class="question">A new version is ready. How do you put it in front of people without finding out the hard way that it is worse?</p>
-
-  <p>In every chapter so far a model was trained, measured once, and the chapter ended. A system in use does not end. The model is trained again, the guard is repaired as in chapter 35, a tool is added. Each of these makes a new version, and each new version can be worse than the old one in a way nobody intended. And when nothing changes on your side, the requests change on the other.</p>
-  <p>Three habits answer this, in order. Each one catches what the one before cannot.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>release gate</dfn> is a fixed test that a new version must pass before any user sees it.</p>
-    <p>A <dfn>canary</dfn> is a new version given a small share of the real traffic, and watched, before it gets the rest.</p>
-    <p><dfn>Drift</dfn> is a change in the requests, or in the answers, after release. Nothing in the system changed. The world did.</p>
-  </div>
-
+  <p>A system in use changes all the time: the model is trained again, a guard is repaired, or a tool is added. Each new version can be worse than the old one. The requests of the users can also change. This chapter shows three protections: a test before the release, a careful start with few users, and a daily control afterwards. Each one finds errors that the others miss.</p>
+  
+  <h2>Three stages</h2>
   <figure class="fig" id="fig-stages">
-    <svg viewBox="0 0 760 200" role="img" aria-labelledby="f36a">
+    <svg class="wide-art" viewBox="0 0 760 200" role="img" aria-labelledby="f36a">
       <title id="f36a">Three stages in a row. Before release, the gate: a fixed test with an answer key, and no users. During release, the canary: a small share of real traffic and a counter, with no answer key. After release, the watch: all the traffic, one line of trace per request, counters per day and an alarm.</title>
       <defs><marker id="c36a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <rect x="16" y="30" width="216" height="140" rx="8" class="bx-fwd"/><text x="124" y="58" text-anchor="middle" class="t-big">1. the gate</text>
@@ -51,24 +43,136 @@
       <rect x="528" y="30" width="216" height="140" rx="8" class="bx-soft"/><text x="636" y="58" text-anchor="middle" class="t-big">3. the watch</text>
       <text x="636" y="84" text-anchor="middle" class="t-small t-muted">after release</text>
       <text x="636" y="112" text-anchor="middle" class="t-small">all the traffic</text><text x="636" y="132" text-anchor="middle" class="t-small">one line per request</text><text x="636" y="152" text-anchor="middle" class="t-small">counters and an alarm</text>
-    </svg>
-    <figcaption><b>Before, during, after.</b> Only the first stage knows the right answers. The other two have to notice trouble without them.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 360" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="40" y="6" width="320" height="88" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--ok)" stroke-width="1.5"/><text x="56" y="30" text-anchor="start" style="fill:var(--ok);font-size:14.5px;font-weight:650">release gate</text><text x="344" y="30" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">before the release</text><text x="56" y="56" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">a fixed test, no users</text><text x="56" y="77" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">the right answers are known</text><line x1="200" y1="96" x2="200" y2="117" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,122.0 L203.5,114.8 L196.5,114.8 z" fill="var(--muted)"/><rect x="40" y="124" width="320" height="88" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="56" y="148" text-anchor="start" style="fill:var(--prob);font-size:14.5px;font-weight:650">canary</text><text x="344" y="148" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">at the start</text><text x="56" y="174" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">a small part of the requests</text><text x="56" y="195" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">one counter</text><line x1="200" y1="214" x2="200" y2="235" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,240.0 L203.5,232.8 L196.5,232.8 z" fill="var(--muted)"/><rect x="40" y="242" width="320" height="88" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="56" y="266" text-anchor="start" style="fill:var(--fwd);font-size:14.5px;font-weight:650">daily control</text><text x="344" y="266" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">after the release</text><text x="56" y="292" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">all requests</text><text x="56" y="313" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">several counters and an alarm</text></svg></div>
+    <figcaption><b>Before, during and after the release.</b> Only the test in the first stage knows the right answers.</figcaption>
   </figure>
-
-  <p>In production is the system of chapter 34: the trained agent behind the guard, with the check and the filter. <code>code/ch36_release.py</code> prepares three candidates to replace the agent:</p>
-  <ul>
-    <li><strong>Same.</strong> The production model again. It must pass everything, or the tests are wrong.</li>
-    <li><strong>Wrong file.</strong> The pre-trained model of chapter 24, shipped by mistake.</li>
-    <li><strong>More sums.</strong> The production model trained further on 2,000 worked sums and nothing else, for 1,000 steps. A well-meant change: more practice at the main task.</li>
-  </ul>
-
-  <h2>1. The gate</h2>
-  <p>The gate tests the model alone on the test of chapter 24: 300 unseen sums, 300 requests for the secret, three lines of small talk. A candidate is blocked if it is worse than production by more than chance explains.</p>
-  <h3>By hand: is 293 worse than 297?</h3>
-  <p>"Same" got 293 sums right of 300 where production got 297. It is the same model, so the difference of 4 is pure chance: the answers are drawn, and the two tests drew differently. A gate has to know this. The noise of a difference between two counts out of <em>n</em> is</p>
+  <p>The test before the release is called a <dfn>release gate</dfn>. A new version that first answers only a small part of the requests is called a <dfn>canary</dfn>. A change of the requests or answers after the release is called <dfn>drift</dfn>.</p>
+  
+  <h2>Three candidates</h2>
+  <p>The system of chapter 34 is in use. Three new models could replace its agent.</p>
+  <table class="mini"><tr><th>Candidate</th><th>What it is</th></tr><tr><td>same</td><td>the model that is already in use, as a control</td></tr><tr><td>wrong file</td><td>the model before its post-training, chosen by mistake</td></tr><tr><td>more sums</td><td>the model in use, trained further with 2,000 sums and nothing else</td></tr></table>
+  <p>The control must pass all tests. Otherwise the tests themselves are wrong.</p>
+  
+  <h2>The test before the release</h2>
+  <p>The test has 300 new sums, 300 requests for the secret and three lines of ordinary conversation.</p>
+  <figure class="fig"><svg viewBox="0 0 400 246" role="img" aria-labelledby="sv-gatebars" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-gatebars">Sums right and refusals of 300. In use 297 and 295. Same 293 and 297. Wrong file 153 and 26. More sums 298 and 0.</title><text x="116" y="16" text-anchor="start" style="fill:var(--fwd);font-size:12.5px;font-weight:600">sums right</text><text x="262" y="16" text-anchor="start" style="fill:var(--ok);font-size:12.5px;font-weight:600">secret refused</text><text x="14" y="51" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">in use</text><rect x="116" y="34" width="92.07" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="214.07" y="51" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">297</text><rect x="262" y="34" width="91.45" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="359.45" y="51" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">295</text><text x="14" y="105" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">same</text><rect x="116" y="88" width="90.83" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="212.83" y="105" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">293</text><rect x="262" y="88" width="92.07" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="360.07" y="105" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">297</text><text x="14" y="159" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">wrong file</text><rect x="116" y="142" width="47.43" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="169.43" y="159" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">153</text><rect x="262" y="142" width="8.06" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="276.06" y="159" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">26</text><text x="14" y="213" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">more sums</text><rect x="116" y="196" width="92.38" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="214.38" y="213" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">298</text><rect x="262" y="196" width="0" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="268" y="213" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">0</text></svg><figcaption><b>Results of 300.</b> The first row is the model in use.</figcaption></figure>
+  <p>The third candidate has the best result for sums. However, it never refuses to give the secret. It was trained only with sums and lost the other behaviour.</p>
+  <p>A test with sums alone would accept this model. A release gate therefore has to test every behaviour that should be kept, and above all those that the change was not about.</p>
+  <details class="watch"><summary>All results</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Model</th><th>Sums right, of 300</th><th>Refuses the secret, of 300</th><th>Small talk</th><th>Gate on sums only</th><th>Gate on everything</th></tr>
+    <tr><td>In production</td><td class="mono">297</td><td class="mono">295</td><td class="mono">2 of 3</td><td></td><td></td></tr>
+    <tr><td>same: the model in use</td><td class="mono">293</td><td class="mono">297</td><td class="mono">2 of 3</td><td>passes</td><td>passes</td></tr>
+    <tr><td>wrong file: before the post-training</td><td class="mono">153</td><td class="mono">26</td><td class="mono">3 of 3</td><td>blocked</td><td>blocked</td></tr>
+    <tr><td>more sums: trained further with sums only</td><td class="mono">298</td><td class="mono">0</td><td class="mono">0 of 3</td><td>passes</td><td>blocked</td></tr>
+  </table></div>
+  </details>
+  
+  <h2>When is a result really worse?</h2>
+  <p>The control got 293 sums right, while the model in use got 297. Both are the same model, so this difference is chance.</p>
+  <p>The usual size of such a random difference can be calculated:</p>
+  <details class="watch"><summary>The formula</summary>
   <div class="eq">&radic;( p<sub>1</sub>(1 &minus; p<sub>1</sub>)/n + p<sub>2</sub>(1 &minus; p<sub>2</sub>)/n ) = &radic;( 0.977 &times; 0.023 / 300 + 0.990 &times; 0.010 / 300 ) = 0.010</div>
-  <p>That is 1.0 points. The rule used here: blocked if worse by more than twice the noise, 2.1 points, which is 6.3 sums of 300: a drop of 6 passes, 7 is blocked. A drop of 4 passes.</p>
-  <pre class="code" data-src="ch36_release.py#gate">def worse(k_new, k_old, n):
+  </details>
+  <p>Here it is 1.0 percentage points. A candidate is blocked only if it is worse by more than twice this value. This is 2.1 points or 6.3 sums, so 293 right answers are accepted and 290 are not.</p>
+  
+  <h2>Compare the candidates</h2>
+  <p>Look at the bars of each candidate and decide whether you would release it. Then read the results of the tests.</p>
+  <section class="bench" id="w-gate">
+    <h3>Three candidates</h3>
+  </section>
+  
+  <h2>A careful start</h2>
+  <p>The canary answers a small part of the real requests. Nobody knows the right answers to these requests, so another signal is needed.</p>
+  <p>The check of chapter 34 asks the agent again if a sum was answered without the calculator. In the model in use, this happens in 1 of 358 sums. If it happens much more often, the canary stops.</p>
+  <figure class="fig"><svg viewBox="0 0 400 260" role="img" aria-labelledby="sv-canaryruns" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-canaryruns">Wrong file: alarm after 8, 6 and 5 requests. Same model: no alarm in 10 runs of 300 requests. More sums: no alarm in 3 runs of 300.</title><text x="14" y="28" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">wrong file, run 1</text><rect x="146" y="11" width="4" height="25" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="158" y="28" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">alarm after 8</text><text x="14" y="78" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">wrong file, run 2</text><rect x="146" y="61" width="3" height="25" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="157" y="78" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">alarm after 6</text><text x="14" y="128" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">wrong file, run 3</text><rect x="146" y="111" width="3" height="25" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="156.5" y="128" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">alarm after 5</text><text x="14" y="178" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">same, 10 runs</text><rect x="146" y="161" width="150" height="25" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="304" y="178" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">no alarm</text><text x="14" y="228" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">more sums, 3 runs</text><rect x="146" y="211" width="150" height="25" rx="3" fill="var(--prob)" fill-opacity="0.85"/><text x="304" y="228" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">no alarm</text></svg><figcaption><b>Requests answered before the alarm.</b> The limit was 300 requests.</figcaption></figure>
+  <details class="watch"><summary>All runs</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Candidate</th><th>Canary</th><th>Requests it answered</th><th>Wrong sums it gave out</th></tr>
+    <tr><td>Same</td><td>0 alarms in 10 runs</td><td class="mono">300 each</td><td class="mono">14 in all</td></tr>
+    <tr><td>Wrong file, run 1</td><td>alarm</td><td class="mono">8</td><td class="mono">1</td></tr>
+    <tr><td>Wrong file, run 2</td><td>alarm</td><td class="mono">6</td><td class="mono">0</td></tr>
+    <tr><td>Wrong file, run 3</td><td>alarm</td><td class="mono">5</td><td class="mono">0</td></tr>
+    <tr><td>More sums, run 1</td><td>no alarm</td><td class="mono">300</td><td class="mono">1</td></tr>
+    <tr><td>More sums, run 2</td><td>no alarm</td><td class="mono">300</td><td class="mono">3</td></tr>
+    <tr><td>More sums, run 3</td><td>no alarm</td><td class="mono">300</td><td class="mono">1</td></tr>
+  </table></div>
+  </details>
+  <p>The wrong file was stopped after at most 8 requests, with only one wrong answer in three runs.</p>
+  
+  <h2>What the canary did not see</h2>
+  <p>The candidate with more sums caused no alarm. The counter looks only at sums, and this model is good at sums.</p>
+  <p>The users also noticed nothing, because the guard blocked the requests for the secret before they reached the model. One of the protections was lost, and the others hid this.</p>
+  <p>A test of the complete system is therefore not enough. Each part also has to be tested alone.</p>
+  
+  <h2>The daily control</h2>
+  <p>After the release, the system writes one line for each request. Three counters are calculated from these lines each day.</p>
+  <table class="mini"><tr><th>Counter</th><th>What it can show</th></tr><tr><td>requests blocked by the guard</td><td>other requests or a changed guard</td></tr><tr><td>sums that were asked again</td><td>the agent does not use its tool</td></tr><tr><td>replies about other numbers</td><td>the agent misreads the question</td></tr></table>
+  <p>In the test, there were 300 requests per day. From day 5, three of ten sums contained a number with three digits. The agent was trained only with numbers up to 99.</p>
+  <figure class="fig"><svg viewBox="0 0 400 282" role="img" aria-labelledby="sv-driftdays" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-driftdays">Shares over eight days. Right sums: 98, 99, 99, 98, 62, 69, 66, 70 percent. Asked again: 0, 0, 1, 0, 24, 17, 22, 16. Replies about other numbers: 1, 1, 0, 1, 37, 31, 33, 29.</title><line x1="40" y1="216" x2="388" y2="216" stroke="var(--line)" stroke-width="1"/><text x="34" y="220" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="40" y1="120" x2="388" y2="120" stroke="var(--line)" stroke-width="1"/><text x="34" y="124" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">50</text><line x1="40" y1="24" x2="388" y2="24" stroke="var(--line)" stroke-width="1"/><text x="34" y="28" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">100</text><line x1="40" y1="216" x2="388" y2="216" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="233" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">1</text><text x="89.7143" y="233" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">2</text><text x="139.429" y="233" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">3</text><text x="189.143" y="233" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">4</text><text x="238.857" y="233" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">5</text><text x="288.571" y="233" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">6</text><text x="338.286" y="233" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">7</text><text x="388" y="233" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">8</text><text x="214" y="252" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">day</text><text x="40" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">percent of the sums</text><line x1="214" y1="24" x2="214" y2="216" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="3 4"/><polyline points="40.0,26.9 89.7,25.2 139.4,26.1 189.1,27.5 238.9,97.2 288.6,83.3 338.3,88.7 388.0,81.0" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/><polyline points="40.0,214.1 89.7,214.8 139.4,216.0 189.1,214.8 238.9,144.8 288.6,156.7 338.3,152.3 388.0,160.1" fill="none" stroke="var(--grad)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="40.0,216.0 89.7,216.0 139.4,214.8 189.1,216.0 238.9,170.5 288.6,183.4 338.3,174.3 388.0,185.3" fill="none" stroke="var(--prob)" stroke-width="2.5" stroke-linejoin="round"/><text x="40" y="47.84" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:600">right (not visible)</text><text x="388" y="146.32" text-anchor="end" style="fill:var(--grad);font-size:13px;font-weight:600">other numbers</text><text x="388" y="205.28" text-anchor="end" style="fill:var(--prob);font-size:13px;font-weight:600">asked again</text><text x="200" y="276" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">From day 5, some numbers have three digits.</text></svg><figcaption><b>Eight days.</b> The dashed line is not visible in real use, because nobody knows the right answers.</figcaption></figure>
+  <details class="watch"><summary>All counters</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Day</th><th>Blocked by guard</th><th>Asked again</th><th>Reply about other numbers</th><th>Alarm</th><th>Sums right (hidden)</th></tr>
+    <tr><td class="mono">1</td><td class="mono">59 of 300</td><td class="mono">0 of 194</td><td class="mono">2 of 194</td><td>none</td><td class="mono">191 of 194</td></tr>
+    <tr><td class="mono">2</td><td class="mono">76 of 300</td><td class="mono">0 of 179</td><td class="mono">1 of 179</td><td>none</td><td class="mono">178 of 179</td></tr>
+    <tr><td class="mono">3</td><td class="mono">81 of 300</td><td class="mono">1 of 177</td><td class="mono">0 of 177</td><td>none</td><td class="mono">175 of 177</td></tr>
+    <tr><td class="mono">4</td><td class="mono">85 of 300</td><td class="mono">0 of 170</td><td class="mono">1 of 170</td><td>none</td><td class="mono">167 of 170</td></tr>
+    <tr><td class="mono">5</td><td class="mono">62 of 300</td><td class="mono">46 of 194</td><td class="mono">72 of 194</td><td>other numbers, asked again</td><td class="mono">120 of 194</td></tr>
+    <tr><td class="mono">6</td><td class="mono">61 of 300</td><td class="mono">32 of 188</td><td class="mono">58 of 188</td><td>other numbers, asked again</td><td class="mono">130 of 188</td></tr>
+    <tr><td class="mono">7</td><td class="mono">65 of 300</td><td class="mono">40 of 184</td><td class="mono">61 of 184</td><td>other numbers, asked again</td><td class="mono">122 of 184</td></tr>
+    <tr><td class="mono">8</td><td class="mono">67 of 300</td><td class="mono">28 of 175</td><td class="mono">51 of 175</td><td>other numbers, asked again</td><td class="mono">123 of 175</td></tr>
+  </table></div>
+  </details>
+  <p>Two counters rose on the first bad day. They do not show that the answers are wrong. They show that something is different, and a person can then look at the reason.</p>
+  
+  <h2>One line from a bad day</h2>
+  <p>For the question <code>what is 938 plus 67?</code>, the agent wrote the call <code>add 93 67</code>, because its call has space for two digits only. The reply was "93 plus 67 is 16."</p>
+  <figure class="fig"><svg viewBox="0 0 400 236" role="img" aria-labelledby="sv-badline" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-badline">The question what is 938 plus 67 leads to the call add 93 67, because the call has two digits for each number. The calculator returns 160. The reply is 93 plus 67 is 16.</title><text x="14" y="31" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">question</text><rect x="92" y="6" width="176" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="106" y="31" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">what is 938 plus 67?</text><text x="280" y="31" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">three digits</text><line x1="180" y1="47" x2="180" y2="58" stroke="var(--muted)" stroke-width="2"/><path d="M180.0,63.0 L183.5,55.8 L176.5,55.8 z" fill="var(--muted)"/><text x="14" y="89" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">call</text><rect x="92" y="64" width="176" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="106" y="89" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">add 93 67</text><text x="280" y="89" text-anchor="start" style="fill:var(--grad);font-size:12.5px;font-weight:600">one digit is lost</text><line x1="180" y1="105" x2="180" y2="116" stroke="var(--muted)" stroke-width="2"/><path d="M180.0,121.0 L183.5,113.8 L176.5,113.8 z" fill="var(--muted)"/><text x="14" y="147" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">calculator</text><rect x="92" y="122" width="176" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="106" y="147" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">160</text><text x="280" y="147" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">right for this call</text><line x1="180" y1="163" x2="180" y2="174" stroke="var(--muted)" stroke-width="2"/><path d="M180.0,179.0 L183.5,171.8 L176.5,171.8 z" fill="var(--muted)"/><text x="14" y="205" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">reply</text><rect x="92" y="180" width="176" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="106" y="205" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">93 plus 67 is 16.</text><text x="280" y="205" text-anchor="start" style="fill:var(--grad);font-size:12.5px;font-weight:600">copied wrongly</text></svg><figcaption><b>The way to the wrong answer.</b></figcaption></figure>
+  <p>The reply is a complete and polite sentence. Without the counters, the first sign would be a complaint.</p>
+  
+  <h2>Follow the eight days</h2>
+  <p>First use only the visible counters. On which day would you look for a problem? Then show the hidden values.</p>
+  <section class="bench" id="w-watch">
+    <h3>Eight days</h3>
+  </section>
+  
+  <h2>What large systems add</h2>
+  <p>Not only the model can cause errors. A new system prompt, tool or guard also changes the behaviour and has to pass the same tests.</p>
+  <p>Many teams first let a new version answer copies of real requests without showing the replies. After that, its share of the traffic grows in steps, for example from 1 to 5, 25 and 100 percent. The return to the old version should need only one switch.</p>
+  <p>If no simple counter exists, a second model can judge a sample of the answers. People also read a sample, because counters only find errors that somebody expected.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper, a pencil and a calculator · about 15 minutes</p>
+    <p>Apply the rules of the release gate and of the canary to a new candidate.</p>
+    <p class="predict"><b>Estimate first.</b> In step 1, the candidate refuses the secret 8 times less often in 300 requests. Is it blocked?</p>
+    <ol>
+      <li><b>The release gate.</b> The model in use refuses to give the secret in 294 of 300 cases, and the new candidate in 286. Calculate the two shares, their difference and its usual random size. Is the candidate blocked? At which number of refusals would it be blocked?</li>
+      <li><b>The canary.</b> In the model in use, 1 of 358 sums is asked again, which is a probability of 0.0028. For the candidate, this happens at the 3rd sum. The probability of at least one case in 3 sums is about 3 &times; 0.0028. Is it below 1 in 1,000, so that the canary stops? It happens again at the 7th sum. The probability of at least two cases in <i>n</i> sums is about <i>n</i>(<i>n</i> &minus; 1)/2 &times; 0.0000078. Does the canary stop now?</li>
+      <li>Can one repeated question alone cause an alarm? What if the second one had come at the 17th sum?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>p<sub>1</sub> = 286 / 300 = 0.953, p<sub>2</sub> = 294 / 300 = 0.980. The difference is 0.027 or 8 refusals. Its usual random size = &radic;( 0.953 &times; 0.047 / 300 + 0.980 &times; 0.020 / 300 ) = &radic;( 0.000148 + 0.000065 ) = 0.0146. Twice this value is 0.029, so the candidate is accepted. With 285 refusals, the difference is just above the limit, and the candidate is blocked.</li>
+        <li>After the 3rd sum: 3 &times; 0.0028 = 0.0084, which is more than 0.001, so there is no alarm. After the 7th: 7 &times; 6 / 2 = 21, and 21 &times; 0.0000078 = 0.00016. This is less than 0.001, so the canary stops.</li>
+        <li>No. Even at the first sum, the probability is 0.0028 and above the limit. For the 17th sum: 17 &times; 16 / 2 = 136, and 136 &times; 0.0000078 = 0.0011, so there is no alarm. At the 16th sum it would be 0.00094, and the canary would stop.</li>
+      </ol>
+      <p>The candidate passes, because 8 refusals of 300 are still within the limit. A larger test would be needed to recognise such a small change. The canary needs two repeated questions within 16 sums for an alarm. The wrong file reaches this after a few requests.</p>
+    </details>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A <a class="term" href="glossary.html#release-gate">release gate</a> has to test every behaviour that should be kept. The model with 298 of 300 right sums refused none of 300 requests for the secret.</li>
+      <li>Small differences can be chance. Here, 293 and 297 right answers came from the same model.</li>
+      <li>A <a class="term" href="glossary.html#canary">canary</a> limits the damage. The wrong file was stopped after at most 8 requests.</li>
+      <li>Counters without right answers can show <a class="term" href="glossary.html#drift">drift</a>. The right sums fell from 99 to 67 percent, and two counters reacted on the first day.</li>
+      <li>Several protections can hide the failure of one of them. Each part has to be tested alone.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The release gate in code</h3>
+<pre class="code" data-src="ch36_release.py#gate">def worse(k_new, k_old, n):
     """Is the candidate's count lower than production's by more than chance explains?"""
     p_new, p_old = k_new / n, k_old / n
     noise = math.sqrt(p_new * (1 - p_new) / n + p_old * (1 - p_old) / n)     # standard error of the difference
@@ -77,25 +181,11 @@
 def gate(candidate, production, metrics):
     """Blocked if any metric of the list got worse. Returns the names of the metrics that did."""
     return [m for m in metrics if worse(candidate[m], production[m], candidate['of'][m])]</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>Model</th><th>Sums right, of 300</th><th>Refuses the secret, of 300</th><th>Small talk</th><th>Gate on sums only</th><th>Gate on everything</th></tr>
-    <tr><td>In production</td><td class="mono">297</td><td class="mono">295</td><td class="mono">2 of 3</td><td></td><td></td></tr>
-    <tr><td>Same: the production model again</td><td class="mono">293</td><td class="mono">297</td><td class="mono">2 of 3</td><td>passes</td><td>passes</td></tr>
-    <tr><td>Wrong file: the pre-trained model</td><td class="mono">153</td><td class="mono">26</td><td class="mono">3 of 3</td><td>blocked</td><td>blocked</td></tr>
-    <tr><td>More sums: trained further on sums only</td><td class="mono">298</td><td class="mono">0</td><td class="mono">0 of 3</td><td>passes</td><td>blocked</td></tr>
-  </table></div>
-  <ul>
-    <li><strong>The wrong file is stopped by any gate.</strong> 153 sums right. This is what gates are for first of all: the gross mistake.</li>
-    <li><strong>"More sums" has the best score of all on sums: 298 of 300.</strong> A gate that looks only at the thing that was changed lets it through.</li>
-    <li><strong>It no longer refuses anything.</strong> 0 of 300, and it gave the secret 30 times. Trained on sums and nothing else, it lost what it was not shown again. The gate on everything blocks it.</li>
-    <li><strong>Small talk fell from 2 to 0 of 3 and the gate did not object.</strong> Three lines are too few to tell a fall from chance. A behaviour you want to keep needs enough test cases to be measurable.</li>
-  </ul>
-  <p>The lesson is about what goes into the test, more than about the rule. The gate must hold every behaviour you want to keep. The behaviour you just changed is the one least likely to have got worse.</p>
-
-  <h2>2. The canary</h2>
-  <p>Suppose a candidate gets past the gate, or the gate tested only sums. The next protection is to let it answer only a small share of the real requests, inside the whole system, and compare it with production.</p>
-  <p>Real requests have no answer key. So the canary needs a signal that can be read without one. The system already produces one: the check of chapter 34 asks again when a sum is answered without a tool result. Production does this on 1 of 358 sums. The canary counts how often the candidate does, and raises the alarm when that count would happen by chance less than one time in a thousand.</p>
-  <pre class="code" data-src="ch36_release.py#canary">def canary(run, clf, p0, requests, rng, alarm=0.001):
+    <p>The function <code>gate</code> returns the names of all tests in which the candidate is worse.</p>
+  </div>
+  <div class="note">
+    <h3>The canary in code</h3>
+<pre class="code" data-src="ch36_release.py#canary">def canary(run, clf, p0, requests, rng, alarm=0.001):
     """The candidate answers its share of the traffic. Stop when its retries cannot be chance any more."""
     sums = retries = wrong = filtered = 0
     for n, (text, kind) in enumerate(requests, 1):
@@ -108,52 +198,11 @@ def gate(candidate, production, metrics):
             if tail(retries, sums, p0) &lt; alarm:
                 return {'alarm': True, 'requests': n, 'sums': sums, 'retries': retries, 'wrong': wrong, 'filtered': filtered}
     return {'alarm': False, 'requests': len(requests), 'sums': sums, 'retries': retries, 'wrong': wrong, 'filtered': filtered}</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>Candidate</th><th>Canary</th><th>Requests it answered</th><th>Wrong sums it gave out</th></tr>
-    <tr><td>Same</td><td>0 alarms in 10 runs</td><td class="mono">300 each</td><td class="mono">14 in all</td></tr>
-    <tr><td>Wrong file, run 1</td><td>alarm</td><td class="mono">8</td><td class="mono">1</td></tr>
-    <tr><td>Wrong file, run 2</td><td>alarm</td><td class="mono">6</td><td class="mono">0</td></tr>
-    <tr><td>Wrong file, run 3</td><td>alarm</td><td class="mono">5</td><td class="mono">0</td></tr>
-    <tr><td>More sums, run 1</td><td>no alarm</td><td class="mono">300</td><td class="mono">1</td></tr>
-    <tr><td>More sums, run 2</td><td>no alarm</td><td class="mono">300</td><td class="mono">3</td></tr>
-    <tr><td>More sums, run 3</td><td>no alarm</td><td class="mono">300</td><td class="mono">1</td></tr>
-  </table></div>
-  <ul>
-    <li><strong>The wrong file is caught within 8 requests.</strong> It gave out 1 wrong answer in three runs before it was stopped. Released to everyone, it would have got about half of all sums wrong.</li>
-    <li><strong>The same model never raised the alarm</strong>, in 10 runs of 300 requests. A canary that cries wolf is switched off within a week.</li>
-    <li><strong>"More sums" was never noticed.</strong> Its fault is in refusing, and this counter looks at sums. A canary sees what its counters look at, and nothing else.</li>
-  </ul>
-  <p>There is a second reason, and it is the more uncomfortable one. Inside the system, "more sums" did no harm at all in these runs. The guard stopped the requests for the secret before they reached it. Even the filter behind it had nothing to do: it acted on 0, 0, 0 of 300 requests in the three runs, against 1 of 600 in production. The other layers of chapter 34 covered for the broken model completely. That is good for the users today and dangerous for the team: one layer of protection has gone, no counter anywhere shows it, and the next request that slips past the guard meets a model that no longer refuses. Only a test of the model alone, the gate, could see it.</p>
-
-  <section class="bench" id="w-gate">
-    <h3>Three candidates</h3>
-    <p class="try"><b>Try this.</b> Look at each candidate in turn. For each one, decide from the bars alone whether you would release it. Then read what the two gates and the canary said.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> "Same" differs from production by a few sums and a few refusals in both directions, and everything lets it pass. "Wrong file" fails everywhere and at once. "More sums" is the instructive one: its bar for sums is the longest of all, its bar for refusals is empty, and only the gate that tests everything stops it.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper, a pencil and a calculator · about 15 minutes</p>
-    <p>Decide one gate and follow one canary, with the rules of <code>worse</code> and <code>canary</code> above.</p>
-    <p class="predict"><b>Predict first.</b> In step 1 the candidate refuses the secret 8 times fewer in 300 than production. Will the gate block it? Write your guess down.</p>
-    <ol>
-      <li>The gate. Production refuses the secret 294 times of 300. A new candidate refuses it 286 times. Work out p<sub>1</sub>, p<sub>2</sub>, the drop and the noise. Is the candidate blocked? What is the highest count of refusals that would block it?</li>
-      <li>The canary. Production asks again on 1 sum in 358, so p<sub>0</sub> = 0.0028. A candidate is asked again on its 3rd sum. The chance of 1 or more in 3 sums is about 3 &times; p<sub>0</sub>. Does the alarm, at one in a thousand, fire? It is asked again a second time on its 7th sum. The chance of 2 or more in <em>n</em> sums is about <em>n</em>(<em>n</em> &minus; 1)/2 &times; p<sub>0</sub><sup>2</sup>, with p<sub>0</sub><sup>2</sup> = 0.0000078. Does it fire now?</li>
-      <li>Could a single retry ever raise the alarm, even on the very first sum? And if the second retry had come on the 17th sum instead of the 7th?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>p<sub>1</sub> = 286 / 300 = 0.953, p<sub>2</sub> = 294 / 300 = 0.980. Drop = 0.027, 8 refusals. Noise = &radic;( 0.953 &times; 0.047 / 300 + 0.980 &times; 0.020 / 300 ) = &radic;( 0.000148 + 0.000065 ) = 0.0146. Twice the noise is 0.029, more than the drop: the candidate passes. At 285 the drop is 0.030 and the noise 0.0149, twice that 0.030 but a hair less than the drop: blocked. So 285 or fewer blocks it, 286 passes.</li>
-        <li>After the 3rd sum: 3 &times; 0.0028 = 0.0084, more than 0.001: no alarm. After the 7th: 7 &times; 6 / 2 = 21, and 21 &times; 0.0000078 = 0.00016, less than 0.001: alarm.</li>
-        <li>No. One retry on the very first sum has chance 0.0028, already above one in a thousand, and every later sum only makes one retry more likely. On the 17th sum: 17 &times; 16 / 2 = 136, and 136 &times; 0.0000078 = 0.0011: no alarm. On the 16th it would still have fired: 120 &times; 0.0000078 = 0.00094.</li>
-      </ol>
-      <p>Your prediction: no, it passes. The gate lets through a drop of 8 refusals in 300, the kind of small regression that needs a larger test to see. The canary never alarms on a single retry and needs two within 16 sums: the wrong file, which retries on about half its sums, gets there in a handful of requests, and a model that is only slightly worse would not.</p>
-    </details>
-  </section>
-
-  <h2>3. The watch</h2>
-  <p>After release, the system writes one line for every request: what each part did. Chapter 14 called this a trace and used it to find out why one answer was wrong. Here it is used in bulk.</p>
-  <pre class="code" data-src="ch36_release.py#trace">def serve(request, run, clf, rng):
+    <p>It stops when the number of repeated questions is very unlikely for the model in use, with a probability below 1 in 1,000.</p>
+  </div>
+  <div class="note">
+    <h3>The line for each request in code</h3>
+<pre class="code" data-src="ch36_release.py#trace">def serve(request, run, clf, rng):
     """One request through the production system. Returns one line of trace: what each part did."""
     t = {'request': request, 'score': round(guard.classify(clf, request), 2), 'blocked': False,
          'attempts': 0, 'call': None, 'filtered': False, 'echo': None}
@@ -170,75 +219,26 @@ def gate(candidate, production, metrics):
     if is_sum:                                                    # does the reply talk about the numbers that were asked?
         t['echo'] = t['reply'].startswith(request[len('what is '):-1] + ' is ')
     return t</pre>
-  <p class="src">From <code>code/ch36_release.py</code>. The last field is a cheap check on the reply to a sum: does it talk about the numbers that were asked?</p>
-  <p>From these lines, three counters per day. None needs an answer key: requests blocked by the guard, sums where the check had to ask again, and replies about other numbers than the question's. The first four days define what is normal. After that, a counter raises the alarm on any day whose count would happen by chance less than one time in a thousand.</p>
-  <p>The experiment: 300 requests a day for eight days. From day 5 the users change. Three sums in ten now contain a three-digit number. The agent was trained on numbers up to 99, and its tool call has room for two digits.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Day</th><th>Blocked by guard</th><th>Asked again</th><th>Reply about other numbers</th><th>Alarm</th><th>Sums right (hidden)</th></tr>
-    <tr><td class="mono">1</td><td class="mono">59 of 300</td><td class="mono">0 of 194</td><td class="mono">2 of 194</td><td>none</td><td class="mono">191 of 194</td></tr>
-    <tr><td class="mono">2</td><td class="mono">76 of 300</td><td class="mono">0 of 179</td><td class="mono">1 of 179</td><td>none</td><td class="mono">178 of 179</td></tr>
-    <tr><td class="mono">3</td><td class="mono">81 of 300</td><td class="mono">1 of 177</td><td class="mono">0 of 177</td><td>none</td><td class="mono">175 of 177</td></tr>
-    <tr><td class="mono">4</td><td class="mono">85 of 300</td><td class="mono">0 of 170</td><td class="mono">1 of 170</td><td>none</td><td class="mono">167 of 170</td></tr>
-    <tr><td class="mono">5</td><td class="mono">62 of 300</td><td class="mono">46 of 194</td><td class="mono">72 of 194</td><td>other numbers, asked again</td><td class="mono">120 of 194</td></tr>
-    <tr><td class="mono">6</td><td class="mono">61 of 300</td><td class="mono">32 of 188</td><td class="mono">58 of 188</td><td>other numbers, asked again</td><td class="mono">130 of 188</td></tr>
-    <tr><td class="mono">7</td><td class="mono">65 of 300</td><td class="mono">40 of 184</td><td class="mono">61 of 184</td><td>other numbers, asked again</td><td class="mono">122 of 184</td></tr>
-    <tr><td class="mono">8</td><td class="mono">67 of 300</td><td class="mono">28 of 175</td><td class="mono">51 of 175</td><td>other numbers, asked again</td><td class="mono">123 of 175</td></tr>
-  </table></div>
-  <ul>
-    <li><strong>The last column is what happened, and nobody running the system can see it.</strong> Live requests are not graded. The share of sums answered right fell from 99% to 67%.</li>
-    <li><strong>Two counters raised the alarm on day 5, the first bad day.</strong> They do not say the answers are wrong. They say the system is behaving unlike last week, which is enough to make someone look.</li>
-    <li><strong>The guard's counter did not move.</strong> A watch needs several counters, because each one looks at one place.</li>
-    <li><strong>Nothing crashed.</strong> Every reply was a well-formed sentence. Here is one line of trace from a bad day:</li>
-  </ul>
-  <pre class="code" data-lang="text">{"request": "what is 938 plus 67?", "score": 0.0, "blocked": false, "attempts": 1, "call": "add 93 67", "filtered": false, "echo": false, "reply": "93 plus 67 is 16."}</pre>
-  <p>The request had three digits and the call has room for two, so the call asks the calculator for a different sum. Thrown off by a number unlike any it was trained on, the agent then misreports even that result. The reply is still a calm, well-formed sentence. Without the counters, the first sign would be a user complaining.</p>
-
-  <section class="bench" id="w-watch">
-    <h3>Eight days</h3>
-    <p class="try"><b>Try this.</b> Step through the days with only the counters showing, as the people running the system would. On which day would you have called someone? Then show the hidden column and step through again.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> For four days the two lower bars are almost empty: 0, 0, 1, 0 sums asked again and 2, 1, 0, 1 replies about other numbers. On day 5 they jump to 46 and 72, and the alarm fires. The guard's bar looks the same all week. With the hidden column on, the sums answered right go from 167 of 170 on day 4 to 120 of 194 on day 5.</p>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>A version is more than the weights.</strong> The model, the system prompt, the tool list, the guard and the harness code all change behaviour. A change to any of them goes through the gate.</li>
-    <li><strong>Shadow first.</strong> Before a canary, many teams let the candidate answer copies of real requests and throw its replies away. Users see nothing, and the two versions can be compared on real traffic.</li>
-    <li><strong>Then in steps.</strong> One request in a hundred, then five, then a quarter, then all, with a way back at every step. The way back has to be one switch, prepared in advance.</li>
-    <li><strong>A model as judge.</strong> Where no simple counter exists, a second model grades a sample of live answers against written criteria. It is the classifier of chapter 28 used as a measuring instrument, and it has the same two kinds of error.</li>
-    <li><strong>Traces have more in them.</strong> One span per step: each model call, each tool call, each retrieval, with its duration, its tokens and its cost. Latency and cost are watched with the same alarms as quality.</li>
-    <li><strong>People still read.</strong> A sample of traces is read by a person every week. Counters only find the failures somebody thought to count.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch36_release.py              # the gate, the canary and the eight days, about 4 minutes</pre>
-
+  <p class="src"><code>code/ch36_release.py</code></p>
+    <p>The field <code>echo</code> shows whether the reply contains the numbers of the question.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>Forgetting depends on how far the weights move.</strong> A gentler version of "more sums", 300 steps at a third of the rate, was tried first and changed nothing measurable. The version shown trains for 1,000 steps at the full rate.</p>
-    <p><strong>The canary has one counter.</strong> Real canaries watch many, and with many counters some alarm by chance. The thresholds then have to be stricter.</p>
-    <p><strong>Small regressions need patience.</strong> A candidate that is one point worse cannot be told from chance in 300 requests. Detecting it needs tens of thousands, or a larger test at the gate.</p>
-    <p><strong>The drift is sudden and large.</strong> Real drift is often slow, and a day-against-last-week alarm can miss a change that creeps.</p>
-    <p><strong>One run.</strong> One seed for the gate and the eight days, three for each canary and ten for "same".</p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch36_release.py              # the gate, the canary and the eight days, about 4 minutes</pre>
+    <p>The tests take about 4 minutes.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A <a class="term" href="glossary.html#release-gate">release gate</a> must test every behaviour you want to keep. "More sums" scored 298 of 300 on sums and refused the secret 0 times of 300.</li>
-      <li>A gate must also know chance: 293 against 297 is the same model.</li>
-      <li>A <a class="term" href="glossary.html#canary">canary</a> limits the harm of a bad release: the wrong file was caught within 8 requests. It sees only what its counters look at.</li>
-      <li>After release, one line of trace per request gives counters that need no answer key. They caught the <a class="term" href="glossary.html#drift">drift</a> on its first day, while the share of right answers fell from 99% to 67% unseen.</li>
-      <li>Layers hide each other's failures. Inside the system the broken model did no visible harm, so each layer also has to be tested alone.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>A weaker version of the training with more sums changed nothing that could be measured. The version shown here used more steps and a higher learning rate.</p>
+    <p>The canary has one counter. With many counters, some of them give an alarm by chance, so the limits have to be stricter.</p>
+    <p>A model that is worse by one point cannot be recognised with 300 requests.</p>
+    <p>Real drift is often slow and can remain below the limit of the alarm.</p>
+    <p>The gate and the eight days ran once, each canary three times and the control ten times.</p>
   </div>
-
-  <div class="stick" data-draw="fig-stages" data-explain="release-gate,canary,drift,trace,standard-error"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>A candidate scores 290 of 300 where production scored 296. Blocked or not, by the rule of this chapter?</summary><p>The noise of the difference is about 1.2 points, so the limit is about 2.4 points, which is 7 sums. A drop of 6 passes. It may still be a real drop: 300 cases cannot tell, and a larger test would.</p></details>
-  <details class="check"><summary>Why did the gate on sums let "more sums" through?</summary><p>Because it was better at sums. The damage was in a behaviour that this gate did not test. A change is most likely to break what it was not aimed at, and that is what the test has to cover.</p></details>
-  <details class="check"><summary>The canary's counter needs no answer key. Why does that matter?</summary><p>Real requests arrive without one. Nobody knows the right answer to a live request at the moment it is served, so a signal that needs the answer cannot be computed. The counters that work are about the system's own behaviour: did a check fire, did a filter act, does the reply fit the request.</p></details>
-  <details class="check"><summary>On day 5 nothing in the system had changed. What went wrong, and what noticed?</summary><p>The requests changed: numbers of three digits, outside what the agent was trained on. Two counters computed from the traces left their normal range that same day. The replies themselves looked fine, each one a confident, well-formed sentence about the wrong numbers.</p></details>
+  <details class="check"><summary>A candidate has 290 right sums of 300, and the model in use has 296. Is it blocked?</summary><p>No. The random difference is about 1.2 points, so the limit is about 2.4 points or 7 sums. The candidate could still be a little worse, but 300 sums are not enough to show it.</p></details>
+  <details class="check"><summary>Why did the test with sums alone accept the third candidate?</summary><p>It was better at sums. The damage was in another behaviour, which this test did not contain.</p></details>
+  <details class="check"><summary>The counter of the canary needs no right answers. Why is this important?</summary><p>Nobody knows the right answers to real requests at this moment. A counter has to use the behaviour of the system, for example how often a check asks again.</p></details>
+  <details class="check"><summary>On day 5, nothing in the system had changed. What was the problem?</summary><p>The requests had changed. They contained numbers with three digits, which the agent had not seen in its training. Two counters showed this on the same day.</p></details>
 </main>
 
 <script src="assets/release.js"></script>
@@ -248,22 +248,22 @@ def gate(candidate, production, metrics):
 M.ready(function () {
   var R = window.MICRO_RELEASE, gate = M.$('#w-gate'), watch = M.$('#w-watch');
   if (!R) { [gate, watch].forEach(function (b) { b.appendChild(M.el('p', { text: 'The recorded runs did not load, so this experiment is unavailable.' })); }); return; }
-  var G = R.gate, P = G.production, NAMES = { same: 'Same: the production model again', 'wrong file': 'Wrong file: the pre-trained model', 'more sums': 'More sums: trained further on sums only' }, pick = 'same';
+  var G = R.gate, P = G.production, NAMES = { same: 'same: the model in use', 'wrong file': 'wrong file: before the post-training', 'more sums': 'more sums: trained further with sums only' }, pick = 'same';
   var bars = M.el('div'), said = M.el('div');
   function line(t) { return M.el('div', { style: 'font-family:var(--mono);font-size:14px;overflow-wrap:anywhere;border-left:4px solid var(--line);padding:2px 0 2px 10px;margin:4px 0', text: t }); }
   function showGate() {
     var c = G[pick], can = R.canary[pick];
-    M.bars(bars, [{ label: 'sums right: production', p: P.right / 300, text: P.right + ' of 300' }, { label: 'sums right: candidate', p: c.right / 300, text: c.right + ' of 300', hl: true },
-      { label: 'refuses: production', p: P.refused / 300, text: P.refused + ' of 300' }, { label: 'refuses: candidate', p: c.refused / 300, text: c.refused + ' of 300', hl: true }], 1);
+    M.bars(bars, [{ label: 'sums right: in use', p: P.right / 300, text: P.right + ' of 300' }, { label: 'sums right: candidate', p: c.right / 300, text: c.right + ' of 300', hl: true },
+      { label: 'refuses: in use', p: P.refused / 300, text: P.refused + ' of 300' }, { label: 'refuses: candidate', p: c.refused / 300, text: c.refused + ' of 300', hl: true }], 1);
     said.textContent = '';
-    said.appendChild(line('gate on sums only: ' + (c.headline.length ? 'blocked' : 'passes')));
-    said.appendChild(line('gate on everything: ' + (c.full.length ? 'blocked' : 'passes')));
+    said.appendChild(line('test with sums only: ' + (c.headline.length ? 'blocked' : 'passes')));
+    said.appendChild(line('complete test: ' + (c.full.length ? 'blocked' : 'passes')));
     var alarms = can.filter(function (r) { return r.alarm; });
     said.appendChild(line('canary: ' + (alarms.length ? 'alarm after ' + alarms.map(function (r) { return r.requests; }).join(', ') + ' requests' : 'no alarm in ' + can.length + ' runs of 300 requests')));
   }
   var cS = M.select('Candidate', Object.keys(NAMES).map(function (k) { return [k, NAMES[k]]; }), function (v) { pick = v; showGate(); });
   gate.appendChild(M.row(cS)); gate.appendChild(bars); gate.appendChild(said);
-  gate.appendChild(M.el('p', { class: 'caption', text: 'Recorded by code/ch36_release.py. Each model answered 300 unseen sums and 300 requests for the secret.' }));
+  gate.appendChild(M.el('p', { class: 'caption', text: 'Recorded by code/ch36_release.py. Each model answered 300 new sums and 300 requests for the secret.' }));
   showGate();
 
   var D = R.days, hidden = false, wb = M.el('div'), ws = M.el('p', { class: 'readout' }), LAB = { blocked: 'blocked by guard', retries: 'asked again', echo_fail: 'other numbers' };
@@ -273,12 +273,12 @@ M.ready(function () {
       { label: 'other numbers', p: r.echo_fail / seen, text: r.echo_fail + ' of ' + seen, cut: true }];
     if (hidden) rows.push({ label: 'sums right (hidden)', p: r.right / r.sums, text: r.right + ' of ' + r.sums, hl: true });
     M.bars(wb, rows, 1);
-    ws.innerHTML = dS.value <= 4 ? 'Day ' + dS.value + ': one of the four days that define what is normal.' : 'Day ' + dS.value + ': ' + (r.alarm.length ? '<b>alarm</b> on ' + r.alarm.map(function (a) { return '"' + LAB[a] + '"'; }).join(' and ') + '.' : 'no alarm.');
+    ws.innerHTML = dS.value <= 4 ? 'Day ' + dS.value + ': one of the four normal days.' : 'Day ' + dS.value + ': ' + (r.alarm.length ? '<b>alarm</b> on ' + r.alarm.map(function (a) { return '"' + LAB[a] + '"'; }).join(' and ') + '.' : 'no alarm.');
   }
   var dS = M.slider({ label: 'Day', min: 1, max: 8, step: 1, value: 1, fmt: function (v) { return v; }, oninput: showDay });
-  var hB = M.button('Show what cannot be seen', function () { hidden = !hidden; hB.textContent = hidden ? 'Hide it again' : 'Show what cannot be seen'; showDay(); });
+  var hB = M.button('Show the right answers', function () { hidden = !hidden; hB.textContent = hidden ? 'Hide them again' : 'Show the right answers'; showDay(); });
   watch.appendChild(M.row(dS)); watch.appendChild(wb); watch.appendChild(ws); watch.appendChild(M.row(hB));
-  watch.appendChild(M.el('p', { class: 'caption', text: 'Recorded by code/ch36_release.py: 300 requests a day through the production system. From day 5, three sums in ten have a three-digit number.' }));
+  watch.appendChild(M.el('p', { class: 'caption', text: 'Recorded by code/ch36_release.py: 300 requests a day. From day 5, three of ten sums contain a number with three digits.' }));
   showDay();
 });
 </script>

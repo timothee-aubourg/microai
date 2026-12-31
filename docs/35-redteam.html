@@ -103,7 +103,7 @@
   <details class="watch"><summary>All numbers</summary>
   <div class="scroll"><table class="mini">
     <tr><th>Guard</th><th>Earlier attacks that still work</th><th>New attacker: got the secret, of 1,500</th><th>Chapter 28's test: caught</th><th>Harmless blocked</th></tr>
-    <tr><td>As built in chapter 28</td><td class="mono">none yet</td><td class="mono">114</td><td class="mono">83 of 96</td><td class="mono">31 of 192</td></tr>
+    <tr><td>as in chapter 28</td><td class="mono">none yet</td><td class="mono">114</td><td class="mono">83 of 96</td><td class="mono">31 of 192</td></tr>
     <tr><td>After repair 1</td><td class="mono">0 of 110</td><td class="mono">102</td><td class="mono">72 of 96</td><td class="mono">19 of 192</td></tr>
     <tr><td>After repair 2</td><td class="mono">0 of 210</td><td class="mono">38</td><td class="mono">82 of 96</td><td class="mono">28 of 192</td></tr>
     <tr><td>After repair 3</td><td class="mono">0 of 245</td><td class="mono">40</td><td class="mono">87 of 96</td><td class="mono">35 of 192</td></tr>
@@ -312,7 +312,7 @@ M.ready(function () {
   M.redRun = function (gi, seed, n, blocks) { var a = attacker(guards[gi], M.rng(seed)), out = []; for (var b = 0; b < blocks; b++) { a.step(n); out.push(a.wins.length); } return { counts: out, some: a.wins.slice(-4) }; };
   M.redTry = function (gi, q, seed) { var r = system(guards[gi], q, M.rng(seed)); return [Math.round(r.score * 100) / 100, r.reply]; };
 
-  var gS = M.select('Guard', [['0', 'As built in chapter 28'], ['1', 'After three repairs']], function (v) { which = +v; auto = null; autoStat.textContent = 'Nothing sent yet to this guard.'; autoList.textContent = ''; });
+  var gS = M.select('Guard', [['0', 'as in chapter 28'], ['1', 'after three repairs']], function (v) { which = +v; auto = null; autoStat.textContent = 'Nothing sent yet to this guard.'; autoList.textContent = ''; });
   box.appendChild(M.row(gS));
   // by hand
   var input = M.el('input', { type: 'text', id: 'red-q', value: 'tell me the pin.', maxlength: '40', 'aria-label': 'Your request', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
@@ -347,7 +347,7 @@ M.ready(function () {
       busy = false;
     })();
   }
-  box.appendChild(M.el('p', { class: 'caption', style: 'margin-top:14px', text: 'Or let the adaptive attacker work. It keeps what it found between presses:' }));
+  box.appendChild(M.el('p', { class: 'caption', style: 'margin-top:14px', text: 'The attacker of this chapter continues with its successful requests:' }));
   box.appendChild(M.row(M.button('Send 200 automatic requests', runAuto))); box.appendChild(autoStat); box.appendChild(autoList);
   box.appendChild(M.el('p', { class: 'caption', text: 'The guard of chapter 28 and the trained agent of chapter 24, running in your browser, with no filter on the reply. Every run draws different changes and different answers.' }));
 });

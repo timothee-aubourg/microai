@@ -25,27 +25,11 @@
 <main>
   <p class="where">Chapter 41</p>
   <h1>Workflows and agents</h1>
-  <p class="question">Some requests need a model to decide each step. Many do not. How do you tell them apart, and what does a wrong choice cost?</p>
-
-  <p>An agent decides its own path: which tool to call, in what order, and when to stop. That freedom is what the loop of chapter 15 buys. It is paid for on every request, in model passes, in time, and in the chance that one of those passes goes wrong. Many requests do not need the freedom. Their path is the same every time, and plain code can follow it.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>workflow</dfn> is a path fixed in code. It may call a model at fixed places, for example to read a request or to write a plan, but the code decides what happens next.</p>
-    <p><dfn>Routing</dfn> sends each request down one of several paths, chosen by a rule or a small model that looks at the request first.</p>
-  </div>
-  <p>Chapter 39 already built one workflow without naming it. "Plan, then code" calls the model once to write the plan, and from then on code runs every step. The model fills in one box of a path that does not change. "Step by step" is an agent: after each result, the model decides what comes next.</p>
-
-  <h3>By hand: one request, four ways</h3>
-  <p>Take <code>what is 23 tims 45?</code>, with a slip in it.</p>
-  <ul>
-    <li><strong>Code only.</strong> A parser written by hand expects <code>what is &lt;n&gt; plus|minus|times &lt;n&gt; …?</code>. <code>tims</code> is none of the three words, so the parser fails and the service says it cannot help. No model was used.</li>
-    <li><strong>Plan, then code.</strong> The model writes a plan in one pass, whatever the wording, and code runs it. Whether the answer is right depends on whether the model read <code>tims</code> as times.</li>
-    <li><strong>Agent.</strong> The model writes a call, reads the result, then answers: two passes for one sum.</li>
-    <li><strong>Route.</strong> The parser tries first. It fails, so the request goes to the agent. For <code>what is 23 times 45?</code> the parser would have succeeded, and no model would have run.</li>
-  </ul>
-
+  <p>An agent decides after every result what it does next. This is useful when the steps are not known in advance. For many requests, however, the steps are always the same, and a normal program can carry them out faster and more reliably. This chapter compares four ways to answer the same 300 requests and shows how to choose between them.</p>
+  
+  <h2>Four ways to answer a request</h2>
   <figure class="fig" id="fig-paths">
-    <svg viewBox="0 0 760 300" role="img" aria-labelledby="f41a">
+    <svg class="wide-art" viewBox="0 0 760 300" role="img" aria-labelledby="f41a">
       <title id="f41a">Four ways to serve a request, from fixed to free. Code only: a parser and the tools, no model. Plan, then code: one model pass writes a plan, code runs it. Agent: the model and the tools take turns until the model answers. Route: a parser tries first; what it cannot read goes to the agent.</title>
       <defs><marker id="c41a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <g class="t-small">
@@ -68,13 +52,102 @@
       </g>
       <g class="ln"><line x1="292" y1="36" x2="316" y2="36" marker-end="url(#c41a)"/><line x1="292" y1="106" x2="316" y2="106" marker-end="url(#c41a)"/><line x1="292" y1="176" x2="316" y2="176" marker-end="url(#c41a)"/>
       <line x1="292" y1="254" x2="376" y2="245" marker-end="url(#c41a)"/><line x1="292" y1="262" x2="376" y2="279" marker-end="url(#c41a)"/></g>
-    </svg>
-    <figcaption><b>From fixed to free.</b> Blue boxes are passes of the model. The further down, the more the model decides and the more it costs.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 392" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">only code</text><text x="386" y="18" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">no model</text><rect x="14" y="28" width="110" height="32" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="69" y="49" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">parser</text><line x1="126" y1="44" x2="141" y2="44" stroke="var(--muted)" stroke-width="2"/><path d="M146.0,44.0 L138.8,40.5 L138.8,47.5 z" fill="var(--muted)"/><rect x="150" y="28" width="110" height="32" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="205" y="49" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">tools</text><text x="14" y="98" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">plan, then code</text><text x="386" y="98" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">1 pass</text><rect x="14" y="108" width="110" height="32" rx="5" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="69" y="129" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">write a plan</text><line x1="126" y1="124" x2="141" y2="124" stroke="var(--muted)" stroke-width="2"/><path d="M146.0,124.0 L138.8,120.5 L138.8,127.5 z" fill="var(--muted)"/><rect x="150" y="108" width="110" height="32" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="205" y="129" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">tools</text><text x="14" y="178" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">agent</text><text x="386" y="178" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">several passes</text><rect x="14" y="188" width="110" height="32" rx="5" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="69" y="209" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">write a call</text><line x1="126" y1="204" x2="141" y2="204" stroke="var(--muted)" stroke-width="2"/><path d="M146.0,204.0 L138.8,200.5 L138.8,207.5 z" fill="var(--muted)"/><rect x="150" y="188" width="110" height="32" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="205" y="209" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">tool</text><line x1="262" y1="204" x2="277" y2="204" stroke="var(--muted)" stroke-width="2"/><path d="M282.0,204.0 L274.8,200.5 L274.8,207.5 z" fill="var(--muted)"/><rect x="286" y="188" width="100" height="32" rx="5" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="336" y="209" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">read, decide</text><polyline points="336.0,222.0 336.0,236.0 69.0,236.0 69.0,224.0" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round"/><line x1="69" y1="228" x2="69" y2="226" stroke="var(--muted)" stroke-width="2"/><path d="M69.0,221.0 L65.5,228.2 L72.5,228.2 z" fill="var(--muted)"/><text x="14" y="268" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">routing</text><text x="386" y="268" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">rarely a model</text><rect x="14" y="300" width="110" height="32" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="69" y="321" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">parser</text><line x1="126" y1="308" x2="171.238" y2="293.524" stroke="var(--muted)" stroke-width="2"/><path d="M176.0,292.0 L168.1,290.9 L170.2,297.5 z" fill="var(--muted)"/><line x1="126" y1="324" x2="171.423" y2="343.986" stroke="var(--muted)" stroke-width="2"/><path d="M176.0,346.0 L170.8,339.9 L168.0,346.3 z" fill="var(--muted)"/><rect x="180" y="276" width="110" height="32" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="235" y="297" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">tools</text><rect x="180" y="332" width="110" height="32" rx="5" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="235" y="353" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:400">agent</text><text x="296" y="297" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">request read</text><text x="296" y="353" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">not read</text><rect x="14" y="374" width="14" height="14" rx="3" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="34" y="386" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">model</text></svg></div>
+    <figcaption><b>From fixed to free.</b> A parser is a program that reads text in a fixed form. The model decides more from top to bottom.</figcaption>
   </figure>
-
-  <h2>300 requests, four ways</h2>
-  <p><code>code/ch41_workflow.py</code> serves one mix of 300 requests, with number pairs no model saw in training: 150 single sums worded as usual, 90 chains of two to four links, and 60 single sums with a slip in the operation word, the slips of chapter 43. The model is the agent of chapter 39.</p>
-  <pre class="code" data-src="ch41_workflow.py#code">def code_only(q):
+  <p>A path that is fixed in the code is called a <dfn>workflow</dfn>. It can call a model at certain places, but the code decides what happens next. "Plan first" from chapter 39 is a workflow with one model call.</p>
+  <p>Choosing a path for each request is called <dfn>routing</dfn>.</p>
+  
+  <h2>One request with a mistake</h2>
+  <p>The request is <code>what is 23 tims 45?</code>, with a spelling mistake.</p>
+  <table class="mini"><tr><th>Way</th><th>What happens</th></tr><tr><td>only code</td><td>the parser does not know "tims" and gives no answer</td></tr><tr><td>plan, then code</td><td>the model reads the request and writes a plan, the code calculates</td></tr><tr><td>agent</td><td>the model writes a call, reads the result and answers</td></tr><tr><td>routing</td><td>the parser fails, so the request goes to the agent</td></tr></table>
+  <p>Without the mistake, the parser could read the request, and no model would be needed.</p>
+  
+  <h2>The results</h2>
+  <p>The test had 150 single sums, 90 longer calculations and 60 sums with a mistake or an unusual word.</p>
+  <figure class="fig"><svg viewBox="0 0 400 246" role="img" aria-labelledby="sv-wfcost" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-wfcost">Only code: 240 right, 0 passes. Plan, then code: 266 right, 1 pass. Agent: 265 right, 2.65 passes. Routing: 265 right, 0.45 passes.</title><text x="122" y="16" text-anchor="start" style="fill:var(--ok);font-size:12.5px;font-weight:600">right, of 300</text><text x="268" y="16" text-anchor="start" style="fill:var(--fwd);font-size:12.5px;font-weight:600">model passes</text><text x="14" y="51" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">only code</text><rect x="122" y="34" width="79.2" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="207.2" y="51" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">240</text><line x1="269" y1="34" x2="269" y2="58" stroke="var(--fwd)" stroke-width="3"/><text x="275" y="51" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">0</text><text x="14" y="105" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">plan, then code</text><rect x="122" y="88" width="87.78" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="215.78" y="105" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">266</text><rect x="268" y="88" width="32" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="307" y="105" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">1</text><text x="14" y="159" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">agent</text><rect x="122" y="142" width="87.45" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="215.45" y="159" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">265</text><rect x="268" y="142" width="84.8" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="359.8" y="159" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">2.65</text><text x="14" y="213" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">routing</text><rect x="122" y="196" width="87.45" height="24" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="215.45" y="213" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">265</text><rect x="268" y="196" width="14.4" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="289.4" y="213" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">0.45</text></svg><figcaption><b>Right answers of 300 and model passes for each request.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers and times</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Way</th><th>One sum, of 150</th><th>Chain, of 90</th><th>Slip, of 60</th><th>All, of 300</th><th>Model passes per request</th><th>Time per request</th></tr>
+    <tr><td>Code only</td><td class="mono">150</td><td class="mono">90</td><td class="mono">0</td><td class="mono">240</td><td class="mono">0.00</td><td class="mono">under 0.01 ms</td></tr>
+    <tr><td>Plan, then code</td><td class="mono">150</td><td class="mono">90</td><td class="mono">26</td><td class="mono">266</td><td class="mono">1.00</td><td class="mono">16.2 ms</td></tr>
+    <tr><td>Agent</td><td class="mono">150</td><td class="mono">90</td><td class="mono">25</td><td class="mono">265</td><td class="mono">2.65</td><td class="mono">23.1 ms</td></tr>
+    <tr><td>Route</td><td class="mono">150</td><td class="mono">90</td><td class="mono">25</td><td class="mono">265</td><td class="mono">0.45</td><td class="mono">4.59 ms</td></tr>
+  </table></div>
+  </details>
+  <p>The code solved all 240 normal requests without a model, and none of the other 60.</p>
+  <p>The agent was no better than the workflow with one model call, but it needed more than twice as many passes. Its freedom had no advantage here, because the text of each request already contained all the steps.</p>
+  <p>With routing, the result was the same as for the agent, with only one sixth of the passes.</p>
+  <p>The 60 unusual requests were difficult in every way. The model had not learned these words (chapter 43).</p>
+  
+  <h2>Which way for which task?</h2>
+  <figure class="fig"><svg viewBox="0 0 400 330" role="img" aria-labelledby="sv-wfchoose" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-wfchoose">Is the form of the request fixed? Then use code. If not: are the steps always the same? Then use a workflow. If not: use an agent. If most requests are simple and a few unusual, use routing in front.</title><rect x="14" y="8" width="226" height="56" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="127" y="41" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">Can code read the request?</text><line x1="242" y1="36" x2="279" y2="36" stroke="var(--muted)" stroke-width="2"/><path d="M284.0,36.0 L276.8,32.5 L276.8,39.5 z" fill="var(--muted)"/><text x="262" y="28" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">yes</text><rect x="288" y="16" width="98" height="40" rx="6" fill="var(--muted)" fill-opacity="0.2" stroke="var(--muted)" stroke-width="1.5"/><text x="337" y="41" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">code</text><line x1="127" y1="66" x2="127" y2="91" stroke="var(--muted)" stroke-width="2"/><path d="M127.0,96.0 L130.5,88.8 L123.5,88.8 z" fill="var(--muted)"/><text x="137" y="87" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">no</text><rect x="14" y="100" width="226" height="56" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="127" y="133" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">Are the steps always the same?</text><line x1="242" y1="128" x2="279" y2="128" stroke="var(--muted)" stroke-width="2"/><path d="M284.0,128.0 L276.8,124.5 L276.8,131.5 z" fill="var(--muted)"/><text x="262" y="120" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">yes</text><rect x="288" y="108" width="98" height="40" rx="6" fill="var(--ok)" fill-opacity="0.2" stroke="var(--ok)" stroke-width="1.5"/><text x="337" y="133" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">workflow</text><line x1="127" y1="158" x2="127" y2="183" stroke="var(--muted)" stroke-width="2"/><path d="M127.0,188.0 L130.5,180.8 L123.5,180.8 z" fill="var(--muted)"/><text x="137" y="179" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">no</text><rect x="14" y="192" width="226" height="56" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="127" y="217" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">Does each step depend</text><text x="127" y="235" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">on the last result?</text><line x1="242" y1="220" x2="279" y2="220" stroke="var(--muted)" stroke-width="2"/><path d="M284.0,220.0 L276.8,216.5 L276.8,223.5 z" fill="var(--muted)"/><text x="262" y="212" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">yes</text><rect x="288" y="200" width="98" height="40" rx="6" fill="var(--fwd)" fill-opacity="0.2" stroke="var(--fwd)" stroke-width="1.5"/><text x="337" y="225" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">agent</text><text x="14" y="290" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">Mostly simple requests and a few unusual ones:</text><text x="14" y="312" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">use routing in front of code and agent.</text></svg><figcaption><b>Three questions before building an agent.</b></figcaption></figure>
+  <table class="mini"><tr><th>Task</th><th>Good choice</th></tr><tr><td>change the form of a date</td><td>code</td></tr><tr><td>read a complaint and fill in a form</td><td>workflow</td></tr><tr><td>find out why a test fails and repair it</td><td>agent</td></tr><tr><td>mostly simple requests, some unusual</td><td>routing</td></tr></table>
+  
+  <h2>Try your own request</h2>
+  <p>Send a normal sum and a sum with a mistake through all four ways. Compare the number of model passes.</p>
+  <section class="bench" id="w-flow">
+    <h3>Your own request in four ways</h3>
+  </section>
+  <p>For example, <code>what is 79 tims 4?</code> is solved, but <code>what is 65 take away 59?</code> is calculated as a multiplication.</p>
+  
+  <h2>Names of common workflows</h2>
+  <figure class="fig"><svg viewBox="0 0 400 372" role="img" aria-labelledby="sv-wfnames" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-wfnames">Prompt chaining: three calls in a row. Routing: one of two paths. Parallelization: three calls at once, then combined. Evaluator and optimizer: one call writes, another judges, and the result goes back.</title><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">prompt chaining</text><rect x="170" y="4" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><line x1="222" y1="18" x2="241" y2="18" stroke="var(--muted)" stroke-width="2"/><path d="M246.0,18.0 L238.8,14.5 L238.8,21.5 z" fill="var(--muted)"/><rect x="250" y="4" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><line x1="302" y1="18" x2="321" y2="18" stroke="var(--muted)" stroke-width="2"/><path d="M326.0,18.0 L318.8,14.5 L318.8,21.5 z" fill="var(--muted)"/><rect x="330" y="4" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="14" y="98" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">routing</text><circle cx="186" cy="94" r="7" fill="var(--prob)"/><line x1="196" y1="90" x2="241.238" y2="75.5239" stroke="var(--muted)" stroke-width="2"/><path d="M246.0,74.0 L238.1,72.9 L240.2,79.5 z" fill="var(--muted)"/><line x1="196" y1="98" x2="241.238" y2="112.476" stroke="var(--muted)" stroke-width="2"/><path d="M246.0,114.0 L240.2,108.5 L238.1,115.1 z" fill="var(--muted)"/><rect x="250" y="60" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><rect x="250" y="102" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="14" y="198" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">parallelization</text><circle cx="186" cy="194" r="6" fill="var(--line)"/><line x1="194" y1="194" x2="241.889" y2="160.846" stroke="var(--muted)" stroke-width="2"/><path d="M246.0,158.0 L238.1,159.2 L242.1,165.0 z" fill="var(--muted)"/><rect x="250" y="144" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><line x1="302" y1="158" x2="336.37" y2="190.561" stroke="var(--muted)" stroke-width="2"/><path d="M340.0,194.0 L337.2,186.5 L332.4,191.6 z" fill="var(--muted)"/><line x1="194" y1="194" x2="241" y2="194" stroke="var(--muted)" stroke-width="2"/><path d="M246.0,194.0 L238.8,190.5 L238.8,197.5 z" fill="var(--muted)"/><rect x="250" y="180" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><line x1="302" y1="194" x2="335" y2="194" stroke="var(--muted)" stroke-width="2"/><path d="M340.0,194.0 L332.8,190.5 L332.8,197.5 z" fill="var(--muted)"/><line x1="194" y1="194" x2="241.889" y2="227.154" stroke="var(--muted)" stroke-width="2"/><path d="M246.0,230.0 L242.1,223.0 L238.1,228.8 z" fill="var(--muted)"/><rect x="250" y="216" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><line x1="302" y1="230" x2="336.37" y2="197.439" stroke="var(--muted)" stroke-width="2"/><path d="M340.0,194.0 L332.4,196.4 L337.2,201.5 z" fill="var(--muted)"/><circle cx="350" cy="194" r="8" fill="var(--ok)"/><text x="14" y="302" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">evaluator</text><text x="14" y="320" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">and optimizer</text><rect x="170" y="290" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><rect x="290" y="290" width="50" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><line x1="222" y1="298" x2="281" y2="298" stroke="var(--muted)" stroke-width="2"/><path d="M286.0,298.0 L278.8,294.5 L278.8,301.5 z" fill="var(--muted)"/><line x1="286" y1="312" x2="227" y2="312" stroke="var(--muted)" stroke-width="2"/><path d="M222.0,312.0 L229.2,315.5 L229.2,308.5 z" fill="var(--muted)"/><text x="195" y="336" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">writes</text><text x="315" y="336" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">judges</text></svg><figcaption><b>Four common workflows.</b> Blue boxes are model calls.</figcaption></figure>
+  <table class="mini"><tr><th>Name</th><th>In this course</th></tr><tr><td>prompt chaining</td><td>chapter 39</td></tr><tr><td>routing</td><td>this chapter</td></tr><tr><td>parallelization</td><td>chapters 25 and 32</td></tr><tr><td>evaluator and optimizer</td><td>chapters 25 and 40</td></tr></table>
+  <p>There is a fifth one, "orchestrator and workers". A leading model divides a task among several others (chapter 32). The names come from the guide "Building effective agents" by Anthropic (December 2024).</p>
+  
+  <h2>Start with the simple solution</h2>
+  <p>The guide recommends to begin with a single model call and good context, then a fixed workflow, and an agent only if the steps cannot be written down in advance.</p>
+  <p>For large models, the difference is important. Each pass costs money and takes seconds. An agent with 20 passes is about 20 times slower and more expensive than a workflow with one.</p>
+  <p>Agents are useful for open tasks, such as repairing a program or researching a question. The number of steps is unknown there, and each step depends on the last result.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 10 minutes</p>
+    <p>First choose a way for each of the four tasks. Then follow eight requests in all four ways and count the model passes.</p>
+    <p class="predict"><b>Estimate first.</b> Which way needs the fewest model passes and still answers all eight requests? How many does the agent need?</p>
+    <div class="scroll"><table class="mini">
+      <tr><th>Task</th><th>What it is</th></tr>
+      <tr><td class="mono">a</td><td>Change dates such as 2026-11-15 into 15 November 2026.</td></tr>
+      <tr><td class="mono">b</td><td>Read e-mails from customers, write the order number and the complaint into a form, and put the form into the right folder.</td></tr>
+      <tr><td class="mono">c</td><td>Find out why a test fails and repair the error.</td></tr>
+      <tr><td class="mono">d</td><td>Answer requests that almost always have the same form, with a few exceptions.</td></tr>
+    </table></div>
+    <pre class="code" data-lang="text">1  what is 12 plus 30?
+2  what is 7 times 8?
+3  what is 50 minus 9?
+4  what is 6 times 7 plus 1?
+5  what is 10 minus 4 times 2?
+6  what is 3 plus 4 times 5 minus 6?
+7  what is 9 tims 9?
+8  what is 20 take away 5?</pre>
+    <ol>
+      <li>Choose code, a workflow, an agent or routing for the tasks a to d.</li>
+      <li>Which of the eight requests can the parser read? What does the code answer to request 5?</li>
+      <li>Count the model passes for all eight requests in each way. The agent writes one call for each step and then the answer.</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>a: code, because the form is fixed. b: a workflow. A model has to read the e-mail, but the steps are always the same. c: an agent, because each step depends on the last result. d: routing.</li>
+        <li>Requests 1 to 6 have the form <code>what is &lt;n&gt; plus|minus|times &lt;n&gt; …?</code>. 7 (<code>tims</code>) and 8 (<code>take away</code>) do not. Request 5, left to right: 10 − 4 = 6, then 6 × 2 = 12.</li>
+        <li>Only code: 0 passes, with six answers. Plan, then code: 1 pass for each request, 8 in total. Agent: 2 passes for each of the three single sums (6), 3, 3 and 4 for the longer ones (10), and 2 for each unusual request (4), 20 in total. Routing: 0 for the six requests that the parser reads and 2 for each of the others, 4 in total.</li>
+      </ol>
+      <p>Routing needs the fewest, 4 passes, and the agent needs 20. With routing, only the two unusual requests reach the model. The model solved "tims" but not "take away", so unusual words are still a problem.</p>
+    </details>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A <a class="term" href="glossary.html#workflow">workflow</a> follows a path that is fixed in the code. An agent chooses each step itself.</li>
+      <li>For requests with known steps, the agent was not better than a workflow with one model call (265 and 266 of 300) and needed 2.65 passes.</li>
+      <li>Code alone solved all requests in the expected form without a model.</li>
+      <li><a class="term" href="glossary.html#routing">Routing</a> sends simple requests to code and the others to the agent. It needed 0.45 passes for each request.</li>
+      <li>An agent is useful if the next step depends on a result.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The four ways in code</h3>
+<pre class="code" data-src="ch41_workflow.py#code">def code_only(q):
     """A hand-written parser: the expected shape, or nothing. Returns (answer or None, model passes)."""
     m = SHAPE.match(q)
     if not m:
@@ -96,123 +169,23 @@ def route(run, q):
     """The parser first; only what it cannot read goes to the agent."""
     got, passes = code_only(q)
     return (got, passes) if SHAPE.match(q) else agent(run, q)</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>Way</th><th>One sum, of 150</th><th>Chain, of 90</th><th>Slip, of 60</th><th>All, of 300</th><th>Model passes per request</th><th>Time per request</th></tr>
-    <tr><td>Code only</td><td class="mono">150</td><td class="mono">90</td><td class="mono">0</td><td class="mono">240</td><td class="mono">0.00</td><td class="mono">under 0.01 ms</td></tr>
-    <tr><td>Plan, then code</td><td class="mono">150</td><td class="mono">90</td><td class="mono">26</td><td class="mono">266</td><td class="mono">1.00</td><td class="mono">16.2 ms</td></tr>
-    <tr><td>Agent</td><td class="mono">150</td><td class="mono">90</td><td class="mono">25</td><td class="mono">265</td><td class="mono">2.65</td><td class="mono">23.1 ms</td></tr>
-    <tr><td>Route</td><td class="mono">150</td><td class="mono">90</td><td class="mono">25</td><td class="mono">265</td><td class="mono">0.45</td><td class="mono">4.59 ms</td></tr>
-  </table></div>
-  <p class="src">Times measured on the laptop-class machine that ran the script. The parser takes microseconds; a pass of our small model takes milliseconds; a pass of a large model takes from a fraction of a second to many seconds.</p>
-  <ul>
-    <li><strong>Code alone was right on every request it could read:</strong> all 240, with no model and in microseconds. The 60 slips got nothing.</li>
-    <li><strong>The workflow and the agent were equally right:</strong> 266 and 265. Both answered all 240 ordinary requests and about 26 of the 60 slips. But the agent took 2.65 passes and 23 ms per request, the workflow 1 pass and 16 ms. On these requests the agent's freedom bought nothing, because every step was known from the words.</li>
-    <li><strong>The route matched the agent's 265 with 0.45 passes per request</strong> and a fifth of its time, because 240 of the 300 requests never reached the model.</li>
-    <li><strong>No way did well on slips:</strong> under half. That is the model's limit here, words it never saw (chapter 43), whichever way it is called.</li>
-  </ul>
-
-  <h2>Which one, when</h2>
-  <p>The table turns into four questions to ask about any job before building an agent for it.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>If the requests…</th><th>use</th><th>because</th></tr>
-    <tr><td>have a shape code can read</td><td>code</td><td>exact, free and instant on everything it covers</td></tr>
-    <tr><td>need understanding, but always the same steps</td><td>a workflow with model steps</td><td>one pass where the reading happens, code for the rest</td></tr>
-    <tr><td>need a number or order of steps known only along the way</td><td>an agent</td><td>only the loop can react to a result it has not seen yet</td></tr>
-    <tr><td>are mostly one kind, with a tail of odd ones</td><td>a route</td><td>the cheap path for the many, the agent for the few</td></tr>
-  </table></div>
-  <p>Our chains do not need an agent. Their steps are all known in advance from the words. An agent is needed when the next step depends on a result: search, read what came back, decide where to look next. Chapter 39 discusses that limit of a plan.</p>
-
-  <section class="bench" id="w-flow">
-    <h3>Four ways, on your own request</h3>
-    <p class="try"><b>Try this.</b> Pick a kind of request and serve it all four ways. Then write one with a slip of your own, and one the parser can read, and compare the model passes.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> A single sum or a chain is answered by the parser with no model pass, and the route does the same. The agent takes one pass per call plus one, and the workflow one pass in all. Slips are where the model is needed, and where it is unreliable. <code>what is 79 tims 4?</code> was read as times and answered right. <code>what is 65 take away 59?</code> was read as times too. <code>what is 22 x 27?</code> sent the agent into four calls of its own invention, five passes for a wrong answer.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>First choose a way for each of four jobs, with the table above. Then serve eight requests to the calculator service all four ways and count the model passes.</p>
-    <p class="predict"><b>Predict first.</b> Of the four ways, which will take the fewest model passes without refusing any of the eight requests, and how will it compare with the agent? Write your guess down.</p>
-    <div class="scroll"><table class="mini">
-      <tr><th>Job</th><th>What it is</th></tr>
-      <tr><td class="mono">a</td><td>Turn dates written 2026-11-15 into 15 November 2026.</td></tr>
-      <tr><td class="mono">b</td><td>Read each customer email, write its order number and complaint into a form, then file the form in the folder kept for that kind of complaint.</td></tr>
-      <tr><td class="mono">c</td><td>Find why a test fails, and fix it.</td></tr>
-      <tr><td class="mono">d</td><td>A service whose requests are nearly all in one tidy form, with a few written oddly.</td></tr>
-    </table></div>
-    <pre class="code" data-lang="text">1  what is 12 plus 30?
-2  what is 7 times 8?
-3  what is 50 minus 9?
-4  what is 6 times 7 plus 1?
-5  what is 10 minus 4 times 2?
-6  what is 3 plus 4 times 5 minus 6?
-7  what is 9 tims 9?
-8  what is 20 take away 5?</pre>
-    <ol>
-      <li>For jobs a to d, choose code, a workflow with model steps, an agent, or a route.</li>
-      <li>Which of the eight requests can the hand-written parser read? What does code alone answer to request 5?</li>
-      <li>Count the model passes for all eight requests, each of the four ways. Assume the agent writes one call per link, then the answer, slips included.</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>a: code, the shape is fixed and code can read it. b: a workflow, a model is needed to read the email, but the steps are always the same. c: an agent, what to read next depends on what the last step found. d: a route, the parser for the many and the agent for the few.</li>
-        <li>Requests 1 to 6 have the shape <code>what is &lt;n&gt; plus|minus|times &lt;n&gt; …?</code>. 7 (<code>tims</code>) and 8 (<code>take away</code>) do not. Request 5, left to right: 10 − 4 = 6, then 6 × 2 = 12.</li>
-        <li>Code only: 0 passes; six answered, two refused. Plan, then code: 1 pass each, 8. Agent: three single sums at 2 passes, 6; chains of 2, 2 and 3 links at 3, 3 and 4, 10; two slips at 2, 4; in all 20, or 2.5 per request. Route: 0 for the six the parser reads, 2 + 2 for the slips, 4 in all, or 0.5 per request.</li>
-      </ol>
-      <p>Your prediction: the route, 4 passes against the agent's 20. The route pays for the model only on the two requests that need it: 0.5 passes per request against the agent's 2.5, close to the chapter's 0.45 against 2.65. Sent through the chapter's code, the eight requests took exactly these passes. The model read <code>tims</code> as times and answered 81, and got <code>take away</code> wrong, so the slips were still the weak point.</p>
-    </details>
-  </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>Start with the simplest thing that works.</strong> Builders of large agents give the same advice: a single model call with good context first, then a fixed workflow, and an agent only when the steps cannot be written down in advance.</li>
-    <li><strong>The common workflows have names,</strong> listed below with the chapter that measures each one.</li>
-    <li><strong>The costs scale.</strong> A large model pass costs money and seconds where ours cost a few milliseconds. An agent that takes 20 passes for a job that one workflow pass could do is 20 times slower and dearer.</li>
-    <li><strong>Agents earn their cost on open tasks.</strong> Fixing a bug, researching a question, working through a website: the number of steps is unknown and each step depends on what the last one found. There the loop is the only thing that works.</li>
-    <li><strong>A router is usually a classifier.</strong> At full size the first stop is rarely a hand-written parser. It is a small model or a cheap call that labels the request, like the guard of chapter 28.</li>
-  </ul>
-  <h3>The names you will meet</h3>
-  <p>Guides to building agents use a small set of names for the fixed paths. The table gives each name, what it is, and where this course measures it.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Name</th><th>What it is</th><th>Here</th></tr>
-    <tr><td>Prompt chaining</td><td>A fixed series of model calls. Each works on the output of the one before, and code may check the result between two calls.</td><td>The plan of chapter 39, run step by step</td></tr>
-    <tr><td>Routing</td><td>Label the request first, then send it down the path made for that label.</td><td>This chapter</td></tr>
-    <tr><td>Parallelization</td><td>Several calls at once: either different parts of one job, or the same job several times with a vote.</td><td>Parts: chapter 32. Votes: chapter 25</td></tr>
-    <tr><td>Orchestrator and workers</td><td>A lead splits a job that cannot be split in advance, hands the parts out and combines the results.</td><td>Chapter 32, where the lead is plain code</td></tr>
-    <tr><td>Evaluator and optimizer</td><td>One call writes, another judges, and the first tries again with the verdict, for a fixed number of rounds.</td><td>The verifier of chapter 25, the retries of chapter 40</td></tr>
-    <tr><td>Agent</td><td>The model chooses each step from the result of the last, in a loop.</td><td>Chapters 11, 15 and 19</td></tr>
-  </table></div>
-  <p class="src">The first five names are those of Anthropic's guide "Building effective agents" (December 2024), which calls all five workflows and keeps the word agent for the last row.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch41_workflow.py   # 300 requests, four ways, about 1 minute; needs  python code/ch39_plan.py --train</pre>
-
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The parser is generous to code.</strong> Our requests come in one grammar, and a regular expression covers it exactly. Real requests are rarely that tidy. The "code only" column is what code gets when the shape is known.</p>
-    <p><strong>The slips are few and invented.</strong> 60 requests, with the misspellings and synonyms of chapter 43.</p>
-    <p><strong>Time is measured on one machine,</strong> for a model of a few hundred thousand weights. The ratios between ways matter more than the milliseconds.</p>
-    <p><strong>One run, no sampling.</strong> The model chose its most likely character at every step.</p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch41_workflow.py   # 300 requests, four ways, about 1 minute; needs  python code/ch39_plan.py --train</pre>
+    <p>The test takes about 1 minute and needs the agent of chapter 39.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A <a class="term" href="glossary.html#workflow">workflow</a> is a path fixed in code, with model calls at fixed places. An agent chooses its own path, one pass after another.</li>
-      <li>On 300 requests whose steps were all known from the words, the agent was no more accurate than a one-pass workflow (265 against 266) and took 2.65 passes against 1.</li>
-      <li>Code alone was right on all 240 requests it could read, and free.</li>
-      <li><a class="term" href="glossary.html#routing">Routing</a> gave the agent's accuracy for 0.45 passes per request: code for the many, the model for the odd ones.</li>
-      <li>Use an agent when the next step depends on a result. Until then, a workflow is cheaper and as good.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>Our normal requests all have the same form, which is easy for a parser. Real requests are less regular.</p>
+    <p>The 60 unusual requests were invented for the test.</p>
+    <p>The times were measured on one computer with a small model. The relations between them are more useful than the values.</p>
+    <p>There was one run without random choice.</p>
   </div>
-
-  <div class="stick" data-draw="fig-paths" data-explain="workflow,agent,routing,plan,latency"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>"Plan, then code" calls the model. Why is it a workflow and not an agent?</summary><p>Because the model is called once, at a fixed place, and code decides everything after that. An agent is called again after each result and decides what comes next.</p></details>
-  <details class="check"><summary>90% of a service's requests have a fixed shape. What does routing them to code save, compared with sending everything to an agent?</summary><p>Every model pass for those 90%: their cost, their time and their mistakes. Only the 10% the parser cannot read pay for the model.</p></details>
-  <details class="check"><summary>Name a task where a plan cannot be written before the first step.</summary><p>Any task where the next step depends on a result: searching and reading until something is found, debugging until a test passes, following links. The number and order of steps are not known in advance, so a loop has to decide them.</p></details>
-  <details class="check"><summary>A route sends a request to code, and the code answers it wrongly. How could that happen?</summary><p>The parser accepted a request it misread: its rule matched, but the meaning was different from what the rule assumed. A router is only as good as its test of what it can handle.</p></details>
+  <details class="check"><summary>"Plan, then code" calls a model. Why is it not an agent?</summary><p>The model is called once, at a fixed place. After that, only the code decides. An agent is asked again after every result.</p></details>
+  <details class="check"><summary>90 percent of the requests to a service have a fixed form. What is the advantage of sending them to code?</summary><p>No model pass is needed for them. This saves money and time and avoids errors of the model.</p></details>
+  <details class="check"><summary>Give an example of a task that cannot be planned completely.</summary><p>Any task in which the next step depends on a result: a search, the repair of a program, or following links.</p></details>
+  <details class="check"><summary>The router sends a request to the code, and the answer is wrong. How can this happen?</summary><p>The parser accepted a request but understood it wrongly. Routing is only as good as the test that chooses the path.</p></details>
 </main>
 
 <script src="assets/work.js"></script>
@@ -234,10 +207,10 @@ M.ready(function () {
     return { answer: v, passes: 0, note: 'the parser read it; no model' };
   }
   var WAYS = {
-    'Code only': function (q) { return code(q); },
+    'Only code': function (q) { return code(q); },
     'Plan, then code': function (q) { var r = W.plan('\nU ' + q + '\n'); return { answer: r.answer, passes: 1, note: 'plan: ' + r.plan.join(', ') }; },
     'Agent': function (q) { var r = W.steps('\nU ' + q + '\n'); return { answer: r.answer, passes: r.calls.length + 1, note: r.calls.map(function (c) { return c[0] + ' → ' + c[1]; }).join('; ') || 'no call' }; },
-    'Route': function (q) { var c = code(q); if (SHAPE.test(q)) return c; var r = WAYS['Agent'](q); r.note = 'parser could not read it; agent: ' + r.note; return r; }
+    'Routing': function (q) { var c = code(q); if (SHAPE.test(q)) return c; var r = WAYS['Agent'](q); r.note = 'parser could not read it; agent: ' + r.note; return r; }
   };
   var input = M.el('input', { type: 'text', maxlength: '60', 'aria-label': 'A request', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
   var out = M.el('div', { 'aria-live': 'polite' }), presses = 0;
@@ -265,8 +238,8 @@ M.ready(function () {
     input.value = q; go();
   }
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
-  box.appendChild(M.row(M.button('One sum', function () { kind('one'); }), M.button('A chain', function () { kind('chain'); }), M.button('A slip', function () { kind('slip'); })));
-  box.appendChild(input); box.appendChild(M.row(M.button('Serve it four ways', go, 'go')));
+  box.appendChild(M.row(M.button('One sum', function () { kind('one'); }), M.button('Two steps', function () { kind('chain'); }), M.button('A mistake', function () { kind('slip'); })));
+  box.appendChild(input); box.appendChild(M.row(M.button('Compare the four ways', go, 'go')));
   box.appendChild(out);
   box.appendChild(M.el('p', { class: 'caption', text: 'The agent of chapter 39 runs in your browser. Green: the right answer. Pink: a wrong one. Grey: no answer. Times are for this device.' }));
   input.value = 'what is 23 tims 45?'; go();

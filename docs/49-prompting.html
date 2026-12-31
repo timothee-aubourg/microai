@@ -25,93 +25,73 @@
 <main>
   <p class="where">Chapter 49</p>
   <h1>Prompting</h1>
-  <p class="question">You want a finished model to do one particular thing. You can tell it in a few words, or show it examples. Which works, when, and what does each cost?</p>
-
-  <p>Chapter 15 put a system prompt at the start of every request, and chapter 16 counted what it costs to read. Neither asked what should be written in it. A prompt steers a model whose weights are fixed, and it has two means: words that say what to do, and examples of it being done. Guides to prompting recommend both. This chapter measures what each one can do, on a model small enough to test exactly.</p>
-  <p>The measurements need a task where "right" has no room for opinion, where the model can be told some things by name, and where other things have no name at all. Writing letters in a code is such a task.</p>
-
+  <p>A prompt can tell a model what to do, or show it examples. Guides usually recommend both. This chapter measures what each of them can do with a small model and a task whose answers are clearly right or wrong. The results show when a short instruction is enough, what an example adds, and what happens if the two do not agree.</p>
+  
+  <h2>The task: a secret code</h2>
+  <p>The alphabet has eight letters, from a to h. A code replaces each letter with another one.</p>
+  <figure class="fig"><svg viewBox="0 0 400 222" role="img" aria-labelledby="sv-codes" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-codes">Code 3: a becomes d, b e, c f, d g, e h, f a, g b, h c. Random code: a becomes g, b e, c f, d a, e h, f d, g c, h b.</title><text x="14" y="18" text-anchor="start" style="fill:var(--fwd);font-size:14px;font-weight:650">code 3</text><rect x="14" y="28" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="32" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">a</text><line x1="32" y1="58" x2="32" y2="63" stroke="var(--muted)" stroke-width="2"/><path d="M32.0,68.0 L35.5,60.8 L28.5,60.8 z" fill="var(--muted)"/><rect x="14" y="72" width="36" height="28" rx="4" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="32" y="92" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">d</text><rect x="61" y="28" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="79" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">b</text><line x1="79" y1="58" x2="79" y2="63" stroke="var(--muted)" stroke-width="2"/><path d="M79.0,68.0 L82.5,60.8 L75.5,60.8 z" fill="var(--muted)"/><rect x="61" y="72" width="36" height="28" rx="4" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="79" y="92" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">e</text><rect x="108" y="28" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="126" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">c</text><line x1="126" y1="58" x2="126" y2="63" stroke="var(--muted)" stroke-width="2"/><path d="M126.0,68.0 L129.5,60.8 L122.5,60.8 z" fill="var(--muted)"/><rect x="108" y="72" width="36" height="28" rx="4" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="126" y="92" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">f</text><rect x="155" y="28" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="173" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">d</text><line x1="173" y1="58" x2="173" y2="63" stroke="var(--muted)" stroke-width="2"/><path d="M173.0,68.0 L176.5,60.8 L169.5,60.8 z" fill="var(--muted)"/><rect x="155" y="72" width="36" height="28" rx="4" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="173" y="92" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">g</text><rect x="202" y="28" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="220" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">e</text><line x1="220" y1="58" x2="220" y2="63" stroke="var(--muted)" stroke-width="2"/><path d="M220.0,68.0 L223.5,60.8 L216.5,60.8 z" fill="var(--muted)"/><rect x="202" y="72" width="36" height="28" rx="4" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="220" y="92" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">h</text><rect x="249" y="28" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="267" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">f</text><line x1="267" y1="58" x2="267" y2="63" stroke="var(--muted)" stroke-width="2"/><path d="M267.0,68.0 L270.5,60.8 L263.5,60.8 z" fill="var(--muted)"/><rect x="249" y="72" width="36" height="28" rx="4" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="267" y="92" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">a</text><rect x="296" y="28" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="314" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">g</text><line x1="314" y1="58" x2="314" y2="63" stroke="var(--muted)" stroke-width="2"/><path d="M314.0,68.0 L317.5,60.8 L310.5,60.8 z" fill="var(--muted)"/><rect x="296" y="72" width="36" height="28" rx="4" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="314" y="92" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">b</text><rect x="343" y="28" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="361" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">h</text><line x1="361" y1="58" x2="361" y2="63" stroke="var(--muted)" stroke-width="2"/><path d="M361.0,68.0 L364.5,60.8 L357.5,60.8 z" fill="var(--muted)"/><rect x="343" y="72" width="36" height="28" rx="4" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="361" y="92" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">c</text><text x="14" y="130" text-anchor="start" style="fill:var(--prob);font-size:14px;font-weight:650">a random code</text><rect x="14" y="140" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="32" y="160" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">a</text><line x1="32" y1="170" x2="32" y2="175" stroke="var(--muted)" stroke-width="2"/><path d="M32.0,180.0 L35.5,172.8 L28.5,172.8 z" fill="var(--muted)"/><rect x="14" y="184" width="36" height="28" rx="4" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="32" y="204" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">g</text><rect x="61" y="140" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="79" y="160" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">b</text><line x1="79" y1="170" x2="79" y2="175" stroke="var(--muted)" stroke-width="2"/><path d="M79.0,180.0 L82.5,172.8 L75.5,172.8 z" fill="var(--muted)"/><rect x="61" y="184" width="36" height="28" rx="4" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="79" y="204" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">e</text><rect x="108" y="140" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="126" y="160" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">c</text><line x1="126" y1="170" x2="126" y2="175" stroke="var(--muted)" stroke-width="2"/><path d="M126.0,180.0 L129.5,172.8 L122.5,172.8 z" fill="var(--muted)"/><rect x="108" y="184" width="36" height="28" rx="4" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="126" y="204" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">f</text><rect x="155" y="140" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="173" y="160" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">d</text><line x1="173" y1="170" x2="173" y2="175" stroke="var(--muted)" stroke-width="2"/><path d="M173.0,180.0 L176.5,172.8 L169.5,172.8 z" fill="var(--muted)"/><rect x="155" y="184" width="36" height="28" rx="4" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="173" y="204" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">a</text><rect x="202" y="140" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="220" y="160" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">e</text><line x1="220" y1="170" x2="220" y2="175" stroke="var(--muted)" stroke-width="2"/><path d="M220.0,180.0 L223.5,172.8 L216.5,172.8 z" fill="var(--muted)"/><rect x="202" y="184" width="36" height="28" rx="4" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="220" y="204" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">h</text><rect x="249" y="140" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="267" y="160" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">f</text><line x1="267" y1="170" x2="267" y2="175" stroke="var(--muted)" stroke-width="2"/><path d="M267.0,180.0 L270.5,172.8 L263.5,172.8 z" fill="var(--muted)"/><rect x="249" y="184" width="36" height="28" rx="4" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="267" y="204" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">d</text><rect x="296" y="140" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="314" y="160" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">g</text><line x1="314" y1="170" x2="314" y2="175" stroke="var(--muted)" stroke-width="2"/><path d="M314.0,180.0 L317.5,172.8 L310.5,172.8 z" fill="var(--muted)"/><rect x="296" y="184" width="36" height="28" rx="4" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="314" y="204" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">c</text><rect x="343" y="140" width="36" height="28" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="361" y="160" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">h</text><line x1="361" y1="170" x2="361" y2="175" stroke="var(--muted)" stroke-width="2"/><path d="M361.0,180.0 L364.5,172.8 L357.5,172.8 z" fill="var(--muted)"/><rect x="343" y="184" width="36" height="28" rx="4" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="361" y="204" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">b</text></svg><figcaption><b>Code 3 and a random code.</b> In code 3, each letter moves three places. After h comes a again.</figcaption></figure>
+  <p>Seven codes have a name, the numbers 1 to 7. All other codes are chosen at random and have no name.</p>
+  
   <h2>Two ways to ask</h2>
-  <p>The alphabet has eight letters, a to h. A <b>code</b> swaps every letter for another one. Seven codes have a name, a digit: code 3 moves every letter three places along, and after h comes a again. So code 3 writes a as d, b as e, and g as b. Every other code is drawn at random: there are 40,320 ways to pair eight letters with eight letters, and no name for any of them.</p>
-  <p>A prompt has three lines. The first can give a name. The second has six places for examples, each a pair of letters: <code>ad</code> reads "a is written d". The third asks for one letter.</p>
   <figure class="fig" id="fig-prompt">
-    <svg viewBox="0 0 760 216" role="img" aria-labelledby="f49a">
+    <svg class="wide-art" viewBox="0 0 760 216" role="img" aria-labelledby="f49a">
       <title id="f49a">The same question asked two ways. On the left, told: the first line of the prompt gives the name 3, the line of examples is empty, the question is the letter b and the model answers e. An arrow runs from the name to the answer. On the right, shown: no name is given, the line of examples holds the pairs ag, cf and hb, the question is the letter c and the model answers f. An arrow runs from the pair cf to the answer.</title>
       <defs><marker id="c49a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
-      <rect x="16" y="34" width="340" height="128" rx="8" class="bx"/><rect x="48" y="48" width="14" height="22" rx="4" class="bx-fwd"/><text x="30" y="24" class="t-small t-bold">Told: a name</text><text x="34" y="64" class="t-mono">R 3</text><text x="34" y="94" class="t-mono">E .. .. .. .. .. ..</text><text x="34" y="124" class="t-mono">Q b</text><text x="30" y="186" class="t-small t-muted">The name calls up what training</text><text x="30" y="204" class="t-small t-muted">attached to it: three places along.</text>
-      <rect x="404" y="34" width="340" height="128" rx="8" class="bx"/><rect x="461" y="78" width="23" height="22" rx="4" class="bx-fwd"/><text x="418" y="24" class="t-small t-bold">Shown: examples</text><text x="422" y="64" class="t-mono">R -</text><text x="422" y="94" class="t-mono">E ag cf hb .. .. ..</text><text x="422" y="124" class="t-mono">Q c</text><text x="418" y="186" class="t-small t-muted">The pair that starts with c is found</text><text x="418" y="204" class="t-small t-muted">and its second letter is copied.</text>
-      
-      
+      <rect x="16" y="34" width="340" height="128" rx="8" class="bx"/><text x="30" y="24" class="t-small t-bold">Told: a name</text><text x="34" y="64" class="t-mono">R 3</text><text x="34" y="94" class="t-mono">E .. .. .. .. .. ..</text><text x="34" y="124" class="t-mono">Q b</text><text x="30" y="186" class="t-small t-muted">The name calls up what training</text><text x="30" y="204" class="t-small t-muted">attached to it: three places along.</text>
+      <rect x="404" y="34" width="340" height="128" rx="8" class="bx"/><text x="418" y="24" class="t-small t-bold">Shown: examples</text><text x="422" y="64" class="t-mono">R -</text><text x="422" y="94" class="t-mono">E ag cf hb .. .. ..</text><text x="422" y="124" class="t-mono">Q c</text><text x="418" y="186" class="t-small t-muted">The pair that starts with c is found</text><text x="418" y="204" class="t-small t-muted">and its second letter is copied.</text>
+      <rect x="48" y="48" width="14" height="22" rx="4" class="bx-fwd"/><text x="34" y="64" class="t-mono">R 3</text>
+      <rect x="461" y="78" width="23" height="22" rx="4" class="bx-fwd"/><text x="422" y="94" class="t-mono">E ag cf hb .. .. ..</text>
       <rect x="276" y="106" width="58" height="30" rx="6" class="bx-prob"/><text x="305" y="126" text-anchor="middle" class="t-mono t-bold">e</text><text x="305" y="152" text-anchor="middle" class="t-small t-muted">answer</text>
       <rect x="664" y="106" width="58" height="30" rx="6" class="bx-prob"/><text x="693" y="126" text-anchor="middle" class="t-mono t-bold">f</text><text x="693" y="152" text-anchor="middle" class="t-small t-muted">answer</text>
       <path d="M65,59 C200,52 300,60 304,104" class="ln-fwd" marker-end="url(#c49a)"/>
       <path d="M473,77 C493,44 688,40 692,104" class="ln-fwd" marker-end="url(#c49a)"/>
-    </svg>
-    <figcaption><b>One question, asked two ways.</b> Code 3 writes b as e. The code on the right has no name: the three pairs are all the model is given.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 322" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="14" y="6" width="372" height="142" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="28" y="30" text-anchor="start" style="fill:var(--fwd);font-size:14px;font-weight:650">instruction</text><text x="28" y="58" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">R 3</text><text x="28" y="82" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">E .. .. .. .. .. ..</text><text x="28" y="106" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">Q b</text><line x1="66" y1="101" x2="87" y2="101" stroke="var(--muted)" stroke-width="2"/><path d="M92.0,101.0 L84.8,97.5 L84.8,104.5 z" fill="var(--muted)"/><text x="100" y="106" text-anchor="start" style="fill:var(--fwd);font-size:14px;font-weight:500;font-family:var(--mono)">e</text><text x="28" y="132" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">Code 3 is known from the training.</text><rect x="14" y="168" width="372" height="142" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="28" y="192" text-anchor="start" style="fill:var(--prob);font-size:14px;font-weight:650">examples</text><text x="28" y="220" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">R -</text><text x="28" y="244" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">E ag cf hb .. .. ..</text><text x="28" y="268" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">Q c</text><line x1="66" y1="263" x2="87" y2="263" stroke="var(--muted)" stroke-width="2"/><path d="M92.0,263.0 L84.8,259.5 L84.8,266.5 z" fill="var(--muted)"/><text x="100" y="268" text-anchor="start" style="fill:var(--prob);font-size:14px;font-weight:500;font-family:var(--mono)">f</text><text x="28" y="294" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">The pair cf contains the answer.</text><text x="280" y="58" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">name</text><text x="280" y="82" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">no examples</text><text x="280" y="220" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">no name</text><text x="280" y="244" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">three examples</text><text x="140" y="106" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">answer</text><text x="140" y="268" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">answer</text></svg></div>
+    <figcaption><b>Instruction or examples.</b> R is the name of the code, E the examples, and Q the letter in question.</figcaption>
   </figure>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>An <dfn>instruction</dfn> is text in a prompt that says what to do. It works through what training attached to its words.</p>
-    <p>An <dfn>example</dfn>, also called a shot, is an input placed in the prompt together with its right output, for the model to imitate. A prompt with a few examples is called few-shot. One with none is zero-shot.</p>
-    <p><dfn>In-context learning</dfn> is a model doing, from examples in its prompt, something its weights alone would not do. No weight changes, and nothing is kept once the prompt is gone.</p>
-  </div>
-  <h3>By hand: the same question, both ways</h3>
-  <p><b>Told.</b> The prompt says <code>R 3</code> and asks for g. Count three places along from g: h, then a, then b. The answer is b. Nothing in the prompt shows a code. You needed to know already what "3" means.</p>
-  <p><b>Shown.</b> The prompt says <code>R -</code>, shows the pairs <code>ag cf hb</code>, and asks for c. Look for the pair that starts with c: it is <code>cf</code>. The answer is f. You needed no knowledge of this code. You needed to know how to read a pair.</p>
-  <p>Now ask for d with the same three pairs. No pair starts with d. The pairs say that g, f and b are taken, so d is written as one of the five letters left, and nothing says which. An example settles the cases it shows.</p>
-
-  <h3>The model</h3>
-  <p>One model of 152,256 weights was trained on prompts of both kinds, mixed. Half of them used one of the seven named codes: with its name alone, with examples alone, or with both. The other half used a code drawn at random for that one prompt, with one to six pairs and no name. A random code never comes back, so at test time every one of them is new to the model.</p>
-
-  <h2>Told: a code with a name</h2>
-  <p>Ask for a letter with nothing but a name. The script did it 300 times, each time with one of the seven names and a letter drawn at random. Then it did the same with no name at all.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>The prompt gives</th><th>Right, of 300</th></tr>
-    <tr><td>a name, no example</td><td class="mono">300</td></tr>
-    <tr><td>no name, no example</td><td class="mono">46</td></tr>
-  </table></div>
-  <p class="src">Every count on this page is measured by <code>code/ch49_prompt.py</code>.</p>
-  <p>With a name the model is right every time. With nothing it is right 46 times of 300, about what one guess among eight letters gives, which is 37 or 38. A second count of the same thing, in a table further down, gives 37. So the single character after R carries everything. It can, because training put the seven codes into the weights, eight letters to write for each, 56 in all, and the name picks eight of them.</p>
-  <p>That is the strength of an instruction, and its limit. One character calls up a whole behaviour. It can only call up a behaviour that training put there. A code drawn at random was never in training, so no character names it.</p>
-
-  <h2>Shown: a code it has never seen</h2>
-  <p>Now the other way. No name, a code drawn at random, one to six pairs of it, and a question about a letter that is in one of the pairs.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Pairs shown</th><th class="mono">1</th><th class="mono">2</th><th class="mono">3</th><th class="mono">4</th><th class="mono">6</th></tr>
-    <tr><td>Right, of 300</td><td class="mono">300</td><td class="mono">300</td><td class="mono">300</td><td class="mono">300</td><td class="mono">300</td></tr>
-  </table></div>
-  <p>Right every time, whatever the number of pairs. Each of these 1,500 codes was new to the model, and it wrote the letter correctly from two characters of prompt. Its attention (chapter 5) finds the pair that starts with the letter asked and copies the letter after it. This is <a class="term" href="glossary.html#in-context-learning">in-context learning</a> in its plainest form, and it is worth being exact about where the code was learned. Not in the weights: they are the same before and after. The code is in the prompt, and it is gone with it.</p>
-  <h3>What the examples do not show</h3>
-  <p>Ask the same prompts for a letter that is in none of the pairs.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Pairs shown</th><th class="mono">1</th><th class="mono">2</th><th class="mono">3</th><th class="mono">4</th><th class="mono">6</th></tr>
-    <tr><td>Right, of 300, on a letter in no pair</td><td class="mono">53</td><td class="mono">54</td><td class="mono">63</td><td class="mono">81</td><td class="mono">145</td></tr>
-    <tr><td>One guess among the letters still free</td><td class="mono">43</td><td class="mono">50</td><td class="mono">60</td><td class="mono">75</td><td class="mono">150</td></tr>
-    <tr><td>Answers with a letter already taken</td><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td></tr>
-  </table></div>
-  <p>The answer is not in the prompt, and the model does about as well as a careful guesser would. It never answered with a letter that a pair had already used: 0 times in 1,500. It has learned that a code uses each letter once, so it rules out the taken letters and picks among the rest. With six pairs two letters are left, and it is right about half the time. Ruling out is all the examples allow.</p>
-  <h3>By hand: what one more example buys</h3>
-  <p>Draw the letter asked at random, and show <i>k</i> pairs. The letter is in one of them <i>k</i> times in 8, and then the model is right. The other 8 − <i>k</i> times in 8 it guesses among 8 − <i>k</i> letters, and is right once in 8 − <i>k</i>: that comes to 1 time in 8, whatever <i>k</i> is. In all, (<i>k</i> + 1) times in 8. With three pairs, 4 in 8: 150 of 300.</p>
+  <p>An <dfn>instruction</dfn> is text that says what to do. An <dfn>example</dfn>, also called a shot, is an input together with its right answer.</p>
+  <p>A prompt with a few examples is called few-shot, and one without examples zero-shot.</p>
+  
+  <h2>An instruction works for something known</h2>
+  <p>The model was trained with prompts of both kinds. It then received 300 questions with only the name of a code.</p>
+  <table class="mini"><tr><th>The prompt contains</th><th>Right of 300</th></tr><tr><td>the name</td><td>300</td></tr><tr><td>nothing</td><td>46, about the same as guessing</td></tr></table>
+  <p>One character is enough to call up a complete code. This works because the seven codes were part of the training. A random code has no name that the model could know.</p>
+  
+  <h2>An example works for something new</h2>
+  <p>Next, the model received examples of random codes it had never seen.</p>
+  <figure class="fig"><svg viewBox="0 0 400 150" role="img" aria-labelledby="sv-shotlookup" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-shotlookup">The examples are ag, cf and hb. The question is c. The pair cf begins with c, so the answer is f.</title><text x="14" y="20" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">examples</text><rect x="100" y="4" width="68" height="36" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="124" y="28" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono)">a</text><text x="146" y="28" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:650;font-family:var(--mono)">g</text><rect x="188" y="4" width="68" height="36" rx="5" fill="var(--fwd)" fill-opacity="0.25" stroke="var(--fwd)" stroke-width="1.5"/><text x="212" y="28" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono)">c</text><text x="234" y="28" text-anchor="middle" style="fill:var(--ok);font-size:16px;font-weight:650;font-family:var(--mono)">f</text><rect x="276" y="4" width="68" height="36" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="300" y="28" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono)">h</text><text x="322" y="28" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:650;font-family:var(--mono)">b</text><text x="14" y="118" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">question</text><rect x="100" y="100" width="44" height="34" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="122" y="123" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono)">c</text><text x="250" y="118" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">answer</text><rect x="262" y="100" width="44" height="34" rx="5" fill="var(--ok)" fill-opacity="0.2" stroke="var(--ok)" stroke-width="1.5"/><text x="284" y="123" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:650;font-family:var(--mono)">f</text><line x1="130" y1="98" x2="201.924" y2="46.896" stroke="var(--prob)" stroke-width="2"/><path d="M206.0,44.0 L198.1,45.3 L202.1,51.0 z" fill="var(--prob)"/><line x1="238" y1="44" x2="276.858" y2="92.1103" stroke="var(--ok)" stroke-width="2"/><path d="M280.0,96.0 L278.2,88.2 L272.8,92.6 z" fill="var(--ok)"/><text x="120" y="72" text-anchor="middle" style="fill:var(--prob);font-size:12.5px;font-weight:600">search</text><text x="290" y="72" text-anchor="middle" style="fill:var(--ok);font-size:12.5px;font-weight:600">copy</text></svg><figcaption><b>From the example to the answer.</b> The model finds the pair that begins with c and copies its second letter.</figcaption></figure>
+  <p>If the letter was in one of the examples, the answer was right in 300 of 300 cases, even with a single example.</p>
+  <p>No weight changes during this process. The model uses the examples only as long as they are in the prompt. This is called <dfn>in-context learning</dfn>.</p>
+  
+  <h2>An example covers only what it shows</h2>
+  <p>If the letter does not occur in any example, the prompt does not contain the answer.</p>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-shotcount" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-shotcount">Right answers in percent for 0 to 6 examples: 12, 25, 40, 52, 65, 72, 88.</title><line x1="40" y1="206" x2="388" y2="206" stroke="var(--line)" stroke-width="1"/><text x="34" y="210" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="40" y1="115" x2="388" y2="115" stroke="var(--line)" stroke-width="1"/><text x="34" y="119" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">50</text><line x1="40" y1="24" x2="388" y2="24" stroke="var(--line)" stroke-width="1"/><text x="34" y="28" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">100</text><line x1="40" y1="206" x2="388" y2="206" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><text x="98" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">1</text><text x="156" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">2</text><text x="214" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">3</text><text x="272" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">4</text><text x="330" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">5</text><text x="388" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">6</text><text x="214" y="242" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">examples in the prompt</text><text x="40" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">right (percent)</text><polyline points="40.0,183.2 388.0,46.8" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4"/><circle cx="40" cy="183.553" r="5" fill="var(--fwd)"/><circle cx="98" cy="159.893" r="5" fill="var(--fwd)"/><circle cx="156" cy="133.807" r="5" fill="var(--fwd)"/><circle cx="214" cy="111.36" r="5" fill="var(--fwd)"/><circle cx="272" cy="87.7" r="5" fill="var(--fwd)"/><circle cx="330" cy="75.5667" r="5" fill="var(--fwd)"/><circle cx="388" cy="45.2333" r="5" fill="var(--fwd)"/><text x="382" y="31.84" text-anchor="end" style="fill:var(--fwd);font-size:13px;font-weight:600">265 of 300</text><text x="52" y="192.16" text-anchor="start" style="fill:var(--fwd);font-size:13px;font-weight:600">37 of 300, guessing</text></svg><figcaption><b>Right answers for any letter of a random code.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
   <div class="scroll"><table class="mini">
     <tr><th>Pairs shown</th><th class="mono">0</th><th class="mono">1</th><th class="mono">2</th><th class="mono">3</th><th class="mono">4</th><th class="mono">5</th><th class="mono">6</th></tr>
     <tr><td>Right, of 300, on any letter</td><td class="mono">37</td><td class="mono">76</td><td class="mono">119</td><td class="mono">156</td><td class="mono">195</td><td class="mono">215</td><td class="mono">265</td></tr>
     <tr><td>(<i>k</i> + 1) in 8, of 300</td><td class="mono">37.5</td><td class="mono">75</td><td class="mono">112.5</td><td class="mono">150</td><td class="mono">187.5</td><td class="mono">225</td><td class="mono">262.5</td></tr>
   </table></div>
-  <p>Each pair adds about one case in eight, the case it shows. No pair makes the model better at the letters it does not show. An example covers what it shows, which is why guides ask for examples that are varied: five examples of the same case are one example.</p>
-
-  <h2>Examples that point at something known</h2>
-  <p>Something else happens when the pairs come from one of the seven named codes, shown without its name. Ask again for a letter that no pair shows.</p>
+  </details>
+  <p>Each further example adds one letter. For the other letters, the model excludes those that are already used and guesses among the rest.</p>
+  <p>Five examples of the same kind therefore help little more than one. Examples should be varied.</p>
+  
+  <h2>An example can remind the model of something known</h2>
+  <p>Here the examples came from one of the seven named codes, but the name was not given. The question was about a letter that no example showed.</p>
+  <figure class="fig"><svg viewBox="0 0 400 112" role="img" aria-labelledby="sv-shotknown" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-shotknown">One example of a known code: 291 of 300 right. One example of a random code: 53 of 300 right.</title><text x="110" y="30" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">known code</text><rect x="120" y="12" width="216" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="120" y="12" width="209.52" height="28" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="344" y="31" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">291</text><text x="110" y="82" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">random code</text><rect x="120" y="64" width="216" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="120" y="64" width="38.16" height="28" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="344" y="83" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">53</text></svg><figcaption><b>Right answers of 300 with one example.</b></figcaption></figure>
+  <details class="watch"><summary>With more examples</summary>
   <div class="scroll"><table class="mini">
     <tr><th>Pairs shown</th><th class="mono">1</th><th class="mono">2</th><th class="mono">3</th><th class="mono">4</th><th class="mono">6</th></tr>
     <tr><td>A named code, name not given: right of 300</td><td class="mono">291</td><td class="mono">295</td><td class="mono">300</td><td class="mono">300</td><td class="mono">300</td></tr>
     <tr><td>A random code, from the table above</td><td class="mono">53</td><td class="mono">54</td><td class="mono">63</td><td class="mono">81</td><td class="mono">145</td></tr>
   </table></div>
-  <p>One pair is enough for 291 of 300. The pair <code>ad</code> does not say what c becomes. But d is three places along from a, the model holds a code that does that, and it answers with that code for every letter. Here the example taught nothing. It <em>pointed</em> at something the weights already held, the way a name does.</p>
-  <p>These are two different jobs, and real prompts mix them all the time. An example of something the model can already do, a tone or a layout it knows, selects that behaviour, and one or two examples are enough. An example of something new can only be applied where it fits. From outside the two look the same: you add examples and the output gets better. They fail differently. When the model recognises something, it applies it with confidence to every case, including cases where you meant something else. When it recognises nothing, it is right only on what you showed.</p>
-
-  <h2>When the two disagree</h2>
-  <p>A prompt can say one thing and show another. The model was never trained on such a prompt, so nothing taught it which to believe. The script tried three kinds of disagreement, 300 prompts each.</p>
-  <h3>The name against the pairs</h3>
-  <p>The name is one code and the pairs come from another. The letter asked is in one of the pairs, so both give an answer, and the two answers differ.</p>
+  </details>
+  <p>One pair was enough to recognise the known code, and the model used it for all letters.</p>
+  <p>In real prompts, both effects occur. One or two examples are enough for a style that the model knows. For something new, the examples have to cover the important cases.</p>
+  
+  <h2>When instruction and examples disagree</h2>
+  <p>The name of one code was combined with examples of another one. The model had never seen such prompts in its training.</p>
+  <figure class="fig"><svg viewBox="0 0 400 290" role="img" aria-labelledby="sv-conflict" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-conflict">Name against 1 example: 300 follow the name. Against 3 examples: 293 the name, 5 the examples. Against 6 examples: 287 the name, 10 the examples. Without a name, one wrong example of six: 300 copy the wrong example.</title><rect x="14" y="4" width="12" height="12" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="31" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">name</text><rect x="90" y="4" width="12" height="12" rx="2" fill="var(--prob)" fill-opacity="0.85"/><text x="107" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">example</text><rect x="180" y="4" width="12" height="12" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="197" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">neither</text><text x="14" y="42" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">name against 1 example</text><rect x="14" y="50" width="318" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="339" y="67" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">300</text><text x="14" y="106" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">name against 3 examples</text><rect x="14" y="114" width="310.58" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><rect x="325.58" y="114" width="5.3" height="24" rx="2" fill="var(--prob)" fill-opacity="0.85"/><rect x="331.88" y="114" width="2.12" height="24" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="341" y="131" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">293</text><text x="14" y="170" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">name against 6 examples</text><rect x="14" y="178" width="304.22" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><rect x="319.22" y="178" width="10.6" height="24" rx="2" fill="var(--prob)" fill-opacity="0.85"/><rect x="330.82" y="178" width="3.18" height="24" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="341" y="195" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">287</text><text x="14" y="234" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">no name, one of 6 examples is wrong</text><rect x="14" y="242" width="318" height="24" rx="2" fill="var(--prob)" fill-opacity="0.85"/><text x="339" y="259" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">300</text></svg><figcaption><b>What the model followed, of 300 prompts.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
   <div class="scroll"><table class="mini">
     <tr><th>The pairs come from</th><th>Pairs</th><th>Follows the name</th><th>Follows the pairs</th><th>Neither</th></tr>
     <tr><td>another named code</td><td class="mono">1</td><td class="mono">300</td><td class="mono">0</td><td class="mono">0</td></tr>
@@ -121,53 +101,86 @@
     <tr><td></td><td class="mono">3</td><td class="mono">288</td><td class="mono">10</td><td class="mono">2</td></tr>
     <tr><td></td><td class="mono">6</td><td class="mono">287</td><td class="mono">9</td><td class="mono">4</td></tr>
   </table></div>
-  <p>The name wins, at least 287 times of 300, against six pairs as against one, with the pair that answers the question in plain view. A likely reason: in training a name was never wrong, and using it needs no search through the pairs. Of two signs that had always agreed, the model leans on the cheaper one.</p>
-  <h3>One pair against the others</h3>
-  <p>Six pairs and no name. Five follow one of the named codes. The sixth, the pair for the letter asked, is wrong. The model copied the wrong pair 300 times of 300. The pattern of the other five, which it used so well when the pair was missing, counts for nothing against a pair that answers the question. With the right name added to prompts of the same kind, it went with the name 290 times, with the pair 8 times, and with neither 2 times.</p>
-  <h3>Two pairs for one letter</h3>
-  <p>A random code, in which two of the pairs give the same letter two different codes. The model followed the earlier pair 187 times, the later one 105 times, and neither 8 times.</p>
-  <p>Three things to keep from these counts. An example is followed to the letter, mistakes included, so check every one. When a prompt disagrees with itself, the model does not average and does not warn you: it follows one side and writes its answer in the usual confident form. And which side it follows is not a law of language models. It is what this training happened to make easy. Another model can lean the other way, and the only way to know is to try.</p>
-
+  </details>
+  <p>Our model mostly followed the name. Without a name, it always copied a wrong example, although the five other examples showed the right rule.</p>
+  <p>The answers looked as certain as usual. Another model could decide differently, so prompts have to be tested and all examples checked.</p>
+  
+  <h2>Ask the model yourself</h2>
+  <p>Start with three pairs of a random code and see which letters are right. Then use two pairs of code 3 without its name. At the end, give the name of code 5 with the pairs of code 3.</p>
   <section class="bench" id="w-ask">
-    <h3>Ask it both ways</h3>
-    <p class="try"><b>Try this.</b> The model runs in this page. The table asks it for all eight letters with the prompt shown above it. Start as set: no name, three pairs of a new code. Read which letters it gets right. Move <b>Pairs shown</b> down to 0 and up to 6. Then take the pairs from code 3 without saying so, with two pairs. Last, give the name of code 5 while the pairs still come from code 3.</p>
+    <h3>Ask in two ways</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> As set, the pairs are <code>ed ae fb</code>, and the model agrees with their code on 4 of the 8 letters: the three that a pair shows, and one of the five that none shows, which is the by-hand count for three pairs. With no pair and no name its eight answers mean nothing. With six pairs it is right on the six letters shown and on neither of the other two. Take the pairs from code 3 without saying so, and two pairs, <code>eh ad</code>, are enough for 8 of 8: all six letters that no pair shows come out right, because the model has recognised the code. Now give the name of code 5 above those two pairs. The model writes code 5 for all 8 letters, including e and a, whose pairs say otherwise in the line just above the question. Raising the pairs of code 3 to six changes nothing: still code 5 on 8 of 8.</p>
-
-  <h2>What each one costs</h2>
-  <p>In this model the name is one character and each pair is two. At full size the same difference is larger. An instruction is a sentence or two, some tens of tokens. An example is a whole input with its whole output, often hundreds of tokens, and a prompt usually needs several.</p>
-  <h3>By hand: 10,000 requests a day</h3>
-  <p>Take an instruction of 30 tokens, and five examples of 150 tokens each, 750 tokens. Both sit in the system prompt, so both are read at every request (chapter 16). Over 10,000 requests a day the instruction is 30 × 10,000 = 300,000 tokens read, and the examples are 750 × 10,000 = 7,500,000. The examples cost 25 times as much to read. A prefix cache makes the fixed beginning cheap to read again, and it does not give back the room: those 750 tokens are in the window of every request.</p>
-  <p>So the usual order is the cheap means first. Say it. Add examples when saying it is not enough, which is when the thing wanted has no name the model knows: a house style, a layout, the tone of a reply.</p>
-
-  <h2>At full size</h2>
-  <p>A large model has been trained on far more names than seven, so far more can simply be said. What you measured still holds, and the published guides to prompting say the same things in their own words.</p>
-  <ul>
-    <li><strong>Say it plainly first.</strong> State what is wanted, for whom, and in what form. Anthropic's guide to context for agents asks for a system prompt at the right altitude: specific enough to guide the model, and not a list of brittle rules for every case.</li>
-    <li><strong>Show what cannot be said.</strong> Anthropic's prompting guide recommends three to five examples and asks that they be relevant, varied and clearly set apart from the instructions. Relevant, because an example covers the cases it shows. Varied, because the model copies whatever the examples have in common, including what you did not intend.</li>
-    <li><strong>Make the two agree.</strong> Check each example against the instructions before blaming the model. Anthropic's prompting guide warns that a model picks up patterns in the examples that their author never intended. Ours followed the name against the examples, and copied a wrong example when no name was given. Neither is a rule to count on.</li>
-    <li><strong>The prompt is also the tools.</strong> The descriptions of chapter 37 are instructions, read at every step. The same care applies to them.</li>
-    <li><strong>Test every change.</strong> A prompt is a program in a language nobody has specified. Whether a new sentence helped is a question for the evaluation of chapter 14, on tasks kept aside, with enough runs to tell.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch49_prompt.py#rules">def shift(k):
+  
+  <h2>What do they cost?</h2>
+  <p>The model reads the instruction and the examples again in every request.</p>
+  <table class="mini"><tr><th></th><th>Tokens in each request</th><th>For 10,000 requests</th></tr><tr><td>one instruction</td><td>30</td><td>300,000</td></tr><tr><td>five examples</td><td>750</td><td>7,500,000</td></tr></table>
+  <p>It is therefore useful to begin with an instruction and add examples if it is not enough.</p>
+  
+  <h2>Recommendations for real prompts</h2>
+  <table class="mini"><tr><th>Recommendation</th><th>Reason</th></tr><tr><td>say first what is wanted, for whom and in which form</td><td>large models know many instructions</td></tr><tr><td>show what is hard to describe, such as a style</td><td>an example is clearer than a long description</td></tr><tr><td>choose three to five varied examples</td><td>the model also copies what they accidentally have in common</td></tr><tr><td>check that the examples follow the instruction</td><td>the model does not report a contradiction</td></tr><tr><td>test each change</td><td>a better prompt can only be recognised by measuring (chapter 14)</td></tr></table>
+  <p>The descriptions of tools (chapter 37) are instructions too.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 10 minutes</p>
+    <p>You are the model and know the seven named codes: code k moves every letter k places, and after h comes a. Answer the five prompts, or say what is not clear.</p>
+    <p class="predict"><b>Estimate first.</b> For how many of the five prompts is there exactly one right answer?</p>
+    <pre class="code" data-lang="text">1   R 5    E .. .. .. .. .. ..    Q f
+2   R -    E bh ea dc .. .. ..    Q e
+3   R -    E bh ea dc .. .. ..    Q g
+4   R -    E be dg hc .. .. ..    Q c
+5   R 2    E ad .. .. .. .. ..    Q a</pre>
+    <ol>
+      <li>Answer prompts 1 and 2.</li>
+      <li>In prompt 3, which letters are possible for g if the code is random?</li>
+      <li>In prompt 4, no pair begins with c. Do the three pairs belong to one of the named codes? What would you answer?</li>
+      <li>In prompt 5, what does the name say, and what does the pair say?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>Prompt 1: five places along from f are g, h, a, b, c. The answer is c. Prompt 2: the pair that starts with e is <code>ea</code>. The answer is a.</li>
+        <li>The letters h, a and c are already used. For g, the letters b, d, e, f and g are possible, and the prompt does not decide.</li>
+        <li>b to e is three places, d to g is three, and h to c is three (a, b, c). All three pairs fit code 3, so c would be f. If the code is random and agrees with code 3 only by chance, all five unused letters are possible for c.</li>
+        <li>Code 2 writes a as c. The pair says a is written d. The prompt contradicts itself.</li>
+      </ol>
+      <p>Two, prompts 1 and 2. In prompt 3, five letters are possible. Prompt 4 has a probable answer but no certain one. Prompt 5 contradicts itself.</p>
+    </details>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>An <a class="term" href="glossary.html#instruction">instruction</a> calls up something that the model learned in its training.</li>
+      <li>An <a class="term" href="glossary.html#example">example</a> can show something new. The weights do not change, which is called <a class="term" href="glossary.html#in-context-learning">in-context learning</a>.</li>
+      <li>For something new, an example covers only the case it shows.</li>
+      <li>For something known, one example can be enough to recognise it.</li>
+      <li>If instruction and examples disagree, the model follows one of them without a warning.</li>
+      <li>Examples need many more tokens than an instruction.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The codes in code</h3>
+<pre class="code" data-src="ch49_prompt.py#rules">def shift(k):
     """A code with a name: every letter moves k places along, and h wraps round to a."""
     return {c: LETTERS[(i + k) % 8] for i, c in enumerate(LETTERS)}
 
 def fresh(rng):
     """A code drawn at random, one of 40,320. The model will not have met it."""
     return dict(zip(LETTERS, rng.permutation(list(LETTERS))))</pre>
-  <p class="src">Seven codes with a name, and as many random ones as you like.</p>
-  <pre class="code" data-src="ch49_prompt.py#prompt">def prompt(name, pairs, letter):
+  <p class="src"><code>code/ch49_prompt.py</code></p>
+  </div>
+  <div class="note">
+    <h3>The prompt in code</h3>
+<pre class="code" data-src="ch49_prompt.py#prompt">def prompt(name, pairs, letter):
     """One line for the name, one line of six places for examples, and the question.
     A pair such as "ad" reads: a is written d. An empty place is two dots.
     Every part sits at a fixed place, so the model knows where to look."""
     shown = [a + b for a, b in pairs] + ['..'] * (SLOTS - len(pairs))
     return f'\nR {name or "-"}\nE ' + ' '.join(shown) + f'\nQ {letter}'</pre>
-  <p class="src">The prompt: a name, six places for pairs, one question.</p>
-  <pre class="code" data-src="ch49_prompt.py#data">def sample(rng):
+    <p>Each example has a fixed place. An empty place contains two dots.</p>
+  </div>
+  <div class="note">
+    <h3>The training texts in code</h3>
+<pre class="code" data-src="ch49_prompt.py#data">def sample(rng):
     """One training text. A named code comes with its name, with examples, or with both.
     A random code can only come with examples."""
     if rng.random() &lt; 0.5:
@@ -181,79 +194,40 @@ def fresh(rng):
     shown = [a for a, _ in pairs]
     asked = [shown[rng.integers(len(shown))] if shown and rng.random() &lt; 0.6 else LETTERS[rng.integers(8)] for _ in range(ASKED)]
     return prompt(name, pairs, asked[0]) + ' '.join(c + code[c] for c in asked)[1:] + '\n'</pre>
-  <p class="src">The training mix. The model never sees a prompt whose name and pairs disagree.</p>
-  <pre class="code" data-src="ch49_prompt.py#answer">def answers(model, prompts):
+    <p>The name and the examples always agree in the training.</p>
+  </div>
+  <div class="note">
+    <h3>The answers in code</h3>
+<pre class="code" data-src="ch49_prompt.py#answer">def answers(model, prompts):
     """The model's letter for each prompt: its favourite among the eight."""
     ids = np.array([[STOI[c] for c in p] for p in prompts])
     allowed = [STOI[c] for c in LETTERS]
     logits, _ = model.forward(ids)
     return [LETTERS[i] for i in np.argmax(logits.data[:, -1, allowed], axis=-1)]</pre>
-  <p class="src">Asking: the favourite of the eight letters.</p>
-  <pre class="code" data-lang="text">python code/ch49_prompt.py            # train and measure, about 25 minutes
-python code/ch49_prompt.py --steps 0  # measure the saved model again</pre>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>You are the model. You know the seven named codes: code <i>k</i> moves every letter <i>k</i> places along, and after h comes a. Answer each of the five prompts, or say what it leaves open.</p>
-    <p class="predict"><b>Predict first.</b> For how many of the five prompts does the prompt alone fix one right answer? Write your guess down.</p>
-    <pre class="code" data-lang="text">1   R 5    E .. .. .. .. .. ..    Q f
-2   R -    E bh ea dc .. .. ..    Q e
-3   R -    E bh ea dc .. .. ..    Q g
-4   R -    E be dg hc .. .. ..    Q c
-5   R 2    E ad .. .. .. .. ..    Q a</pre>
-    <ol>
-      <li>Answer prompts 1 and 2.</li>
-      <li>In prompt 3, which letters can g still be written as, if the code is a random one?</li>
-      <li>In prompt 4, no pair starts with c. Do the three pairs fit one of the named codes? What would you answer, and what are you assuming?</li>
-      <li>In prompt 5, what does the name say, and what does the pair say?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>Prompt 1: five places along from f are g, h, a, b, c. The answer is c. Prompt 2: the pair that starts with e is <code>ea</code>. The answer is a.</li>
-        <li>h, a and c are taken. g is written as one of b, d, e, f or g: five letters, and the prompt does not choose.</li>
-        <li>b to e is three places, d to g is three, and h to c is three (a, b, c). All three pairs fit code 3, so c would be f. That assumes the code is one of the seven with a name. If it is a random code that happens to agree with code 3 on three letters, c could be any of the five letters not yet used.</li>
-        <li>Code 2 writes a as c. The pair says a is written d. The prompt contradicts itself, and neither answer is wrong by the prompt alone.</li>
-      </ol>
-      <p>Your prediction: two, prompts 1 and 2. Prompt 3 leaves five letters open. Prompt 4 has one likely answer and no certain one. Prompt 5 has two. The measurements above show what the model does in each of those three cases, and it was trained for none of the last one.</p>
-    </details>
-  </section>
-
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The task is a toy with exact answers.</strong> Letter codes were chosen because every answer can be graded and a code can be new by construction. Real prompts ask for things with no single right output, and there the effect of an example is harder to measure and usually larger.</p>
-    <p><strong>Reading examples was trained in.</strong> This model reads pairs because half its training texts made it. A model trained only on named codes would ignore the line of examples. Large models read examples well because their training text is full of lists, tables and worked cases that reward it.</p>
-    <p><strong>The layout is fixed.</strong> The name, the six places and the question always sit at the same positions. A real prompt is free text. Where a sentence sits, how examples are marked off and what comes last all change the result, and guides give advice on each that this chapter does not test.</p>
-    <p><strong>Seven names is a small vocabulary.</strong> At full size an instruction can combine words the model knows into a request it never saw in that form. Our seven names cannot be combined. The limit you measured, that a name only calls up what training attached to it, is the same. Its edge is much further out.</p>
-    <p><strong>Nothing here is thinking.</strong> Asking a model to reason before it answers is the third common means of prompting. Chapter 21 measures it.</p>
-    <p><strong>What disagreement does depends on training.</strong> The model never saw a name and pairs that disagree, so what it does then was not taught: it is what its weights happen to do. A different training run or a different model may lean the other way, which is the reason to test your own prompts and not to trust a rule about it.</p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch49_prompt.py            # train and measure, about 25 minutes
+python code/ch49_prompt.py --steps 0  # measure the saved model again</pre>
+    <p>The training takes about 25 minutes.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>An <a class="term" href="glossary.html#instruction">instruction</a> names a behaviour that training put in the weights. Here one character was enough: 300 of 300. It cannot name what training never held.</li>
-      <li>An <a class="term" href="glossary.html#example">example</a> shows the behaviour. A code never seen before was written right 300 times of 300 from a pair in the prompt, with no weight changed: <a class="term" href="glossary.html#in-context-learning">in-context learning</a>.</li>
-      <li>An example covers what it shows. On a letter in no pair the model ruled out the letters taken and guessed. Over all letters, <i>k</i> pairs give (<i>k</i> + 1) right in 8.</li>
-      <li>An example can also point at something known: one pair of a named code gave 291 of 300 on letters it did not show.</li>
-      <li>When name and pairs disagreed, this model followed the name at least 287 times of 300. With no name it copied a wrong pair 300 times of 300. It was trained for neither case, so test your own prompts.</li>
-      <li>Examples are read at every request: 25 times the tokens of the instruction in the by-hand count.</li>
-    </ul>
+  <div class="note">
+    <h3>More about contradictions</h3>
+    <p>In a random code, two pairs sometimes gave different answers for the same letter. The model followed the earlier pair 187 times, the later one 105 times and neither of them 8 times.</p>
   </div>
-
-  <div class="stick" data-draw="fig-prompt" data-explain="instruction,example,in-context-learning,system-prompt"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>Why can a code drawn at random not be asked for by name?</summary>
-    <p>A name works through what training attached to it, and training attached nothing to this code: it did not exist before the prompt. It can only be shown.</p></details>
-  <details class="check"><summary>Three pairs are shown and the letter asked is in none of them. What is the best a model can do, if the code is a random one?</summary>
-    <p>Rule out the three letters already used and guess among the five left: right one time in five. The examples do not contain the answer, and no amount of skill at reading them will find it there.</p></details>
-  <details class="check"><summary>The model wrote a letter in a code it had never seen. In what sense did it learn the code?</summary>
-    <p>Only for the length of that prompt. No weight changed. Its attention found the pair and copied from it, and with the next prompt the code is gone. That is in-context learning, and it is different from the training of chapter 3.</p></details>
-  <details class="check"><summary>A prompt has one instruction and five examples, and the output is wrong in the same way every time. Where do you look first?</summary>
-    <p>At the examples. Check that they agree with the instruction, and look for something all five share that you did not intend: a length, an opening word, a format. A model copies what its examples have in common.</p></details>
-  <details class="check"><summary>An instruction of 30 tokens does the job on 9 requests of 10. Five examples of 150 tokens each bring it to 10 of 10. What do you need to know before adding them?</summary>
-    <p>What a failure costs against 750 more tokens read on every request, and whether the gain is real: one evaluation of ten requests cannot tell 9 from 10 (chapter 14). Run enough tasks to see the difference, then decide.</p></details>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>The task has exact answers. Real prompts often ask for texts without a single right answer.</p>
+    <p>Our model learned to read examples because half of its training texts contained them. Large models learn this from lists and tables in their training texts.</p>
+    <p>The parts of our prompt always have the same place. In real prompts, the order and the separation of the parts also have an influence.</p>
+    <p>The seven names cannot be combined. Large models can also follow new combinations of known instructions.</p>
+    <p>A third method is to let the model think before the answer (chapter 21).</p>
+  </div>
+  <details class="check"><summary>Why can the model not use a random code from its name?</summary><p>A name works only if the training connected it with something. This code did not occur in the training, so it has to be shown.</p></details>
+  <details class="check"><summary>Three pairs are given, and the letter in question is in none of them. How good can the answer be?</summary><p>The three used letters can be excluded. One of the five others is right, so a guess is right in one of five cases.</p></details>
+  <details class="check"><summary>The model used a code that it had never seen. Did it learn this code?</summary><p>Only for this prompt. No weight changed, and in the next prompt the code is unknown again.</p></details>
+  <details class="check"><summary>A prompt has one instruction and five examples, and the answer always has the same error. What should be checked first?</summary><p>The examples. They may contradict the instruction or have something in common that was not intended, such as a length or a first word.</p></details>
+  <details class="check"><summary>An instruction solves 9 of 10 requests, and five additional examples solve 10 of 10. Should they be added?</summary><p>Ten requests are not enough to show a difference (chapter 14). With a larger test, the gain can be compared with the cost of 750 more tokens in every request.</p></details>
 </main>
 
 <script src="assets/prompt.js"></script>
@@ -279,7 +253,7 @@ M.ready(function () {
   }
   var code = fresh(), order = shuffled();                        // the code the pairs are taken from, and which letters are shown first
   var name = M.select('Name given', [['', 'none']].concat([1, 2, 3, 4, 5, 6, 7].map(function (k) { return [String(k), 'code ' + k]; })), draw);
-  var from = M.select('Pairs taken from', [['', 'a new code, drawn at random']].concat([1, 2, 3, 4, 5, 6, 7].map(function (k) { return [String(k), 'code ' + k + ', without saying so']; })), function (v) { code = v ? shift(+v) : fresh(); draw(); });
+  var from = M.select('Pairs taken from', [['', 'a new random code']].concat([1, 2, 3, 4, 5, 6, 7].map(function (k) { return [String(k), 'code ' + k + ', without saying so']; })), function (v) { code = v ? shift(+v) : fresh(); draw(); });
   var n = M.slider({ label: 'Pairs shown', min: 0, max: 6, step: 1, value: 3, oninput: draw });
   var text = M.el('pre', { class: 'out', 'aria-label': 'The prompt' }), table = M.el('table', { class: 'mini' }), stat = M.el('p', { class: 'readout', 'aria-live': 'polite' });
   function draw() {

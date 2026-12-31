@@ -187,14 +187,14 @@ python code/ch33_selftrain.py            # three loops of four rounds, about 8 m
 M.ready(function () {
   var box = M.$('#w-loop'), S = window.MICRO_SELF;
   if (!S) { box.appendChild(M.el('p', { text: 'The recorded loops did not load, so this experiment is unavailable.' })); return; }
-  var NAMES = { check: 'Keep answers that rest on a tool result', all: 'Keep every answer', short: 'Keep the shortest answers' }, loop = 'check';
+  var NAMES = { check: 'keep answers with a tool result', all: 'keep every answer', short: 'keep the shortest answers' }, loop = 'check';
   var sel = M.select('Selection', Object.keys(NAMES).map(function (k) { return [k, NAMES[k]]; }), function (v) { loop = v; show(); });
   var sl = M.slider({ label: 'Round', min: 0, max: 4, step: 1, value: 0, fmt: function (v) { return v === 0 ? 'start' : v; }, oninput: show });
   var bars = M.el('div'), stat = M.el('p', { class: 'readout' });
   function show() {
     var h = S[loop][sl.value];
     M.bars(bars, [{ label: 'uses the calculator', p: h.tool / h.n, text: h.tool + ' of ' + h.n, hl: true }, { label: 'sum right', p: h.right / h.n, text: h.right + ' of ' + h.n, hl: true }], 1);
-    stat.textContent = sl.value === 0 ? 'The starting model: pre-trained only, as in chapter 24.' : 'In round ' + sl.value + ', ' + h.kept + ' of its 600 answers were kept and trained on. Small talk right: ' + h.chat + ' of 3.';
+    stat.textContent = sl.value === 0 ? 'The model at the beginning, only pre-trained as in chapter 24.' : 'In round ' + sl.value + ', ' + h.kept + ' of its 600 answers were kept and trained on. Small talk right: ' + h.chat + ' of 3.';
   }
   box.appendChild(M.row(sel)); box.appendChild(M.row(sl)); box.appendChild(bars); box.appendChild(stat);
   box.appendChild(M.el('p', { class: 'caption', text: 'Recorded by code/ch33_selftrain.py. After each round the model was tested on the same 300 sums, none of which appear in any round.' }));

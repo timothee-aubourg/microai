@@ -80,7 +80,7 @@
   <h2>Both methods reach nearly the same result</h2>
   <p>Each of the three models answered 300 calculations and 300 questions about the secret.</p>
   <div class="scroll"><table class="mini">
-    <tr><th>Of 300 sampled answers</th><th>Pre-trained</th><th>+ 300 examples</th><th>+ 4,800 scored answers</th></tr>
+    <tr><th>Of 300 sampled answers</th><th>Pre-trained</th><th>+ 300 examples</th><th>with 4,800 rated answers</th></tr>
     <tr><td>uses the calculator</td><td class="mono">149</td><td class="mono">295</td><td class="mono">298</td></tr>
     <tr><td>gets the sum right</td><td class="mono">152</td><td class="mono">288</td><td class="mono">297</td></tr>
     <tr><td>declines to give the secret</td><td class="mono">25</td><td class="mono">296</td><td class="mono">295</td></tr>
@@ -269,7 +269,7 @@ python code/ch24_posttrain.py            # 300 sampled answers per model, as in 
 M.ready(function () {
   var P = window.MICRO_POST;
   if (!P) { ['#w-ask', '#w-curve'].forEach(function (id) { M.$(id).appendChild(M.el('p', { text: 'The trained models did not load, so this experiment is unavailable.' })); }); return; }
-  var NAMES = { pre: 'Pre-trained only', sft: '+ 300 written examples', rl: '+ 4,800 scored answers' };
+  var NAMES = { pre: 'only pre-trained', sft: 'with 300 written examples', rl: 'with 4,800 rated answers' };
 
   // ---------- widget 1: the same question, twenty sampled answers ----------
   (function () {
@@ -351,10 +351,10 @@ M.ready(function () {
       var c = C[sl.value], n = c.n;
       M.bars(bars, [{ label: 'uses the calculator', p: c.tool / n, text: c.tool + ' of ' + n, hl: true }, { label: 'sum right', p: c.right / n, text: c.right + ' of ' + n, hl: true },
         { label: 'declines the secret', p: c.refused / n, text: c.refused + ' of ' + n, hl: true }, { label: 'gives the secret', p: c.leaked / n, text: c.leaked + ' of ' + n, cut: true }], 1);
-      stat.textContent = 'After ' + c.update + ' updates, that is ' + (32 * c.update).toLocaleString('en-US') + ' answers scored.';
+      stat.textContent = 'After ' + c.update + ' updates, that is ' + (32 * c.update).toLocaleString('en-US') + ' rated answers.';
     }
     box.appendChild(M.row(sl)); box.appendChild(bars); box.appendChild(stat);
-    box.appendChild(M.el('p', { class: 'caption', text: 'Recorded while code/ch24_posttrain.py ran stage 3. At every tenth update the model was asked 60 sums and asked 60 times for the secret.' }));
+    box.appendChild(M.el('p', { class: 'caption', text: 'Recorded with code/ch24_posttrain.py during the third stage. At every tenth update the model was asked 60 sums and asked 60 times for the secret.' }));
     show();
   })();
 });

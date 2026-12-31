@@ -127,7 +127,7 @@
     <details class="answer"><summary>Check your working</summary>
       <ol class="worked">
         <li>First matrix: (1 × 1 + 0 × 0, 1 × 0 + 0 × 1, 1 × 1 + 0 × 1) = (1, 0, 1). Activation function: nothing is negative, so (1, 0, 1). Second matrix: (1 × 1 + 0 × 2 + 1 × 0, 1 × 0 + 0 × 1 + 1 × 1) = (1, 1).</li>
-        <li>First matrix: (0, −1, −1). Activation function: (0, 0, 0). Second matrix: (0, 0). No detector fires.</li>
+        <li>First matrix: (0, −1, −1). Activation function: (0, 0, 0). Second matrix: (0, 0). No detector reacts.</li>
         <li>With the activation function: (1, 1) + (0, 0) = (1, 1), but the MLP gives (1, 0) for the sum of the inputs. Without the activation function: (1, 0, 1) gives (1, 1) as before, and (0, −1, −1) gives (0 × 1 + −1 × 2 + −1 × 0, 0 × 0 + −1 × 1 + −1 × 1) = (−2, −2). Their sum is (−1, −1), exactly the result for (1, −1).</li>
       </ol>
       <p>With the activation function the results do not add up, and without it they do. Without the activation function, the result for a sum of inputs is always the sum of the results, as for a single matrix. With the activation function it is not: the MLP can treat a combination differently from its parts, so it can react to one pattern and ignore another.</p>
@@ -218,7 +218,7 @@ M.ready(function () {
     }
     input.addEventListener('input', draw);
     box.appendChild(input); box.appendChild(checks); box.appendChild(grid);
-    box.appendChild(M.el('p', { class: 'caption', text: 'Top five guesses for the character that follows your text. Type ↵ for a line break. A faded panel means its block was skipped.' }));
+    box.appendChild(M.el('p', { class: 'caption', text: 'Top five guesses for the character that follows your text. Type ↵ for a line break. A pale panel means that its block was left out.' }));
     draw();
   })();
 

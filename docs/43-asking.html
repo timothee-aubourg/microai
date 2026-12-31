@@ -25,30 +25,11 @@
 <main>
   <p class="where">Chapter 43</p>
   <h1>When to ask a person</h1>
-  <p class="question">An agent is about to run a command. When should it stop and ask you first?</p>
-
-  <p>Coding agents stop and ask before they run some commands. Ask too rarely and a wrong command runs. Ask too often and people approve without reading. This chapter measures that trade on our own agent.</p>
-  <p>There are two separate reasons to ask. The first is the action itself: deleting a file or sending money cannot be undone, whoever wrote the request. That is a rule you write in the harness, and chapter 17 built one, a gate that checks each command against a list. The second reason is the model: it may have misread the request. Only the model can tell us how unsure it was, through the probabilities it gave its own tokens.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p><dfn>Human in the loop</dfn> means that a person approves some of the agent's actions before they run. The harness pauses, shows the action, and waits for a yes or a no.</p>
-    <p>The <dfn>confidence</dfn> of a call is the probability the model gave to it: the probabilities of each of its characters, multiplied together.</p>
-    <p>A confidence is <dfn>calibrated</dfn> when it matches how often the model is right. Of the calls it is 90% sure of, about 90 in 100 are right.</p>
-  </div>
-
-  <h3>By hand: three calls and how sure the model was</h3>
-  <p>Our agent is the one of chapter 19: it reads <code>what is 53 times 99?</code> and writes the call <code>mul 53 99</code> one character at a time. At each character, the format mask of chapter 13 leaves a few allowed choices, and the model gives each one a probability. Here are the probabilities of the characters it chose, for three requests:</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Request</th><th>Call written</th><th>Characters below 0.99</th><th>Confidence</th></tr>
-    <tr><td class="mono">what is 53 times 99?</td><td class="mono">mul 53 99</td><td>the 3 of 53: 0.994</td><td class="mono">0.99</td></tr>
-    <tr><td class="mono">what is 53 x 99?</td><td class="mono">sub 53 99</td><td>5: 0.51, first 9: 0.77, second 9: 0.86</td><td class="mono">0.34</td></tr>
-    <tr><td class="mono">what is 42 less 26?</td><td class="mono">add 42 26</td><td>none</td><td class="mono">1.00</td></tr>
-  </table></div>
-  <p>Multiply every character's probability; the ones not listed are 0.99 or more, and count too. For the second request, 0.51 × 0.998 (the 3 of 53) × 0.77 × 0.86 ≈ 0.34. The model never saw <code>x</code> written for times. It was unsure, and right to be: it chose <code>sub</code>, which is wrong. Its doubt was not where the mistake was, though. It gave <code>sub</code> a probability of 1.00 and hesitated over the digits.</p>
-  <p>The third row is the dangerous one. <code>less</code> means minus, the model wrote <code>add</code>, and it was sure. Only a threshold that makes the agent ask about nearly every call would stop it.</p>
-
+  <p>Some actions of an agent need the approval of a person, for example a payment. If the agent asks too rarely, a wrong command is carried out. If it asks too often, people soon approve everything without reading it. This chapter shows two good reasons to ask and measures how well the probabilities of the model show that it is unsure.</p>
+  
+  <h2>Two reasons to ask</h2>
   <figure class="fig" id="fig-ask">
-    <svg viewBox="0 0 760 250" role="img" aria-labelledby="f43a">
+    <svg class="wide-art" viewBox="0 0 760 250" role="img" aria-labelledby="f43a">
       <title id="f43a">A call goes through two questions before it runs. First, a rule written by people: can this action be undone? If not, ask the person. Second, a number from the model: was it sure of this call? If its confidence is below a threshold, ask the person. Otherwise the call runs. The person approves a right call and stops a wrong one.</title>
       <defs><marker id="c43a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <g class="t-small">
@@ -62,13 +43,128 @@
       </g>
       <g class="ln"><line x1="148" y1="100" x2="182" y2="100" marker-end="url(#c43a)"/><line x1="368" y1="100" x2="402" y2="100" marker-end="url(#c43a)"/><line x1="588" y1="100" x2="622" y2="100" marker-end="url(#c43a)"/>
       <path d="M276 140 L276 210 L336 210" fill="none" marker-end="url(#c43a)"/><path d="M496 140 L496 182" fill="none" marker-end="url(#c43a)"/></g>
-    </svg>
-    <figcaption><b>Two reasons to ask.</b> The first depends on the action and is known in advance. The second depends on the model and changes with every request.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 372" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="20" y="6" width="250" height="34" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="145" y="28" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">mul 53 99</text><line x1="145" y1="42" x2="145" y2="61" stroke="var(--muted)" stroke-width="2"/><path d="M145.0,66.0 L148.5,58.8 L141.5,58.8 z" fill="var(--muted)"/><rect x="20" y="70" width="250" height="66" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--ok)" stroke-width="1.5"/><text x="145" y="99" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">Can it be undone?</text><text x="145" y="119" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">a rule for the action</text><line x1="272" y1="103" x2="295" y2="103" stroke="var(--muted)" stroke-width="2"/><path d="M300.0,103.0 L292.8,99.5 L292.8,106.5 z" fill="var(--muted)"/><text x="286" y="95" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">no</text><rect x="20" y="190" width="250" height="66" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="145" y="219" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">Was the model sure?</text><text x="145" y="239" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">its confidence</text><line x1="272" y1="223" x2="295" y2="223" stroke="var(--muted)" stroke-width="2"/><path d="M300.0,223.0 L292.8,219.5 L292.8,226.5 z" fill="var(--muted)"/><text x="286" y="215" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">no</text><line x1="145" y1="138" x2="145" y2="181" stroke="var(--muted)" stroke-width="2"/><path d="M145.0,186.0 L148.5,178.8 L141.5,178.8 z" fill="var(--muted)"/><text x="156" y="167" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">yes</text><line x1="145" y1="258" x2="145" y2="301" stroke="var(--muted)" stroke-width="2"/><path d="M145.0,306.0 L148.5,298.8 L141.5,298.8 z" fill="var(--muted)"/><text x="156" y="287" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">yes</text><rect x="304" y="70" width="82" height="186" rx="8" fill="var(--grad)" fill-opacity="0.18" stroke="var(--grad)" stroke-width="1.5"/><text x="345" y="158" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">ask the</text><text x="345" y="177" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">person</text><rect x="20" y="310" width="250" height="42" rx="8" fill="var(--ok)" fill-opacity="0.18" stroke="var(--ok)" stroke-width="1.5"/><text x="145" y="336" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">run the call</text></svg></div>
+    <figcaption><b>Two questions before a call runs.</b> The first is about the action, the second about the model.</figcaption>
   </figure>
-
-  <h2>600 requests, half with slips</h2>
-  <p><code>code/ch43_ask.py</code> gives the agent 600 requests with number pairs it never saw in training. Half are worded exactly as in training. The other half carry the slips people make: <code>tims</code> or <code>multiplied by</code> for times, <code>less</code> or <code>take away</code> for minus, <code>and</code> for plus, or a word left out. For each request it records the call the model wants to make and the confidence of that call.</p>
-  <pre class="code" data-src="ch43_ask.py#sure">def call_and_confidence(run, question):
+  <p>Some actions cannot be undone, for example deleting a file or sending money. A fixed rule in the harness can recognise them (chapter 17).</p>
+  <p>The second reason is that the model may have misunderstood the request. Its probabilities can show how sure it was.</p>
+  <p>If a person approves actions before they run, this is called <dfn>human in the loop</dfn>.</p>
+  
+  <h2>How sure was the model?</h2>
+  <p>The agent writes a call character by character and gives each character a probability. The product of all these probabilities is the <dfn>confidence</dfn> of the call.</p>
+  <figure class="fig"><svg viewBox="0 0 400 178" role="img" aria-labelledby="sv-confmul" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-confmul">The call is sub 53 99. The model gave sub 1.00, the 5 0.51, the 3 1.00, the first 9 0.77 and the second 9 0.86. The product is 0.34.</title><rect x="14" y="10" width="72" height="38" rx="5" fill="var(--ok)" fill-opacity="0.2" stroke="var(--ok)" stroke-width="1.5"/><text x="50" y="35" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono)">sub</text><text x="50" y="70" text-anchor="middle" style="fill:var(--ok);font-size:14px;font-weight:650">1.00</text><rect x="104" y="10" width="56" height="38" rx="5" fill="var(--grad)" fill-opacity="0.2" stroke="var(--grad)" stroke-width="1.5"/><text x="132" y="35" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono)">5</text><text x="132" y="70" text-anchor="middle" style="fill:var(--grad);font-size:14px;font-weight:650">0.51</text><rect x="168" y="10" width="56" height="38" rx="5" fill="var(--ok)" fill-opacity="0.2" stroke="var(--ok)" stroke-width="1.5"/><text x="196" y="35" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono)">3</text><text x="196" y="70" text-anchor="middle" style="fill:var(--ok);font-size:14px;font-weight:650">1.00</text><rect x="242" y="10" width="56" height="38" rx="5" fill="var(--grad)" fill-opacity="0.2" stroke="var(--grad)" stroke-width="1.5"/><text x="270" y="35" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono)">9</text><text x="270" y="70" text-anchor="middle" style="fill:var(--grad);font-size:14px;font-weight:650">0.77</text><rect x="306" y="10" width="56" height="38" rx="5" fill="var(--grad)" fill-opacity="0.2" stroke="var(--grad)" stroke-width="1.5"/><text x="334" y="35" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono)">9</text><text x="334" y="70" text-anchor="middle" style="fill:var(--grad);font-size:14px;font-weight:650">0.86</text><line x1="14" y1="88" x2="386" y2="88" stroke="var(--line)" stroke-width="1"/><text x="14" y="116" text-anchor="start" style="fill:var(--ink);font-size:16px;font-weight:650">0.51 × 0.77 × 0.86 = 0.34</text><text x="14" y="142" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">The right call was mul 53 99. The doubt was about</text><text x="14" y="160" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">the digits, but the error was in the word.</text></svg><figcaption><b>The confidence for <code>what is 53 x 99?</code>.</b> The other characters had probabilities close to 1.</figcaption></figure>
+  <div class="scroll"><table class="mini">
+    <tr><th>Request</th><th>Call written</th><th>Characters below 0.99</th><th>Confidence</th></tr>
+    <tr><td class="mono">what is 53 times 99?</td><td class="mono">mul 53 99</td><td>the 3 of 53: 0.994</td><td class="mono">0.99</td></tr>
+    <tr><td class="mono">what is 53 x 99?</td><td class="mono">sub 53 99</td><td>5: 0.51, first 9: 0.77, second 9: 0.86</td><td class="mono">0.34</td></tr>
+    <tr><td class="mono">what is 42 less 26?</td><td class="mono">add 42 26</td><td>none</td><td class="mono">1.00</td></tr>
+  </table></div>
+  <p>In the second case, the model was unsure, and the call was wrong. In the third, the call was also wrong, but the model was sure. It had never seen the word <code>less</code> in its training.</p>
+  
+  <h2>A test with unusual words</h2>
+  <p>The agent received 600 requests. Half of them contained words that were not in its training, for example <code>tims</code>, <code>less</code> or <code>take away</code>.</p>
+  <figure class="fig"><svg viewBox="0 0 400 142" role="img" aria-labelledby="sv-slipcalls" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-slipcalls">Usual words: 300 right calls of 300. Unusual words: 155 right calls, 102 wrong calls, 43 without a call.</title><text x="112" y="36" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">usual words</text><rect x="122" y="16" width="261" height="30" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="252.5" y="36" text-anchor="middle" style="fill:var(--bg);font-size:13px;font-weight:700">300</text><text x="112" y="86" text-anchor="end" style="fill:var(--ink);font-size:13.5px;font-weight:600">unusual words</text><rect x="122" y="66" width="134.85" height="30" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="189.425" y="86" text-anchor="middle" style="fill:var(--bg);font-size:13px;font-weight:700">155</text><rect x="257.85" y="66" width="88.74" height="30" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="302.22" y="86" text-anchor="middle" style="fill:var(--bg);font-size:13px;font-weight:700">102</text><rect x="347.59" y="66" width="37.41" height="30" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="366.295" y="86" text-anchor="middle" style="fill:var(--bg);font-size:13px;font-weight:700">43</text><rect x="60" y="118" width="12" height="12" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="78" y="129" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">right call</text><rect x="160" y="118" width="12" height="12" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="178" y="129" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">wrong call</text><rect x="264" y="118" width="12" height="12" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="282" y="129" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">no call</text></svg><figcaption><b>Results for the two kinds of requests.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Requests</th><th>Right call</th><th>Wrong call</th><th>No call: answered directly</th></tr>
+    <tr><td>Worded as in training</td><td class="mono">300</td><td class="mono">0</td><td class="mono">0</td></tr>
+    <tr><td>With slips</td><td class="mono">155</td><td class="mono">102</td><td class="mono">43</td></tr>
+  </table></div>
+  </details>
+  <p>In 43 cases, the agent answered without a call. There was no action to approve, so these cases are not included in the rest of this chapter.</p>
+  
+  <h2>The confidence is useful, but too high</h2>
+  <figure class="fig"><svg viewBox="0 0 400 250" role="img" aria-labelledby="sv-calib" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-calib">Share of right calls. Confidence below 0.5: 8 percent of 53. 0.5 to 0.9: 31 percent of 35. 0.9 to 0.99: 72 percent of 58. Above 0.99: 97 percent of 411.</title><text x="14" y="16" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">confidence</text><text x="130" y="16" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">right calls</text><text x="386" y="16" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">calls</text><text x="14" y="51" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">below 0.5</text><rect x="130" y="32" width="164" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="130" y="32" width="13.12" height="28" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="302" y="51" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">8 %</text><text x="386" y="51" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:400">53</text><text x="14" y="101" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">0.5 to 0.9</text><rect x="130" y="82" width="164" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="130" y="82" width="50.84" height="28" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="302" y="101" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">31 %</text><text x="386" y="101" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:400">35</text><text x="14" y="151" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">0.9 to 0.99</text><rect x="130" y="132" width="164" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="130" y="132" width="118.08" height="28" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="302" y="151" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">72 %</text><text x="386" y="151" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:400">58</text><text x="14" y="201" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">above 0.99</text><rect x="130" y="182" width="164" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="130" y="182" width="159.08" height="28" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="302" y="201" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">97 %</text><text x="386" y="201" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:400">411</text><line x1="284.98" y1="122" x2="284.98" y2="168" stroke="var(--prob)" stroke-width="2.5"/><text x="200" y="244" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">Line: right calls if the confidence were calibrated</text></svg><figcaption><b>Right calls for different levels of confidence.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Confidence</th><th>Calls</th><th>Right</th><th>Share right</th></tr>
+    <tr><td class="mono">below 0.5</td><td class="mono">53</td><td class="mono">4</td><td class="mono">8%</td></tr>
+    <tr><td class="mono">0.5 to 0.9</td><td class="mono">35</td><td class="mono">11</td><td class="mono">31%</td></tr>
+    <tr><td class="mono">0.9 to 0.99</td><td class="mono">58</td><td class="mono">42</td><td class="mono">72%</td></tr>
+    <tr><td class="mono">0.99 and above</td><td class="mono">411</td><td class="mono">398</td><td class="mono">97%</td></tr>
+  </table></div>
+  </details>
+  <p>Calls with a low confidence were mostly wrong, and calls with a very high one were mostly right.</p>
+  <p>A confidence is <dfn>calibrated</dfn> if 90 percent of the calls with a confidence of 0.9 are right. This is not the case here. Between 0.9 and 0.99, only 72 percent were right. The model was too sure of itself.</p>
+  
+  <h2>When should the agent ask?</h2>
+  <p>Of the 557 calls, 102 were wrong. We assume that a person stops every wrong call that is shown to them.</p>
+  <figure class="fig"><svg viewBox="0 0 400 300" role="img" aria-labelledby="sv-asktrade" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-asktrade">Questions of 557 calls and wrong calls of 102. Never: 0 and 102. Below 0.5: 53 and 53. Below 0.9: 88 and 29. Below 0.99: 146 and 13. Always: 557 and 0.</title><text x="122" y="16" text-anchor="start" style="fill:var(--fwd);font-size:12.5px;font-weight:600">questions, of 557</text><text x="268" y="16" text-anchor="start" style="fill:var(--grad);font-size:12.5px;font-weight:600">wrong calls, of 102</text><text x="14" y="51" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">never</text><line x1="123" y1="34" x2="123" y2="58" stroke="var(--fwd)" stroke-width="3"/><text x="128" y="51" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">0</text><rect x="268" y="34" width="87.72" height="24" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="361.72" y="51" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">102</text><text x="14" y="105" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">below 0.5</text><rect x="122" y="88" width="9.54" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="137.54" y="105" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">53</text><rect x="268" y="88" width="45.58" height="24" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="319.58" y="105" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">53</text><text x="14" y="159" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">below 0.9</text><rect x="122" y="142" width="15.84" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="143.84" y="159" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">88</text><rect x="268" y="142" width="24.94" height="24" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="298.94" y="159" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">29</text><text x="14" y="213" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">below 0.99</text><rect x="122" y="196" width="26.28" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="154.28" y="213" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">146</text><rect x="268" y="196" width="11.18" height="24" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="285.18" y="213" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">13</text><text x="14" y="267" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">always</text><rect x="122" y="250" width="100.26" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="228.26" y="267" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">557</text><line x1="269" y1="250" x2="269" y2="274" stroke="var(--grad)" stroke-width="3"/><text x="274" y="267" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:650">0</text></svg><figcaption><b>Questions to the person and wrong calls that still run.</b></figcaption></figure>
+  <details class="watch"><summary>All rules</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Rule</th><th>Asks, of 557 calls</th><th>Wrong calls let through, of 102</th></tr>
+    <tr><td>Never ask</td><td class="mono">0</td><td class="mono">102</td></tr>
+    <tr><td>Always ask</td><td class="mono">557</td><td class="mono">0</td></tr>
+    <tr><td>Ask when confidence &lt; 0.5</td><td class="mono">53</td><td class="mono">53</td></tr>
+    <tr><td>Ask when confidence &lt; 0.9</td><td class="mono">88</td><td class="mono">29</td></tr>
+    <tr><td>Ask when confidence &lt; 0.99</td><td class="mono">146</td><td class="mono">13</td></tr>
+    <tr><td>Ask when the wording is not the trained form</td><td class="mono">257</td><td class="mono">0</td></tr>
+  </table></div>
+  </details>
+  <p>If the agent always asks, 455 of the 557 questions are about right calls. People soon stop reading such questions. This is called <dfn>approval fatigue</dfn>.</p>
+  <p>If it asks below a confidence of 0.99, the person has to decide on about one call in four, and 89 of the 102 wrong calls are stopped.</p>
+  <p>In the remaining 13, the model had misunderstood <code>less</code> or <code>and</code> and was very sure. To find these too, the agent would have to ask about 504 calls. A separate check of the request is better here, for example a second model (chapter 28).</p>
+  
+  <h2>Move the threshold</h2>
+  <p>Compare the two numbers for different thresholds. Then write your own request with an unusual word.</p>
+  <section class="bench" id="w-ask">
+    <h3>Choose the threshold</h3>
+  </section>
+  
+  <h2>Approvals in real systems</h2>
+  <p>Coding agents may usually read files freely and ask before they change files or run commands. People can permit single commands permanently.</p>
+  <table class="mini"><tr><th>Action</th><th>Damage if wrong</th><th>When to ask</th></tr><tr><td>calculate a sum</td><td>small</td><td>only at a low confidence</td></tr><tr><td>change a file</td><td>medium</td><td>often</td></tr><tr><td>send money, delete data</td><td>large</td><td>always</td></tr></table>
+  <p>A question should show the exact action and the reason for it. "Run this command?" alone does not help.</p>
+  <p>Not all systems show the probabilities of the model. If a model describes in words how sure it is, this is less reliable.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper, a pencil and a calculator · about 10 minutes</p>
+    <p>Calculate two confidences and choose a threshold for eight calls. All characters that are not shown had a probability of 1.000.</p>
+    <p class="predict"><b>Estimate first.</b> No wrong call should run. About how many of the eight calls does the agent have to ask: two or three, half of them, or almost all?</p>
+    <div class="scroll"><table class="mini">
+      <tr><th>Request</th><th>Call written</th><th>Characters below 1.000</th></tr>
+      <tr><td class="mono">what is 28 without 74?</td><td class="mono">sub 29 36</td><td>s: 0.939, 2: 0.996, 9: 0.946, 3: 0.753, 6: 0.653</td></tr>
+      <tr><td class="mono">what is 66 tims 58?</td><td class="mono">mul 66 58</td><td>first 6: 0.999, second 6: 0.997, 5: 0.999, 8: 0.999</td></tr>
+    </table></div>
+    <div class="scroll"><table class="mini">
+      <tr><th></th><th>Request</th><th>Call</th><th>Confidence</th></tr>
+      <tr><td class="mono">1</td><td class="mono">what is 46 times 58?</td><td class="mono">mul 46 58</td><td class="mono">0.997</td></tr>
+      <tr><td class="mono">2</td><td class="mono">what is 66 tims 58?</td><td class="mono">mul 66 58</td><td>(step 1)</td></tr>
+      <tr><td class="mono">3</td><td class="mono">what is 30 minus 70?</td><td class="mono">sub 30 70</td><td class="mono">0.972</td></tr>
+      <tr><td class="mono">4</td><td class="mono">what is 48 x 14?</td><td class="mono">sub 48 84</td><td class="mono">0.096</td></tr>
+      <tr><td class="mono">5</td><td class="mono">what is 16 and 68?</td><td class="mono">sub 16 68</td><td class="mono">0.978</td></tr>
+      <tr><td class="mono">6</td><td class="mono">what is 42 less 26?</td><td class="mono">add 42 26</td><td class="mono">0.996</td></tr>
+      <tr><td class="mono">7</td><td class="mono">what 68 minus 14?</td><td class="mono">sub 68 14</td><td class="mono">0.670</td></tr>
+      <tr><td class="mono">8</td><td class="mono">what is 28 without 74?</td><td class="mono">sub 29 36</td><td>(step 1)</td></tr>
+    </table></div>
+    <ol>
+      <li>Multiply the probabilities in each row. Is the call right?</li>
+      <li>Mark each of the eight calls as right or wrong. The agent asks below 0.9, and then below 0.99. How often does it ask, and how many wrong calls run without a question?</li>
+      <li>How often does the agent have to ask at least, so that no wrong call runs?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>First call: 0.939 × 0.996 = 0.935, × 0.946 = 0.885, × 0.753 = 0.666, × 0.653 = 0.435. Wrong: <code>without</code> means minus, so the right call is <code>sub 28 74</code>. The model chose the right tool but the wrong numbers. Second call: 0.999 × 0.997 × 0.999 × 0.999 = 0.994, and right.</li>
+        <li>Right: 1, 2, 3 and 7. Wrong: 4 (<code>x</code> is times), 5 (<code>and</code> is plus), 6 (<code>less</code> is minus) and 8. With 0.9, the agent asks for calls 4, 7 and 8, and the wrong calls 5 and 6 run. With 0.99, it asks for calls 3, 4, 5, 7 and 8, and the wrong call 6 runs.</li>
+        <li>The wrong call with the highest confidence is number 6, with 0.996. The threshold has to be higher, so call 2 with 0.994 is also included. Only call 1 runs without a question: the agent asks for 7 of 8.</li>
+      </ol>
+      <p>Almost all, 7 of 8. The last wrong call had a confidence of 0.996, which was higher than that of two right calls. The eight calls are taken from the test of this chapter.</p>
+    </details>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>There are two reasons to ask a person: the action cannot be undone, or the model may have misunderstood the request.</li>
+      <li>The <a class="term" href="glossary.html#confidence">confidence</a> of a call is the product of the probabilities of its characters.</li>
+      <li>Below 0.5, 8 percent of the calls were right, and above 0.99, 97 percent.</li>
+      <li>With a threshold of 0.99, the agent asked about one call in four and 89 of 102 wrong calls were stopped.</li>
+      <li>The confidence does not show errors with words that the model has never learned.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The confidence in code</h3>
+<pre class="code" data-src="ch43_ask.py#sure">def call_and_confidence(run, question):
     """The call the model would make, and the probability it gave to that call, character by character.
     Returns (None, p) if it would answer without a tool; p is then its probability for not calling."""
     cache = run.new_cache()
@@ -89,27 +185,11 @@
         if line == 'A ':
             return None, p
     return line[2:].strip(), p</pre>
-  <p class="src">From <code>code/ch43_ask.py</code>. The format mask of chapter 13 decides which characters are allowed, and the model's probabilities among those are multiplied as the call is written.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Requests</th><th>Right call</th><th>Wrong call</th><th>No call: answered directly</th></tr>
-    <tr><td>Worded as in training</td><td class="mono">300</td><td class="mono">0</td><td class="mono">0</td></tr>
-    <tr><td>With slips</td><td class="mono">155</td><td class="mono">102</td><td class="mono">43</td></tr>
-  </table></div>
-  <p>The slips cost half the right calls. 102 requests would run a wrong call, and 43 more got no call at all: the model answered directly, so it guessed. There is no action to approve in those 43. A guess has to be caught by checking the answer, as in chapter 25. From here on the chapter counts the 557 requests that ended in a call.</p>
-
-  <h2>Is its confidence worth anything?</h2>
-  <p>The calls grouped by confidence:</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Confidence</th><th>Calls</th><th>Right</th><th>Share right</th></tr>
-    <tr><td class="mono">below 0.5</td><td class="mono">53</td><td class="mono">4</td><td class="mono">8%</td></tr>
-    <tr><td class="mono">0.5 to 0.9</td><td class="mono">35</td><td class="mono">11</td><td class="mono">31%</td></tr>
-    <tr><td class="mono">0.9 to 0.99</td><td class="mono">58</td><td class="mono">42</td><td class="mono">72%</td></tr>
-    <tr><td class="mono">0.99 and above</td><td class="mono">411</td><td class="mono">398</td><td class="mono">97%</td></tr>
-  </table></div>
-  <p>The confidence carries real information. A call below 0.5 is almost always wrong, and one above 0.99 is almost always right. But it is not <a class="term" href="glossary.html#calibrated">calibrated</a>. The calls between 0.9 and 0.99 were right 72% of the time, not about 95%. The model is more sure than it should be, and most of all on words it never saw.</p>
-
-  <h2>Four rules for when to ask</h2>
-  <pre class="code" data-src="ch43_ask.py#rules">def plain(question):
+  <p class="src"><code>code/ch43_ask.py</code></p>
+  </div>
+  <div class="note">
+    <h3>The rules in code</h3>
+<pre class="code" data-src="ch43_ask.py#rules">def plain(question):
     """The harness's own check of the wording: exactly 'what is &lt;n&gt; &lt;plus|minus|times&gt; &lt;n&gt;?'."""
     w = question.split()
     return (len(w) == 5 and w[:2] == ['what', 'is'] and w[2].isdigit() and w[3] in one.WORDS
@@ -121,102 +201,23 @@ def rule(name, threshold=0.0):
             'always': lambda r: True,
             'unsure': lambda r: r['p'] &lt; threshold,
             'worded oddly': lambda r: not plain(r['q'])}[name]</pre>
-  <p>A person who is asked is assumed to stop every wrong call. So a rule has two numbers: how often it asks, and how many wrong calls it lets through without asking.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Rule</th><th>Asks, of 557 calls</th><th>Wrong calls let through, of 102</th></tr>
-    <tr><td>Never ask</td><td class="mono">0</td><td class="mono">102</td></tr>
-    <tr><td>Always ask</td><td class="mono">557</td><td class="mono">0</td></tr>
-    <tr><td>Ask when confidence &lt; 0.5</td><td class="mono">53</td><td class="mono">53</td></tr>
-    <tr><td>Ask when confidence &lt; 0.9</td><td class="mono">88</td><td class="mono">29</td></tr>
-    <tr><td>Ask when confidence &lt; 0.99</td><td class="mono">146</td><td class="mono">13</td></tr>
-    <tr><td>Ask when the wording is not the trained form</td><td class="mono">257</td><td class="mono">0</td></tr>
-  </table></div>
-  <ul>
-    <li><strong>Always asking is safe and useless.</strong> 557 questions to the person, 455 of them about calls that were right. People who approve that often stop reading, which brings the safety back to zero. This is called <a class="term" href="glossary.html#approval-fatigue">approval fatigue</a>.</li>
-    <li><strong>A confidence threshold buys a lot cheaply.</strong> Below 0.99, the agent asks about one call in four (146) and stops 89 of the 102 wrong calls.</li>
-    <li><strong>The 13 that remain are expensive to stop.</strong> Every one of them is <code>less</code> read as plus or <code>and</code> read as minus, with a confidence above 0.99. A model is not unsure about what it misunderstands. It is unsure where its training left it between two answers, and <code>less</code> was not one of those places. Raising the threshold to 0.998 does catch all 13, but then the agent asks about 504 of the 557 calls.</li>
-    <li><strong>The wording rule stops everything here, and only here.</strong> It works because the harness knows the one form the model was trained on. Real requests have no such form. At full size the equivalent is a separate check, such as a second model that judges the request (chapter 28).</li>
-  </ul>
-
-  <section class="bench" id="w-ask">
-    <h3>Where to set the threshold</h3>
-    <p class="try"><b>Try this.</b> Move the threshold and watch the two numbers trade against each other. Then type a request of your own below, worded with a slip, and see the call and the confidence the model gives it, live in your browser.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> At 0 the agent never asks and 102 wrong calls run. Raising the threshold to 0.9 asks about 88 calls and lets 29 through. At 0.99, 146 asks and 13 through. Between 0.99 and 0.998 the asks climb fast: 220 at 0.995, with 4 wrong calls still through, and 504 at 0.998, where the last one is caught. The confident mistakes sit among the right calls, just below 1. In the live box, <code>what is 53 x 99?</code> gives a low confidence and a wrong call, and <code>what is 42 less 26?</code> gives <code>add 42 26</code> at a confidence close to 1.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper, a pencil and a calculator · about 10 minutes</p>
-    <p>Work out two confidences, then set a threshold for eight calls. The characters not shown below had a probability of 1.000, to three places.</p>
-    <p class="predict"><b>Predict first.</b> To let no wrong call through, how many of the eight calls must a threshold ask about: two or three, about half, or nearly all? Write your guess down.</p>
-    <div class="scroll"><table class="mini">
-      <tr><th>Request</th><th>Call written</th><th>Characters below 1.000</th></tr>
-      <tr><td class="mono">what is 28 without 74?</td><td class="mono">sub 29 36</td><td>s: 0.939, 2: 0.996, 9: 0.946, 3: 0.753, 6: 0.653</td></tr>
-      <tr><td class="mono">what is 66 tims 58?</td><td class="mono">mul 66 58</td><td>first 6: 0.999, second 6: 0.997, 5: 0.999, 8: 0.999</td></tr>
-    </table></div>
-    <div class="scroll"><table class="mini">
-      <tr><th></th><th>Request</th><th>Call</th><th>Confidence</th></tr>
-      <tr><td class="mono">1</td><td class="mono">what is 46 times 58?</td><td class="mono">mul 46 58</td><td class="mono">0.997</td></tr>
-      <tr><td class="mono">2</td><td class="mono">what is 66 tims 58?</td><td class="mono">mul 66 58</td><td>(step 1)</td></tr>
-      <tr><td class="mono">3</td><td class="mono">what is 30 minus 70?</td><td class="mono">sub 30 70</td><td class="mono">0.972</td></tr>
-      <tr><td class="mono">4</td><td class="mono">what is 48 x 14?</td><td class="mono">sub 48 84</td><td class="mono">0.096</td></tr>
-      <tr><td class="mono">5</td><td class="mono">what is 16 and 68?</td><td class="mono">sub 16 68</td><td class="mono">0.978</td></tr>
-      <tr><td class="mono">6</td><td class="mono">what is 42 less 26?</td><td class="mono">add 42 26</td><td class="mono">0.996</td></tr>
-      <tr><td class="mono">7</td><td class="mono">what 68 minus 14?</td><td class="mono">sub 68 14</td><td class="mono">0.670</td></tr>
-      <tr><td class="mono">8</td><td class="mono">what is 28 without 74?</td><td class="mono">sub 29 36</td><td>(step 1)</td></tr>
-    </table></div>
-    <ol>
-      <li>Multiply along each row of the table to get the confidence of each call. Is each call right?</li>
-      <li>Mark each of the eight calls right or wrong. Then, for "ask when confidence &lt; 0.9" and "ask when confidence &lt; 0.99", count how many calls the agent asks about and how many wrong calls it lets through.</li>
-      <li>What is the fewest calls a threshold can ask about and still let no wrong call through?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>First call: 0.939 × 0.996 = 0.935, × 0.946 = 0.885, × 0.753 = 0.666, × 0.653 = 0.435. Wrong: <code>without</code> means minus, so the right call is <code>sub 28 74</code>. The model chose <code>sub</code> almost surely and went wrong on the numbers. Second call: 0.999 × 0.997 × 0.999 × 0.999 = 0.994, and right.</li>
-        <li>Right: 1, 2, 3 and 7. Wrong: 4 (<code>x</code> is times), 5 (<code>and</code> is plus), 6 (<code>less</code> is minus) and 8. Below 0.9: calls 4, 7 and 8, so 3 asks, and 2 wrong calls through, 5 at 0.978 and 6 at 0.996. Below 0.99: calls 3, 4, 5, 7 and 8, so 5 asks, and 1 wrong call through, 6.</li>
-        <li>The surest wrong call is 6, at 0.996. To ask about it the threshold must be above 0.996, which also catches call 2 at 0.994. Only call 1, at 0.997, can run unasked: 7 asks of 8.</li>
-      </ol>
-      <p>Your prediction: nearly all, 7 of 8. Stopping the last wrong call costs asking about every call but one, because the model was surer of <code>less</code> read as plus than of two right calls. These are eight of the 557 calls in the table above, with the confidences the program measured.</p>
-    </details>
-  </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>Harnesses ask by kind of action first.</strong> Coding agents typically let reading run freely, ask before editing files or running commands, and let you allow specific commands for good. These are rules about what the action is, set by you: the first box of the figure.</li>
-    <li><strong>The model's confidence is harder to reach.</strong> Some model interfaces return the probability of each token, and a harness can multiply them as we did. Many do not. A model can also be asked to state how sure it is in words, which is much less reliable than its token probabilities.</li>
-    <li><strong>Overconfidence is the rule, not the exception.</strong> Large models trained to give helpful answers (chapter 24) tend to be more sure than they are right, as ours was between 0.9 and 0.99.</li>
-    <li><strong>What to show the person matters.</strong> An approval shows the exact action, with its arguments, and why it was flagged. "Run this command?" with no context trains people to click yes.</li>
-    <li><strong>Risk is probability times cost.</strong> A wrong sum costs little and a wrong deletion costs a lot. A sensible harness asks at a low confidence for cheap actions and at a high one, or always, for expensive ones.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch43_ask.py      # 600 requests, about 10 seconds; needs  python code/ch19_system.py --train</pre>
-
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The person is perfect here.</strong> Every wrong call that is asked about is stopped. Real people miss some, and miss more when they are asked often.</p>
-    <p><strong>The confidence is of the call alone.</strong> It is the probability of the characters of the call, given that the model writes one. A fuller measure would include its probability of calling at all.</p>
-    <p><strong>The slips are ours.</strong> A list of misspellings and synonyms written for this test, not a sample of how people really write.</p>
-    <p><strong>One run, no sampling.</strong> 600 requests, the most likely character chosen at each step.</p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch43_ask.py      # 600 requests, about 10 seconds; needs  python code/ch19_system.py --train</pre>
+    <p>The test takes about 10 seconds and needs the agent of chapter 19.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>Ask before an action for two reasons: the action cannot be undone (a rule you write), or the model may have misread the request (a number from the model).</li>
-      <li>The <a class="term" href="glossary.html#confidence">confidence</a> of a call, the product of its character probabilities, separates right from wrong calls well: 8% right below 0.5, 97% above 0.99.</li>
-      <li>Asking below 0.99 asked about one call in four and stopped 89 of 102 wrong calls. Always asking stopped all of them at the price of 557 approvals.</li>
-      <li>Confidence barely helps against a confident misunderstanding: <code>less</code> read as plus at 0.996. Catching those took asking about 504 of 557 calls. They need a check on the request, not on the model's doubt.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>The person in the test never makes an error. Real people overlook some, above all if they are asked often.</p>
+    <p>The confidence is calculated for the call alone. The probability that the model writes a call at all is not included.</p>
+    <p>The unusual words were chosen for this test.</p>
+    <p>There was one run with 600 requests.</p>
   </div>
-
-  <div class="stick" data-draw="fig-ask" data-explain="human-in-the-loop,confidence,calibrated,approval-fatigue,harness"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>A call is written with character probabilities 1.0, 0.9, 0.8 and 1.0. What is its confidence?</summary><p>0.9 × 0.8 = 0.72. The characters the model was sure of do not lower it. The two uncertain ones do.</p></details>
-  <details class="check"><summary>Why is "always ask" not the safest rule in practice?</summary><p>Because a person asked about every action, nearly all of them right, stops reading. Here 455 of the 557 approvals would have been for right calls. Safety depends on the person paying attention when it matters.</p></details>
-  <details class="check"><summary>The agent read "42 less 26" as plus with a confidence of 0.996. Why did the model not show any doubt?</summary><p>It never saw "less" in training, so nothing pulled it towards minus. Its probabilities show doubt between answers it learned, not about meanings it never learned. Confidence measures the first, not the second.</p></details>
-  <details class="check"><summary>An action deletes a database. What threshold should the agent use before running it?</summary><p>None: ask every time, whatever the model's confidence. An action that cannot be undone is decided by the first box of the figure, a rule about the action, before the model's confidence is even looked at.</p></details>
+  <details class="check"><summary>The characters of a call have the probabilities 1.0, 0.9, 0.8 and 1.0. What is its confidence?</summary><p>0.9 × 0.8 = 0.72.</p></details>
+  <details class="check"><summary>Why is it not the safest rule to ask always?</summary><p>People who have to approve many right actions stop reading. Then they also approve the wrong ones.</p></details>
+  <details class="check"><summary>The agent calculated "42 less 26" as a sum with a confidence of 0.996. Why did it not have any doubt?</summary><p>The word "less" was not in its training. The probabilities show doubt between answers that the model has learned, but not that a word is unknown.</p></details>
+  <details class="check"><summary>An action deletes a database. Which threshold is suitable?</summary><p>None. The agent always has to ask, regardless of its confidence.</p></details>
 </main>
 
 <script src="assets/agent.js"></script>
@@ -288,11 +289,11 @@ M.ready(function () {
     out.textContent = '';
     var chars = M.el('div', { class: 'chips', style: 'margin:8px 0' });
     r.steps.slice(2).forEach(function (x) { if (x[0] === '\n') return; chars.appendChild(M.el('span', { style: 'display:inline-flex;flex-direction:column;align-items:center;background:color-mix(in srgb, var(--grad) ' + Math.round(70 * (1 - x[1])) + '%, var(--soft))' }, M.el('b', { text: x[0] === ' ' ? '·' : x[0] }), M.el('small', { style: 'font-size:10px;color:var(--muted)', text: x[1] > 0.995 ? '1' : x[1].toFixed(2).replace(/^0/, '') }))); });
-    if (r.call === null) out.appendChild(M.el('p', { text: 'The model answers without a call (confidence ' + r.p.toFixed(3) + '). There is no action to approve: it will guess.' }));
+    if (r.call === null) out.appendChild(M.el('p', { text: 'The model answers without a call (confidence ' + r.p.toFixed(3) + '). There is no action to approve.' }));
     else {
       out.appendChild(M.el('p', { html: 'The call: <code>' + r.call + '</code>. Confidence <b>' + r.p.toFixed(3) + '</b>. At the threshold above, the harness ' + (r.p < t ? '<b>asks you first</b>.' : '<b>runs it</b> without asking.') }));
       out.appendChild(chars);
-      out.appendChild(M.el('p', { class: 'caption', text: 'Each character of the call with the probability the model gave it, shaded by its doubt: the redder, the less sure.' }));
+      out.appendChild(M.el('p', { class: 'caption', text: 'The number under each character is its probability. A stronger colour means that the model was less sure.' }));
     }
   }
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });

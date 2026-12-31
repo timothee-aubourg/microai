@@ -258,7 +258,7 @@ M.ready(function () {
       stat.innerHTML = 'Kept answer: <b>' + v.winner + '</b> ' + (ok ? 'Right.' : 'Wrong: the right result is ' + right.replace(/^.* is /, '')) + ' ' + v.tokens + ' tokens. With ' + n.value + (n.value > 1 ? ' tries' : ' try') + ', the kept answer has been right <b>' + kept.right + ' times in ' + kept.all + '</b>.';
     }
     box.appendChild(M.row(qS)); box.appendChild(M.row(n)); box.appendChild(M.row(M.button('Ask', go, 'go'))); box.appendChild(bars); box.appendChild(stat);
-    box.appendChild(M.el('p', { class: 'caption', text: 'The pre-trained model of chapter 24, running here with its weights untouched. Each bar is one distinct result and the number of tries that gave it. A tie is settled in favour of the answer that came first.' }));
+    box.appendChild(M.el('p', { class: 'caption', text: 'The pre-trained model of chapter 24, running here with unchanged weights. Each bar is one distinct result and the number of tries that gave it. If two answers are equally frequent, the first one is kept.' }));
   })();
 
   // ---------- widget 2: lean on one score ----------
@@ -274,7 +274,7 @@ M.ready(function () {
     function show() {
       var c = count(sl.value);
       M.bars(bars, [{ label: 'calls the calculator', p: c / 40, text: c + ' of 40', hl: true }, { label: 'answers at once', p: (40 - c) / 40, text: (40 - c) + ' of 40', cut: true }], 1);
-      stat.textContent = sl.value === 0 ? 'Nothing added: the model as it is.' : 'One number, ' + (sl.value > 0 ? '+' : '') + sl.value + ', added to one score at one moment. No weight changed.';
+      stat.textContent = sl.value === 0 ? 'Nothing added: the model as it is.' : 'One number, ' + (sl.value > 0 ? '+' : '') + sl.value + ', added to one score. No weight was changed.';
     }
     box.appendChild(M.row(sl)); box.appendChild(bars); box.appendChild(stat);
     box.appendChild(M.el('p', { class: 'caption', text: 'Forty tries of the first choice the model makes after the question "what is 47 times 51?": write "C" and call the tool, or write "A" and answer.' }));

@@ -24,21 +24,11 @@
 <main>
   <p class="where">Chapter 48</p>
   <h1>Which messages to send</h1>
-  <p class="question">An agent that works in the background can tell you everything it did, or almost nothing. Which way do you end up reading the message that matters?</p>
-
-  <p>When you ask an agent something and wait, you see its work as it goes. An always-on agent works while you are elsewhere, so you see only what it decides to send. Every run ends in one of three ways: it sends a message, it decides that nothing needs sending, or it asks for an approval (chapter 47). The second ending is the one that is easy to forget, and this chapter is about why it matters most.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>The <dfn>outbox</dfn> is where a run puts the messages it wants delivered. A small program, the <dfn>dispatcher</dfn>, delivers them: now, or later, together with others, or not at all.</p>
-    <p>A <dfn>digest</dfn> is one message that gathers many small updates, sent at a fixed time instead of one by one.</p>
-  </div>
-
-  <h3>By hand: what a busy day does to a reader</h3>
-  <p>This chapter measures with a small model of attention, stated in full so you can disagree with it. A message is read with probability <i>trust</i> × 1 / (1 + <i>n</i> / 6), where <i>n</i> is the number of messages the person got in the last 24 hours. Reading a message that mattered raises trust by 0.04; reading one that did not lowers it by 0.03.</p>
-  <p>Start with trust 0.6. With no other message that day, a message is read with probability 0.6. After 6 others it is 0.6 / 2 = 0.3. After 22 others, 0.6 / (1 + 22/6) ≈ 0.13. And each routine message that is read lowers trust a little, so tomorrow starts lower. A message that matters, sent on a day of 22 others, is read about one time in eight.</p>
-
+  <p>An agent that works in the background can report everything it does. After a few days, most people would no longer read these messages, and an important one could be overlooked. The agent therefore has to decide what is worth a message. This chapter compares four ways to send messages, using a simple model of how people pay attention.</p>
+  
+  <h2>A run ends in one of three ways</h2>
   <figure class="fig" id="fig-outbox">
-    <svg viewBox="0 0 760 220" role="img" aria-labelledby="f48a">
+    <svg class="wide-art" viewBox="0 0 760 220" role="img" aria-labelledby="f48a">
       <title id="f48a">A run ends in one of three ways: a message to the outbox, nothing to send, or a deferred approval. The dispatcher reads the outbox and decides: send at once what matters, gather the rest into a daily digest, or drop it. On the person's side, how likely a message is to be read depends on trust and on how many messages came recently, and trust rises when what is read mattered and falls when it did not.</title>
       <defs><marker id="c48a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <g class="t-small">
@@ -50,13 +40,80 @@
       <rect x="566" y="10" width="178" height="110" rx="8" class="bx"/><text x="655" y="34" text-anchor="middle" class="t-big">the person</text><text x="655" y="56" text-anchor="middle" class="t-muted">read with probability</text><text x="655" y="76" text-anchor="middle" class="t-mono">trust / (1 + n/6)</text><text x="655" y="98" text-anchor="middle" class="t-muted">trust: up if it mattered,</text><text x="655" y="114" text-anchor="middle" class="t-muted">down if it did not</text>
       </g>
       <g class="ln"><line x1="128" y1="90" x2="162" y2="44" marker-end="url(#c48a)"/><line x1="128" y1="100" x2="162" y2="100" marker-end="url(#c48a)"/><line x1="128" y1="110" x2="162" y2="158" marker-end="url(#c48a)"/><line x1="318" y1="40" x2="352" y2="40" marker-end="url(#c48a)"/><line x1="528" y1="40" x2="562" y2="40" marker-end="url(#c48a)"/></g>
-    </svg>
-    <figcaption><b>From a run to a reader.</b> Most runs should end in the middle box. What reaches the person is decided by the dispatcher, and whether they read it depends on everything sent before.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 372" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="130" y="6" width="140" height="34" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="200" y="26" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">a run ends</text><line x1="154.5" y1="42" x2="74.7462" y2="68.4273" stroke="var(--muted)" stroke-width="2"/><path d="M70.0,70.0 L77.9,71.0 L75.7,64.4 z" fill="var(--muted)"/><rect x="8" y="74" width="124" height="48" rx="6" fill="var(--prob)" fill-opacity="0.16" stroke="var(--prob)" stroke-width="1.5"/><text x="70" y="95" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">question</text><text x="70" y="112" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">for approval</text><line x1="200" y1="42" x2="200" y2="65" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,70.0 L203.5,62.8 L196.5,62.8 z" fill="var(--muted)"/><rect x="138" y="74" width="124" height="48" rx="6" fill="var(--muted)" fill-opacity="0.16" stroke="var(--muted)" stroke-width="1.5"/><text x="200" y="95" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">nothing</text><text x="200" y="112" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">to send</text><line x1="245.5" y1="42" x2="325.254" y2="68.4273" stroke="var(--muted)" stroke-width="2"/><path d="M330.0,70.0 L324.3,64.4 L322.1,71.0 z" fill="var(--muted)"/><rect x="268" y="74" width="124" height="48" rx="6" fill="var(--ok)" fill-opacity="0.16" stroke="var(--ok)" stroke-width="1.5"/><text x="330" y="103" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">message</text><line x1="330" y1="124" x2="330" y2="143" stroke="var(--muted)" stroke-width="2"/><path d="M330.0,148.0 L333.5,140.8 L326.5,140.8 z" fill="var(--muted)"/><rect x="70" y="152" width="322" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--ink)" stroke-width="1.5"/><text x="231" y="177" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">outbox and dispatcher</text><line x1="118" y1="194" x2="118" y2="211" stroke="var(--muted)" stroke-width="2"/><path d="M118.0,216.0 L121.5,208.8 L114.5,208.8 z" fill="var(--muted)"/><rect x="70" y="220" width="96" height="34" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="118" y="242" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">send now</text><line x1="231" y1="194" x2="231" y2="211" stroke="var(--muted)" stroke-width="2"/><path d="M231.0,216.0 L234.5,208.8 L227.5,208.8 z" fill="var(--muted)"/><rect x="183" y="220" width="96" height="34" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="231" y="242" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">digest</text><line x1="344" y1="194" x2="344" y2="211" stroke="var(--muted)" stroke-width="2"/><path d="M344.0,216.0 L347.5,208.8 L340.5,208.8 z" fill="var(--muted)"/><rect x="296" y="220" width="96" height="34" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="344" y="242" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">leave out</text><line x1="118" y1="256" x2="156.114" y2="286.854" stroke="var(--muted)" stroke-width="2"/><path d="M160.0,290.0 L156.6,282.8 L152.2,288.2 z" fill="var(--muted)"/><line x1="231" y1="256" x2="203.369" y2="286.305" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,290.0 L207.4,287.0 L202.3,282.3 z" fill="var(--muted)"/><rect x="70" y="294" width="220" height="58" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--ok)" stroke-width="1.5"/><text x="180" y="314" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">person</text><text x="180" y="331" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">reads it or not</text></svg></div>
+    <figcaption><b>From a run to the reader.</b> Most runs should end without a message.</figcaption>
   </figure>
-
-  <h2>Four weeks, four ways to send</h2>
-  <p><code>code/ch48_outbox.py</code> simulates four weeks with this model of attention. Each day the agent has 2 things that matter (a reply arrived, a payment failed) and 20 that do not much (a task finished as planned, a small update). Trust starts at 0.6. Four ways to send, each run 50 times.</p>
-  <pre class="code" data-src="ch48_outbox.py#ways">def month(way, rng):
+  <p>The messages first go into an <dfn>outbox</dfn>. A small program, the <dfn>dispatcher</dfn>, sends them immediately, collects them for later or leaves them out.</p>
+  <p>A <dfn>digest</dfn> is one message that contains many small updates, for example once a day.</p>
+  
+  <h2>A simple model of attention</h2>
+  <p>We assume that the probability of reading a message depends on two things: how much the person trusts the agent, and how many messages arrived in the last 24 hours.</p>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-attention" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-attention">With no other message, the probability is 60 percent. After 6 other messages 30 percent, after 22 others 13 percent.</title><line x1="40" y1="206" x2="388" y2="206" stroke="var(--line)" stroke-width="1"/><text x="34" y="210" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="40" y1="154" x2="388" y2="154" stroke="var(--line)" stroke-width="1"/><text x="34" y="158" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">20</text><line x1="40" y1="102" x2="388" y2="102" stroke="var(--line)" stroke-width="1"/><text x="34" y="106" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">40</text><line x1="40" y1="50" x2="388" y2="50" stroke="var(--line)" stroke-width="1"/><text x="34" y="54" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">60</text><line x1="40" y1="206" x2="388" y2="206" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><text x="127" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">6</text><text x="214" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">12</text><text x="301" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">18</text><text x="388" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">24</text><text x="214" y="242" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">other messages in the last 24 hours</text><text x="40" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">read (percent)</text><polyline points="40.0,50.0 47.2,62.0 54.5,72.3 61.8,81.2 69.0,89.0 76.2,95.9 83.5,102.0 90.8,107.5 98.0,112.4 105.2,116.9 112.5,120.9 119.8,124.6 127.0,128.0 134.2,131.1 141.5,134.0 148.8,136.7 156.0,139.1 163.2,141.4 170.5,143.6 177.8,145.6 185.0,147.5 192.2,149.3 199.5,150.9 206.8,152.5 214.0,154.0 221.2,155.4 228.5,156.7 235.8,158.0 243.0,159.2 250.2,160.3 257.5,161.4 264.8,162.5 272.0,163.5 279.2,164.4 286.5,165.3 293.8,166.2 301.0,167.0 308.2,167.8 315.5,168.6 322.8,169.3 330.0,170.0 337.2,170.7 344.5,171.3 351.8,172.0 359.0,172.6 366.2,173.2 373.5,173.7 380.8,174.3 388.0,174.8" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="50" r="5" fill="var(--fwd)"/><text x="50" y="42" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">60 %</text><circle cx="127" cy="128" r="5" fill="var(--fwd)"/><text x="137" y="120" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">30 %</text><circle cx="359" cy="172.571" r="5" fill="var(--fwd)"/><text x="359" y="158.571" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">13 %</text></svg><figcaption><b>Probability that a message is read, for a trust of 0.6.</b></figcaption></figure>
+  <p>After an important message, the trust increases by 0.04. After an unimportant one, it decreases by 0.03.</p>
+  <p>These numbers are assumptions and were not measured with real people.</p>
+  
+  <h2>Four weeks of messages</h2>
+  <p>Each day there are 2 important pieces of news and 20 unimportant ones. The simulation compares four ways.</p>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-sendways" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-sendways">Important news read, of 56. Everything: 2 with 616 messages. Daily digest: 36 with 84 messages. Only important news: 43 with 56 messages. Start with few: 39 with 73 messages.</title><text x="150" y="16" text-anchor="start" style="fill:var(--ok);font-size:12.5px;font-weight:600">read, of 56</text><text x="386" y="16" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">messages sent</text><text x="14" y="51" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">everything</text><rect x="150" y="32" width="168" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="150" y="32" width="6" height="28" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="326" y="51" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">2</text><text x="386" y="51" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:400">616</text><text x="14" y="107" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">daily digest</text><rect x="150" y="88" width="168" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="150" y="88" width="108" height="28" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="326" y="107" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">36</text><text x="386" y="107" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:400">84</text><text x="14" y="163" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">only important</text><rect x="150" y="144" width="168" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="150" y="144" width="129" height="28" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="326" y="163" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">43</text><text x="386" y="163" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:400">56</text><text x="14" y="219" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">start with few</text><rect x="150" y="200" width="168" height="28" rx="3" fill="var(--muted)" fill-opacity="0.12"/><rect x="150" y="200" width="117" height="28" rx="3" fill="var(--ok)" fill-opacity="0.85"/><text x="326" y="219" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">39</text><text x="386" y="219" text-anchor="end" style="fill:var(--muted);font-size:13px;font-weight:400">73</text></svg><figcaption><b>Important news that was read, of 56.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Way</th><th>Messages sent</th><th>Things that mattered and were read, of 56</th><th>Other updates read</th><th>Trust at the end</th></tr>
+    <tr><td>everything immediately</td><td class="mono">616</td><td class="mono">2.1</td><td class="mono">22.8</td><td class="mono">0.05</td></tr>
+    <tr><td>Digest: what matters at once, the rest daily</td><td class="mono">84</td><td class="mono">35.7</td><td class="mono">360.4</td><td class="mono">0.97</td></tr>
+    <tr><td>only important news</td><td class="mono">56</td><td class="mono">42.9</td><td class="mono">0</td><td class="mono">1.00</td></tr>
+    <tr><td>start with few messages, then add the digest</td><td class="mono">73</td><td class="mono">39.3</td><td class="mono">259.6</td><td class="mono">0.97</td></tr>
+  </table></div>
+  </details>
+  <p>If the agent sent everything, 616 messages arrived and only 2 of the 56 important ones were read. The person had lost trust in the agent.</p>
+  <p>With a daily digest, the person received 84 messages, read 36 of the important ones and also saw most of the other news.</p>
+  <p>If only important messages were sent, 43 were read, but the person learned nothing about the rest.</p>
+  <p>In the last way, the agent began with important messages only. It added the digest when the person regularly read them.</p>
+  
+  <h2>Try other numbers</h2>
+  <p>Change the number of unimportant updates per day and compare the four ways.</p>
+  <section class="bench" id="w-outbox">
+    <h3>A month of messages</h3>
+  </section>
+  <p>With more updates, sending everything becomes even worse. The other ways hardly change.</p>
+  
+  <h2>How to choose good messages</h2>
+  <p>The question for the agent is "Would the person want to know this now?", and not "What did you do?"</p>
+  <table class="mini"><tr><th>News</th><th>Good choice</th></tr><tr><td>a payment failed</td><td>send now</td></tr><tr><td>an answer to an important question arrived</td><td>send now</td></tr><tr><td>three tasks are finished as planned</td><td>digest</td></tr><tr><td>nothing new was found</td><td>no message</td></tr></table>
+  <p>A new agent should start with few messages and send more only if they are read.</p>
+  <p>It is useful to record whether messages are opened, answered or ignored. A fixed set of old situations can then show whether a new version sends too much (chapter 14).</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil, a calculator · about 8 minutes</p>
+    <p>A person has a trust of 0.8. Use the model of attention of this chapter.</p>
+    <p class="predict"><b>Estimate first.</b> The agent sends 22 messages on one day, and the last one is important. Is it read with a probability of more or less than one in four?</p>
+    <ol>
+      <li>The agent has already sent 21 messages today. What is the probability that the next one is read?</li>
+      <li>With a daily digest, the agent has sent only 2 messages today. What is the probability that the digest is read?</li>
+      <li>On the day with 22 messages, 20 were unimportant. Each of them is read with a probability of about 0.178. How much trust is lost?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>0.8 / (1 + 21/6) = 0.8 / 4.5 ≈ 0.18.</li>
+        <li>0.8 / (1 + 2/6) = 0.8 / 1.33 = 0.6.</li>
+        <li>About 20 &times; 0.178 = 3.6 unimportant messages are read, and each costs 0.03. This is a loss of about 0.11, so the trust falls from 0.8 to 0.69. The next day begins with this lower value.</li>
+      </ol>
+      <p>Less, with a probability of 0.18. Each message also changes the probability that the others are read.</p>
+    </details>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A run of a background agent ends with a message, with a question for approval, or with nothing.</li>
+      <li>The <a class="term" href="glossary.html#outbox">outbox</a> and its dispatcher decide what is sent and when.</li>
+      <li>In the simulation, only 2 of 56 important messages were read if everything was sent.</li>
+      <li>With a daily <a class="term" href="glossary.html#digest">digest</a>, it was 36, and with important messages only, it was 43.</li>
+      <li>Each message reduces the attention for all others.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The four ways in code</h3>
+<pre class="code" data-src="ch48_outbox.py#ways">def month(way, rng):
     person = {'trust': 0.6, 'sent': [], 'opened': []}
     digest_on = way in ('digest', 'everything')
     read_important = sent = routine_read = 0
@@ -81,83 +138,22 @@
                 digest_on = False
     return {'sent': sent, 'important_read': read_important, 'important': DAYS * IMPORTANT,
             'routine_read': routine_read, 'trust': person['trust']}</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>Way</th><th>Messages sent</th><th>Things that mattered and were read, of 56</th><th>Other updates read</th><th>Trust at the end</th></tr>
-    <tr><td>Everything, as it happens</td><td class="mono">616</td><td class="mono">2.1</td><td class="mono">22.8</td><td class="mono">0.05</td></tr>
-    <tr><td>Digest: what matters at once, the rest daily</td><td class="mono">84</td><td class="mono">35.7</td><td class="mono">360.4</td><td class="mono">0.97</td></tr>
-    <tr><td>Only what matters</td><td class="mono">56</td><td class="mono">42.9</td><td class="mono">0</td><td class="mono">1.00</td></tr>
-    <tr><td>Start quiet, add the digest when trusted</td><td class="mono">73</td><td class="mono">39.3</td><td class="mono">259.6</td><td class="mono">0.97</td></tr>
-  </table></div>
-  <p class="src">A digest that is read counts all the updates in it as read.</p>
-  <ul>
-    <li><strong>Sending everything is the worst way to inform.</strong> 616 messages, and only 2 of the 56 things that mattered were read. Each routine message that was read cost trust, and the volume divided what was left. By the end the person was ignoring the agent.</li>
-    <li><strong>A digest kept what matters visible.</strong> 22 items a day became 3 messages, trust stayed high, and the person read 36 of the 56 things that mattered, plus most of the routine news, because one digest read delivers twenty updates.</li>
-    <li><strong>Only what matters got the most of what matters,</strong> 43 of 56, and nothing else. Whether that is best depends on whether the routine news has any value.</li>
-    <li><strong>Starting quiet</strong> earned the digest after a few days of being read, and ended between the two: 39 that mattered and most of the routine updates. It is the shape advised for new agents: begin with little, and send more only once the person reads what is sent.</li>
-  </ul>
-  <p>The numbers depend on the model of attention, which is a choice. The direction does not: every extra message divides the attention every other message gets.</p>
-
-  <section class="bench" id="w-outbox">
-    <h3>A month of messages</h3>
-    <p class="try"><b>Try this.</b> Pick a way to send and run a month. Then change how many routine updates the agent produces a day and see which way holds up.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> With "everything", trust falls within days and the things that matter go unread. With a digest or only what matters, trust climbs and stays near 1. The more routine updates the agent produces, the worse "everything" gets, while the others barely change: they do not pass the volume on to the person.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil, a calculator · about 8 minutes</p>
-    <p>A person with trust 0.8. Use the model of attention above.</p>
-    <p class="predict"><b>Predict first.</b> On a day when the agent sends all 22 of its items, is the last message, one that matters, read more or less than one time in four? Write your guess down.</p>
-    <ol>
-      <li>The agent has already sent 21 messages today. What is the chance its 22nd, one that matters, is read?</li>
-      <li>On a digest day, the agent has sent 2 messages today. What is the chance the digest is read?</li>
-      <li>On the "everything" day, about how much trust do 20 routine messages cost, if each is read with probability 0.178?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>0.8 / (1 + 21/6) = 0.8 / 4.5 ≈ 0.18.</li>
-        <li>0.8 / (1 + 2/6) = 0.8 / 1.33 = 0.6.</li>
-        <li>Expected routine messages read: 20 × 0.178 ≈ 3.6, each costing 0.03: about 0.11 of trust lost in a day, from 0.8 towards 0.69. The next day starts lower, and the chance in step 1 falls with it.</li>
-      </ol>
-      <p>Your prediction: less, about one time in five and a half. The cost of a message is not in itself; it is in what it does to the chance of every other message being read.</p>
-    </details>
-  </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>A send tool is often enough.</strong> The agent calls it with a message; doing nothing is always an option it is told about. A formal outbox with a dispatcher helps when many runs send, to pace them, gather them and retry failed deliveries.</li>
-    <li><strong>Start quiet.</strong> Builders of always-on agents advise beginning with few messages and earning attention, rather than flooding first and cutting back later.</li>
-    <li><strong>Tune the volume with evaluations.</strong> Whether a message was opened, acted on or muted is a signal. A fixed set of past situations, replayed after each change (chapter 14), shows whether the agent got noisier.</li>
-    <li><strong>Deciding to stay silent is a skill.</strong> The model is asked not "what did you do?" but "would the person want to know this now?". That judgement is part of what has improved in recent models.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch48_outbox.py     # four ways over 50 simulated months; a few seconds; no model needed</pre>
-
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>Attention is a model we chose:</strong> a formula with three numbers in it. Real attention is not measured here. The direction of the result follows from any model in which more messages mean less attention for each.</p>
-    <p><strong>"Matters" is known exactly.</strong> Here every item comes labelled. A real agent has to judge it, and its mistakes in judging are what tuning the volume is about.</p>
-    <p><strong>A digest read counts as every item in it read.</strong> In reality people skim digests.</p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch48_outbox.py     # four ways over 50 simulated months; a few seconds; no model needed</pre>
+    <p>The simulation takes a few seconds and needs no model.</p>
   </div>
-
-  <div class="stick" data-draw="fig-outbox" data-explain="outbox,digest,approval-fatigue,run"></div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>An always-on agent's runs end in a message, in nothing, or in an approval. The <a class="term" href="glossary.html#outbox">outbox</a> and its dispatcher decide what reaches the person, and when.</li>
-      <li>With a simple, stated model of attention, sending all 22 items a day led to 2 of 56 important things read in a month, and trust near zero.</li>
-      <li>A daily <a class="term" href="glossary.html#digest">digest</a> got 36 read, sending only what matters 43, and starting quiet then earning the digest 39, with trust near 1.</li>
-      <li>Every message divides the attention every other message gets. Staying silent is part of the job.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>The formula for attention is an assumption with three chosen numbers.</p>
+    <p>Each piece of news is already marked as important or not. A real agent has to decide this and can be wrong.</p>
+    <p>If a digest is read, all its updates count as read. In reality, people often read only a part of it.</p>
   </div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>Why did sending everything lead to fewer important messages read than sending only those?</summary><p>Because each extra message lowered the chance that any message was read that day, and every routine message read lowered trust for the days after. The important ones drowned in the rest.</p></details>
-  <details class="check"><summary>A run finds nothing new. What should it send?</summary><p>Nothing. "Nothing to send" is one of the three ways a run ends, and for a background agent it should be the most common one.</p></details>
-  <details class="check"><summary>How would you find out, for your own agent, whether it sends too much?</summary><p>Record what happens to each message: opened, acted on, ignored, muted. Replay a fixed set of past situations after each change to the agent and compare how many messages it sends and how many are acted on.</p></details>
-  <details class="check"><summary>The model of attention here is made up. What, then, can the chapter claim?</summary><p>The direction: if attention per message falls as messages pile up, more messages bury the important ones. The sizes, 2 against 43, belong to this model and would change with another.</p></details>
+  <details class="check"><summary>Why were fewer important messages read when the agent sent everything?</summary><p>Each message reduced the probability that the others were read. Unimportant messages also reduced the trust for the following days.</p></details>
+  <details class="check"><summary>A run finds nothing new. What should the agent send?</summary><p>Nothing. This should be the most common end of a run in the background.</p></details>
+  <details class="check"><summary>How can you find out whether an agent sends too many messages?</summary><p>Record whether they are opened, answered or ignored. After each change, test the agent with the same old situations and compare the number of messages.</p></details>
+  <details class="check"><summary>The model of attention is invented. What can this chapter still show?</summary><p>The direction of the effect. If many messages reduce the attention for each one, important messages are overlooked. The exact numbers would be different with other assumptions.</p></details>
 </main>
 
 <script src="assets/glossary.js"></script>
@@ -200,13 +196,13 @@ M.ready(function () {
     r.trust.forEach(function (t, i) { var x = 10 + (W - 20) * i / 27, y = H - 20 - (H - 40) * t; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
     g.stroke(); g.lineWidth = 1;
     g.fillStyle = M.css('--muted'); g.font = '12px ' + M.css('--sans'); g.fillText('trust, day by day, over four weeks', 10, 14);
-    stat.innerHTML = '<b>' + r.sent + '</b> messages sent · things that mattered read <b>' + r.imp + '</b> of 56 · other updates read <b>' + r.rout + '</b>';
+    stat.innerHTML = '<b>' + r.sent + '</b> messages sent · important news read <b>' + r.imp + '</b> of 56 · other updates read <b>' + r.rout + '</b>';
   }
-  var wS = M.select('Way', [['everything', 'Everything, as it happens'], ['digest', 'Digest: what matters now, the rest daily'], ['important', 'Only what matters'], ['quiet', 'Start quiet, add the digest when trusted']], function (v) { way = v; go(); });
-  var rS = M.slider({ label: 'Routine updates a day', min: 0, max: 50, step: 5, value: 20, fmt: function (v) { return v; }, oninput: function (v) { routine = v; go(); } });
+  var wS = M.select('Way', [['everything', 'everything immediately'], ['digest', 'daily digest for the unimportant news'], ['important', 'only important news'], ['quiet', 'start with few messages, then add the digest']], function (v) { way = v; go(); });
+  var rS = M.slider({ label: 'Unimportant updates a day', min: 0, max: 50, step: 5, value: 20, fmt: function (v) { return v; }, oninput: function (v) { routine = v; go(); } });
   box.appendChild(M.row(wS)); box.appendChild(M.row(rS)); box.appendChild(M.row(M.button('Another month', function () { presses++; go(); }, 'go')));
   box.appendChild(cv); box.appendChild(stat);
-  box.appendChild(M.el('p', { class: 'caption', text: 'The model of attention of this chapter, simulated in your browser: read with probability trust / (1 + messages in the last 24 hours / 6); trust +0.04 when what was read mattered, -0.03 when it did not.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'The simulation uses the model of attention of this chapter: trust / (1 + messages in the last 24 hours / 6). An important message increases the trust by 0.04, and an unimportant one reduces it by 0.03.' }));
   window.addEventListener('resize', go);
   go();
 });
