@@ -202,10 +202,10 @@ M.ready(function () {
     var order = p.map(function (v, i) { return i; }).sort(function (a, b) { return p[b] - p[a]; }).slice(0, 6);
     M.bars(bars, order.map(function (i) { return { label: name(m.chars[i]), p: p[i] / sum, text: (100 * p[i] / sum).toFixed(0) + '%', hl: m.chars[i] === c[1] }; }), 1);
     var given = p[m.stoi[c[1]]] / sum;
-    stat.innerHTML = 'The text had <b>' + name(c[1]) + '</b> next: one answer, taken as certain. The teacher gives it ' + (100 * given).toFixed(0) + '% and spreads the rest over other characters. Its six likeliest are shown.';
+    stat.innerHTML = 'The text had <b>' + name(c[1]) + '</b> next. The teacher gives it a probability of ' + (100 * given).toFixed(0) + '%, and the rest goes to other characters. The six most likely are shown.';
   }
   box.appendChild(M.row(sel)); box.appendChild(bars); box.appendChild(stat);
-  box.appendChild(M.el('p', { class: 'caption', text: 'The teacher is the model of chapter 7, running in your browser. The marked bar is the character the text really had.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'The teacher is the model of chapter 7, running in your browser. The marked bar is the character in the real text.' }));
   show();
 });
 </script>

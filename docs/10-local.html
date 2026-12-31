@@ -176,7 +176,7 @@ And 3+3?&lt;|im_end|&gt;
         <li>13 special tokens. The first request has 5 and the second 9, as in the experiment above. Each question and its answer add 4: a start and an end for each. Request n has 4n + 1.</li>
         <li>Request 1: 9 + 2 = 11. Request 2: 11 + 6 + 4 = 21. Request 3: 21 + 1 + 8 = 30. In all 11 + 21 + 30 = 62 characters, for a conversation of 30. <code>Be brief.</code> was read three times.</li>
       </ol>
-      <p>The model reads about twice the text, 62 characters for a conversation of 30. The model receives the whole conversation on every request, so what it reads grows faster than the conversation does. A long chat pays again for its beginning at every turn.</p>
+      <p>The model reads about twice the text, 62 characters for a conversation of 30. The model receives the whole conversation on every request, so what it reads grows faster than the conversation does. In a long conversation, the beginning is processed again at every turn.</p>
     </details>
   </section>
   <div class="recap">
@@ -244,7 +244,7 @@ M.ready(function () {
       ['Your program', 'Sends a list of messages as JSON over HTTP to an address on your own machine, and prints what comes back. In this repository: code/llm.py. This is the only layer you write.'],
       ['The server', 'Keeps the model loaded, applies the chat template, queues requests and streams tokens back. Ollama, llama-server and LM Studio are all servers of this kind, and they share an HTTP dialect modelled on OpenAI\'s API. Chapter 10.'],
       ['The runtime', 'The program that does the arithmetic: the forward pass of chapter 6, the KV cache and samplers of chapter 8, on your processor or graphics card. llama.cpp is the most widely used; MLX is an alternative on Apple hardware.'],
-      ['The file', 'One .gguf file holding the quantized weight matrices (chapters 6 and 9), the tokenizer vocabulary and merges (chapter 2), the architecture numbers such as width and depth, and the chat template. Everything the model is.']
+      ['The file', 'One .gguf file holding the quantized weight matrices (chapters 6 and 9), the tokenizer vocabulary and merges (chapter 2), the architecture numbers such as width and depth, and the chat template. This is the complete model.']
     ];
     var detail = M.el('p', { style: 'margin:12px 0 0;min-height:86px' }), btns = [];
     var col = M.el('div', { style: 'display:grid;gap:6px' });

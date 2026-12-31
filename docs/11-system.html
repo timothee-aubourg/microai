@@ -290,7 +290,7 @@ M.ready(function () {
     var trace = [
       ['system', 'Use the tools when they help. Answer briefly when you are done.\n[tools: calculator(expression), search_notes(query)]', 'Written by your program, once.', '--muted'],
       ['user', 'What is 17% of 2,340?', 'Typed by the person.', '--ink'],
-      ['assistant', '{"tool_calls": [{"name": "calculator",\n  "arguments": {"expression": "0.17 * 2340"}}]}', 'Written by the model. It is asking, not computing.', '--fwd'],
+      ['assistant', '{"tool_calls": [{"name": "calculator",\n  "arguments": {"expression": "0.17 * 2340"}}]}', 'Written by the model. It asks for a calculation.', '--fwd'],
       ['tool', '397.8', 'Your program ran calculator("0.17 * 2340") and appended the result.', '--prob'],
       ['assistant', '17% of 2,340 is 397.8.', 'Written by the model, which can now read the result in its context.', '--fwd']
     ];

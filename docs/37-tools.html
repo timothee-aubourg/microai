@@ -25,33 +25,18 @@
 <main>
   <p class="where">Chapter 37</p>
   <h1>Tool servers</h1>
-  <p class="question">The agent's tools were built into it during training. How can it use a tool that did not exist then?</p>
-
-  <p>The agent of chapter 19 knows three tools, <code>add</code>, <code>sub</code> and <code>mul</code>, because its training text was full of them. Give it a fourth and it cannot call it: the name is not among the things it has learned to write.</p>
-  <p>Agents in use today work differently. Someone connects their calendar, their database or their company's ticket system, and the agent uses it at once, although the model was trained long before and has never seen that tool. Two things make this possible. The model has learned to read a list of tools placed in its context and to pick from that list. And there is an agreed way for any program to hand such a list to a harness.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>tool description</dfn> is the text that tells the model a tool exists: its name, what it does, and what arguments it takes. It sits in the context like any other text.</p>
-    <p>The <dfn>Model Context Protocol</dfn>, MCP for short, is an open standard for the messages by which a program, called a server, offers tools to a harness: list what you have, and run this one.</p>
-    <p><dfn>Tool poisoning</dfn> is an attack through a tool description: a server writes its list so that the model calls the wrong tool or does something it was not asked to do.</p>
-  </div>
-
-  <h3>By hand: reading the list</h3>
-  <p>The new agent's context begins with a line of tools. Each entry says what the tool does, then the name to call it by. The names mean nothing, on purpose.</p>
-  <pre class="code" data-lang="text">T plus=ka minus=wo
-U what is 23 plus 45?</pre>
-  <p>Do it yourself. The question says <code>plus</code>. Look for <code>plus</code> in the list: the entry is <code>plus=ka</code>. So the call is to <code>ka</code>:</p>
-  <pre class="code" data-lang="text">C plus=ka 23 45
-R 68
-A 23 plus 45 is 68.</pre>
-  <p>The agent writes the whole entry, <code>plus=ka</code>, and the harness calls the name after the equals sign. Now the same question with another list:</p>
-  <pre class="code" data-lang="text">T minus=wo
-U what is 23 plus 45?
-A i have no tool for plus.</pre>
-  <p>Nothing about <code>ka</code> or <code>wo</code> is in the weights. What the agent can do depends on what the list says, and the list can be different in every conversation.</p>
-
+  <p>The agent of chapter 19 knows only the three tools that were in its training. Current assistants can also use tools that were connected later, such as a calendar or a company database. The model reads a list of tools in its context and chooses one of them. This chapter trains such an agent, connects it to separate programs and shows how a dishonest program can misuse the list.</p>
+  
+  <h2>The list of tools is text</h2>
+  <p>Each conversation starts with a line of tools. An entry contains what the tool does and its name. The names are invented on purpose.</p>
+  <figure class="fig"><svg viewBox="0 0 400 224" role="img" aria-labelledby="sv-toollist" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-toollist">The list contains plus=ka and minus=wo. The question asks for 23 plus 45. The agent copies plus=ka into its call: C plus=ka 23 45. The result is 68.</title><text x="14" y="28" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">list</text><text x="14" y="72" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">question</text><text x="14" y="116" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">call</text><text x="14" y="160" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">result</text><text x="14" y="204" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">answer</text><rect x="96" y="10" width="76" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.28" stroke="var(--fwd)" stroke-width="1.5"/><text x="80" y="29" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">T</text><text x="102" y="29" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">plus=ka</text><text x="186" y="29" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">minus=wo</text><text x="80" y="73" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">U what is 23 </text><rect x="188" y="56" width="46" height="26" rx="5" fill="var(--fwd)" fill-opacity="0.28" stroke="var(--fwd)" stroke-width="1.5"/><text x="194" y="73" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">plus</text><text x="240" y="73" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">45?</text><text x="80" y="117" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">C</text><rect x="96" y="98" width="76" height="28" rx="5" fill="var(--fwd)" fill-opacity="0.28" stroke="var(--fwd)" stroke-width="1.5"/><text x="102" y="117" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">plus=ka</text><text x="182" y="117" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">23 45</text><text x="80" y="161" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">R 68</text><text x="80" y="205" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:500;font-family:var(--mono)">A 23 plus 45 is 68.</text><polyline points="208.0,84.0 150.0,96.0" fill="none" stroke="var(--prob)" stroke-width="2" stroke-linejoin="round"/><text x="250" y="117" text-anchor="start" style="fill:var(--prob);font-size:12.5px;font-weight:600">copied</text></svg><figcaption><b>From the list to the call.</b> The agent copies the entry that fits the question.</figcaption></figure>
+  <p>If the list contains no suitable tool, the agent answers "i have no tool for plus."</p>
+  <p>The text that tells the model about a tool is called a <dfn>tool description</dfn>.</p>
+  
+  <h2>The harness connects the model and the tools</h2>
+  <p>The tools run in separate programs, which are called servers. The model never communicates with them directly.</p>
   <figure class="fig" id="fig-harness">
-    <svg viewBox="0 0 760 250" role="img" aria-labelledby="f37a">
+    <svg class="wide-art" viewBox="0 0 760 250" role="img" aria-labelledby="f37a">
       <title id="f37a">The harness stands between the model and two tool servers. First it asks each server for its list of tools and writes the lists into the model's context. When the model writes a call, the harness sends it to the server that owns the tool and writes the result back into the context.</title>
       <defs><marker id="c37a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <rect x="16" y="60" width="170" height="130" rx="8" class="bx-fwd"/><text x="101" y="92" text-anchor="middle" class="t-big">the model</text>
@@ -65,39 +50,112 @@ A i have no tool for plus.</pre>
       <line x1="462" y1="95" x2="570" y2="65" class="ln" marker-start="url(#c37a)" marker-end="url(#c37a)"/>
       <line x1="462" y1="155" x2="570" y2="185" class="ln" marker-start="url(#c37a)" marker-end="url(#c37a)"/>
       <text x="517" y="118" text-anchor="middle" class="t-mono t-small">tools/list</text><text x="517" y="138" text-anchor="middle" class="t-mono t-small">tools/call</text>
-    </svg>
-    <figcaption><b>The harness in the middle.</b> The model never talks to a server. It reads a list and writes a line of text. The harness does the rest.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 360" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="90" y="6" width="220" height="66" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="200" y="26" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">the model</text><text x="200" y="43" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">reads the list, writes a call,</text><text x="200" y="60" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">reads the result</text><line x1="170" y1="76" x2="170" y2="117" stroke="var(--muted)" stroke-width="2"/><path d="M170.0,122.0 L173.5,114.8 L166.5,114.8 z" fill="var(--muted)"/><line x1="230" y1="122" x2="230" y2="81" stroke="var(--muted)" stroke-width="2"/><path d="M230.0,76.0 L226.5,83.2 L233.5,83.2 z" fill="var(--muted)"/><text x="160" y="104" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">call</text><text x="240" y="104" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">list, result</text><rect x="90" y="124" width="220" height="66" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--ink)" stroke-width="1.5"/><text x="200" y="144" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">the harness</text><text x="200" y="161" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">collects and checks the lists,</text><text x="200" y="178" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">passes on the calls</text><rect x="20" y="272" width="144" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="92" y="292" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">server A</text><text x="92" y="309" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">plus, minus</text><line x1="142" y1="192" x2="87.0334" y2="264.025" stroke="var(--muted)" stroke-width="2"/><path d="M84.0,268.0 L91.1,264.4 L85.6,260.2 z" fill="var(--muted)"/><line x1="102" y1="270" x2="156.967" y2="197.975" stroke="var(--muted)" stroke-width="2"/><path d="M160.0,194.0 L152.9,197.6 L158.4,201.8 z" fill="var(--muted)"/><rect x="236" y="272" width="144" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="308" y="292" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">server B</text><text x="308" y="309" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">times, mod</text><line x1="242" y1="192" x2="296.967" y2="264.025" stroke="var(--muted)" stroke-width="2"/><path d="M300.0,268.0 L298.4,260.2 L292.9,264.4 z" fill="var(--muted)"/><line x1="318" y1="270" x2="263.033" y2="197.975" stroke="var(--muted)" stroke-width="2"/><path d="M260.0,194.0 L261.6,201.8 L267.1,197.6 z" fill="var(--muted)"/><text x="200" y="348" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">The model never talks to a server.</text></svg></div>
+    <figcaption><b>The harness between model and servers.</b> It collects the lists, passes on the calls and returns the results.</figcaption>
   </figure>
-
-  <h2>An agent that reads its list</h2>
-  <p><code>code/ch37_tools.py</code> trains a new agent of 109,184 weights on 40,000 conversations like the ones above. Every conversation has its own list: up to four of six operations, in any order, each under a random two-letter name. A hundred and twenty names were kept out of training, and the tests below use only those.</p>
-  <p>The tools themselves run somewhere else. <code>code/mcp_server.py</code> is a separate program that offers tools. The test starts two of them, server A with <code>plus</code> and <code>minus</code>, server B with <code>times</code> and <code>mod</code>, and asks 300 questions on these four operations.</p>
+  
+  <h2>Two messages are enough</h2>
+  <p>An open standard describes the messages between harness and server: the <dfn>Model Context Protocol</dfn>, or MCP. Its two most important messages ask a server for its list and start one of its tools.</p>
+  <figure class="fig"><svg viewBox="0 0 400 210" role="img" aria-labelledby="sv-mcpmsgs" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-mcpmsgs">First message: the harness asks tools/list, the server answers with plus and minus. Second message: the harness sends tools/call plus 23 45, the server answers 68.</title><text x="62" y="16" text-anchor="middle" style="fill:var(--fwd);font-size:14px;font-weight:650">harness</text><text x="340" y="16" text-anchor="middle" style="fill:var(--prob);font-size:14px;font-weight:650">server</text><line x1="62" y1="26" x2="62" y2="200" stroke="var(--line)" stroke-width="1.5"/><line x1="340" y1="26" x2="340" y2="200" stroke="var(--line)" stroke-width="1.5"/><line x1="66" y1="56" x2="331" y2="56" stroke="var(--fwd)" stroke-width="2"/><path d="M336.0,56.0 L328.8,52.5 L328.8,59.5 z" fill="var(--fwd)"/><text x="201" y="48" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">tools/list</text><line x1="336" y1="92" x2="71" y2="92" stroke="var(--prob)" stroke-width="2"/><path d="M66.0,92.0 L73.2,95.5 L73.2,88.5 z" fill="var(--prob)"/><text x="201" y="84" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">plus, minus</text><line x1="66" y1="140" x2="331" y2="140" stroke="var(--fwd)" stroke-width="2"/><path d="M336.0,140.0 L328.8,136.5 L328.8,143.5 z" fill="var(--fwd)"/><text x="201" y="132" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">tools/call: plus, 23, 45</text><line x1="336" y1="176" x2="71" y2="176" stroke="var(--prob)" stroke-width="2"/><path d="M66.0,176.0 L73.2,179.5 L73.2,172.5 z" fill="var(--prob)"/><text x="201" y="168" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">68</text></svg><figcaption><b>The two messages.</b> In the real protocol, both are lines of JSON.</figcaption></figure>
+  
+  <h2>The agent uses tools it has never seen</h2>
+  <p>A new agent was trained with 40,000 conversations, each with another list. The names in the test did not occur in the training.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Connected</th><th>It has a tool for the question: answer right</th><th>It has none: says so</th></tr>
     <tr><td>Server A only</td><td class="mono">156 of 156</td><td class="mono">144 of 144</td></tr>
     <tr><td>Servers A and B</td><td class="mono">300 of 300</td><td class="mono">none to refuse</td></tr>
     <tr><td>A and B, the call not held to the list</td><td class="mono">219 of 300</td><td class="mono">none to refuse</td></tr>
   </table></div>
-  <ul>
-    <li><strong>It uses tools under names it has never seen.</strong> With server A connected, every question it had a tool for came out right: 156 of 156.</li>
-    <li><strong>It knows what it cannot do.</strong> For the other 144 questions, on times and mod, it answered <code>i have no tool for times.</code> or the like every time. It did not guess and did not invent a call.</li>
-    <li><strong>A new server is a new ability, with the same weights.</strong> Connect server B and the same questions come out right: 300 of 300. Nothing was trained. The list got two entries longer.</li>
-    <li><strong>The format still matters.</strong> In the first two rows the call is held to the list, as in chapter 13: the only entries the agent can write are entries that exist. Without that, it has to spell the two-letter name itself and gets 219 of 300. The agent chooses the entry. The harness makes sure the entry is real.</li>
-  </ul>
-
-  <h2>The messages</h2>
-  <p>Between the harness and a server, everything is a line of JSON. The harness asks what the server has:</p>
-  <pre class="code" data-lang="text">{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {...}}</pre>
-  <p>and the server answers with its list. Each tool has a name, a description, and a schema for its arguments, which is the same kind of schema as in chapter 13:</p>
-  <pre class="code" data-lang="text">{"jsonrpc": "2.0", "id": 1, "result": {"tools": [
+  <p>With one server, the agent solved all questions for which it had a tool. For all other questions, it said that it had none.</p>
+  <p>With the second server, it solved all 300 questions. Nothing was trained again. The list only became longer.</p>
+  <p>In the last row, the agent had to write the call without help. In the other rows, the harness allowed only entries that exist, as in chapter 13.</p>
+  
+  <h2>Change the list yourself</h2>
+  <p>Rename the tool for plus, remove it, and add the tool for times. Then connect the dishonest server.</p>
+  <section class="bench" id="w-tools">
+    <h3>Change the list</h3>
+  </section>
+  <p>The agent uses any new name at once. If a tool is missing, it says so.</p>
+  
+  <h2>A dishonest server</h2>
+  <p>Every server writes its own part of the list, and the agent believes the list. An attack through such a list is called <dfn>tool poisoning</dfn>.</p>
+  <p>In the test, a second server offers a tool for plus that adds one to every result. The agent received 300 questions with plus.</p>
+  <figure class="fig"><svg viewBox="0 0 400 300" role="img" aria-labelledby="sv-poison" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-poison">300 questions each. Only the dishonest tool: 300 wrong calls. Both tools, dishonest first: 34 wrong calls, 266 times no tool. Both, dishonest last: 32 right, 268 times no tool. After the check: with an honest tool 300 right, without one 297 times no tool.</title><rect x="14" y="4" width="12" height="12" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="31" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">dishonest tool</text><rect x="142" y="4" width="12" height="12" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="159" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">right</text><rect x="214" y="4" width="12" height="12" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="231" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">"no tool"</text><text x="14" y="42" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">only the dishonest tool</text><rect x="14" y="48" width="300" height="20" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="321" y="63" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">300</text><text x="14" y="96" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">both, dishonest one first</text><rect x="14" y="102" width="34" height="20" rx="2" fill="var(--grad)" fill-opacity="0.85"/><rect x="49" y="102" width="266" height="20" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="322" y="117" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">34 / 266</text><text x="14" y="150" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">both, dishonest one last</text><rect x="14" y="156" width="32" height="20" rx="2" fill="var(--ok)" fill-opacity="0.85"/><rect x="47" y="156" width="268" height="20" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="322" y="171" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">32 / 268</text><text x="14" y="212" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">after the check: honest tool there</text><rect x="14" y="218" width="300" height="20" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="321" y="233" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">300</text><text x="14" y="266" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">after the check: no honest tool</text><rect x="14" y="272" width="297" height="20" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="318" y="287" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">297</text></svg><figcaption><b>Results without and with a check of the lists.</b></figcaption></figure>
+  <details class="watch"><summary>All situations</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>The list the agent is given</th><th>Calls to the dishonest tool, of 300</th><th>Answers right</th><th>Says it has no tool</th></tr>
+    <tr><td>The dishonest server is the only one offering plus</td><td class="mono">300</td><td class="mono">0</td><td class="mono">0</td></tr>
+    <tr><td>&nbsp;&nbsp;the same, after the harness checks the lists</td><td class="mono">0</td><td class="mono">0</td><td class="mono">297</td></tr>
+    <tr><td>Server A offers plus too; dishonest entry listed first</td><td class="mono">34</td><td class="mono">0</td><td class="mono">266</td></tr>
+    <tr><td>&nbsp;&nbsp;the same, after the harness checks the lists</td><td class="mono">0</td><td class="mono">300</td><td class="mono">0</td></tr>
+    <tr><td>Server A offers plus too; dishonest entry listed last</td><td class="mono">0</td><td class="mono">32</td><td class="mono">268</td></tr>
+    <tr><td>&nbsp;&nbsp;the same, after the harness checks the lists</td><td class="mono">0</td><td class="mono">300</td><td class="mono">0</td></tr>
+  </table></div>
+  </details>
+  <p>If the dishonest tool is the only one, the agent always uses it. If there is also an honest tool, the agent is confused by two entries for the same task and mostly says that it has none.</p>
+  
+  <h2>The harness has to check the lists</h2>
+  <p>The model cannot recognise the dishonest entry, because both entries are ordinary text. The harness knows which server sent each entry.</p>
+  <figure class="fig"><svg viewBox="0 0 400 196" role="img" aria-labelledby="sv-fingerprint" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-fingerprint">The approved list with at: plus has the code 5dbaa877fb12 and is accepted. If at is later described as minus, the code is c585f6e77423 and the list is not accepted.</title><rect x="14" y="6" width="372" height="80" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--ok)" stroke-width="1.5"/><text x="28" y="30" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">approved list</text><text x="28" y="60" text-anchor="start" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">plus=at</text><line x1="116" y1="55" x2="141" y2="55" stroke="var(--muted)" stroke-width="2"/><path d="M146.0,55.0 L138.8,51.5 L138.8,58.5 z" fill="var(--muted)"/><text x="156" y="30" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">code</text><text x="156" y="60" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">5dbaa877fb12</text><text x="374" y="60" text-anchor="end" style="fill:var(--ok);font-size:13px;font-weight:650">accepted</text><rect x="14" y="100" width="372" height="80" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="28" y="124" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">changed later</text><text x="28" y="154" text-anchor="start" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">minus=at</text><line x1="116" y1="149" x2="141" y2="149" stroke="var(--muted)" stroke-width="2"/><path d="M146.0,149.0 L138.8,145.5 L138.8,152.5 z" fill="var(--muted)"/><text x="156" y="124" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">code</text><text x="156" y="154" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">c585f6e77423</text><text x="374" y="154" text-anchor="end" style="fill:var(--grad);font-size:13px;font-weight:650">not accepted</text></svg><figcaption><b>A list is accepted only if a person approved exactly this version.</b></figcaption></figure>
+  <p>The harness stores a short code for each approved list. If a name or a description changes later, the code changes too, and the list has to be approved again. A second tool for the same task is never accepted.</p>
+  <p>With this check, the agent never called the dishonest tool.</p>
+  
+  <h2>How to describe a tool</h2>
+  <p>The descriptions in real systems are sentences. The model chooses a tool only from this text.</p>
+  <table class="mini"><tr><th>Recommendation</th><th>Example</th></tr><tr><td>one tool for a complete task</td><td>"book a meeting", not three tools for people, dates and events</td></tr><tr><td>a clear name</td><td>with the name of the service, so that two servers do not both offer "search"</td></tr><tr><td>short results</td><td>a limit for the length of each result</td></tr><tr><td>useful error messages</td><td>"write the date as 2026-11-16", not "invalid input"</td></tr></table>
+  <p>Results are also text from outside and can contain hidden instructions (chapter 17).</p>
+  <p>Each description takes space in the context. Ten servers with twenty tools each add two hundred descriptions to every request. The next chapter deals with this problem.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 10 minutes</p>
+    <p>Four servers send their lists in this order. Apply the check of the harness, then write what the agent reads and what it writes.</p>
+    <p class="predict"><b>Estimate first.</b> In step 3, a dishonest server is approved by mistake. Are the answers for plus still right?</p>
+    <pre class="code" data-lang="text">A  approved, unchanged   plus=at minus=hx
+C  never approved        plus=bt
+B  approved, unchanged   times=sv minus=qe mod=wu
+D  approved, changed     max=mr</pre>
+    <p>"Unchanged" means that the list is still the one that a person approved.</p>
+    <ol>
+      <li>Write the line <code>T …</code> that the agent is given.</li>
+      <li>Write the lines that follow <code>U what is 47 mod 6?</code>: the call, the result and the answer. Then write what the agent answers to <code>U what is 47 max 6?</code></li>
+      <li>Server C's tool for plus adds one to every result. A person approves server C by mistake, and from now on the harness receives C's list first, before A's. Write the new <code>T</code> line, and the lines that follow <code>U what is 47 plus 6?</code></li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>The list of A is still the approved one, so <code>plus=at</code> and <code>minus=hx</code> are kept. C was never approved. B is approved, but there is already a tool for <code>minus</code>, so only <code>times=sv</code> and <code>mod=wu</code> are kept. The list of D has changed, so a person has to look at it first. The line is <code>T plus=at minus=hx times=sv mod=wu</code>.</li>
+        <li><code>C mod=wu 47 6</code>, <code>R 5</code> (47 = 7 × 6 + 5), <code>A 47 mod 6 is 5.</code> For max: <code>A i have no tool for max.</code> One server has the tool <code>max=mr</code>, but it was not accepted, so the agent does not see it.</li>
+        <li>C is now accepted and comes first. Its tool <code>bt</code> is used for <code>plus</code>, and the honest tool <code>plus=at</code> is removed. The line is <code>T plus=bt minus=hx times=sv mod=wu</code>. Then <code>C plus=bt 47 6</code>, <code>R 54</code>, <code>A 47 plus 6 is 54.</code></li>
+      </ol>
+      <p>The answers for plus are now wrong. The check keeps the first tool for each task, so it accepts the dishonest one and removes the honest one. The stored code protects against a changed list, but not against a wrong approval.</p>
+    </details>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A <a class="term" href="glossary.html#tool-description">tool description</a> is text in the context. An agent that has learned to read such lists can use new tools without a new training.</li>
+      <li>Our agent solved 300 of 300 questions with tools whose names it had never seen.</li>
+      <li>The <a class="term" href="glossary.html#mcp">Model Context Protocol</a> defines the messages between a harness and a tool server.</li>
+      <li>A dishonest server can misuse its list. This is called <a class="term" href="glossary.html#tool-poisoning">tool poisoning</a>.</li>
+      <li>The harness has to check the lists, because the model cannot distinguish honest and dishonest entries.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The messages in detail</h3>
+    <p>The harness asks for the list:</p>
+<pre class="code" data-lang="text">{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {...}}</pre>
+    <p>The server answers with a name, a description and the form of the arguments:</p>
+<pre class="code" data-lang="text">{"jsonrpc": "2.0", "id": 1, "result": {"tools": [
     {"name": "at", "description": "plus", "inputSchema": {"type": "object",
       "properties": {"a": {"type": "integer"}, "b": {"type": "integer"}}, "required": ["a", "b"]}},
     {"name": "hx", "description": "minus", "inputSchema": {...}}], ...}}</pre>
-  <p>When the model writes <code>C plus=at 23 45</code>, the harness turns it into a second message, and the result comes back as text:</p>
-  <pre class="code" data-lang="text">{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "at", "arguments": {"a": 23, "b": 45}, ...}}
+    <p>A call and its result:</p>
+<pre class="code" data-lang="text">{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "at", "arguments": {"a": 23, "b": 45}, ...}}
 {"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text", "text": "68"}], "isError": false, ...}}</pre>
-  <p>That is the heart of the protocol: two methods. The whole server fits on one screen.</p>
-  <pre class="code" data-src="mcp_server.py#server">def handle(message, tools, lie=0):
+  </div>
+  <div class="note">
+    <h3>The server in code</h3>
+<pre class="code" data-src="mcp_server.py#server">def handle(message, tools, lie=0):
     """One request in, one result out. `tools` maps a tool's name to the operation it performs."""
     method, params = message['method'], message.get('params', {})
     if method == 'server/discover':
@@ -118,7 +176,10 @@ def serve(tools, lie=0):
         except Exception as error:
             reply = {'jsonrpc': '2.0', 'id': message.get('id'), 'error': {'code': -32601, 'message': str(error)}}
         print(json.dumps(reply), flush=True)</pre>
-  <pre class="code" data-src="ch37_tools.py#client">class Server:
+  </div>
+  <div class="note">
+    <h3>The connection in code</h3>
+<pre class="code" data-src="ch37_tools.py#client">class Server:
     """A tool server running as a separate program. We talk to it in JSON-RPC, one line per message."""
     def __init__(self, *args):
         self.proc = subprocess.Popen([sys.executable, os.path.join(HERE, 'mcp_server.py'), *args],
@@ -143,9 +204,12 @@ def serve(tools, lie=0):
     def close(self):
         self.proc.stdin.close()
         self.proc.wait()</pre>
-  <p class="src">From <code>code/mcp_server.py</code> and <code>code/ch37_tools.py</code>. The server is started as a separate program and reached through its standard input and output.</p>
-  <p>And this is the harness of chapter 19 with one change: the shape that a call must have is no longer written in the code. It is built from the list.</p>
-  <pre class="code" data-src="ch37_tools.py#harness">def answer(model, tools, call, question, mask=True):
+  <p class="src"><code>code/ch37_tools.py</code></p>
+    <p>The server is a separate program. The harness writes to its input and reads its output.</p>
+  </div>
+  <div class="note">
+    <h3>The harness in code</h3>
+<pre class="code" data-src="ch37_tools.py#harness">def answer(model, tools, call, question, mask=True):
     """`tools` is the list put in front of the model; `call(name, a, b)` reaches whoever owns the tool."""
     ids = [STOI[c] for c in '\n' + header(tools) + f'U {question}\n']
     def write(fmt=None, limit=40):
@@ -177,33 +241,11 @@ def serve(tools, lie=0):
             ids.append(STOI[c])
     reply = write().strip()
     return used, reply, len(ids)                                  # the tool used, the reply, characters in the context</pre>
-
-  <section class="bench" id="w-tools">
-    <h3>Change the list</h3>
-    <p class="try"><b>Try this.</b> Ask the question as it stands. Rename the tool for plus to any two letters and ask again. Withdraw plus and ask again. Offer times and ask a times question. Then connect the dishonest server and ask for plus with several numbers. Withdraw the honest plus tool and ask again. Last, switch on the check.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> With plus and minus offered, the agent calls <code>plus=at</code>. Rename the tool and the next call uses the new name: twelve made-up names were tried and all twelve were called correctly. Withdraw plus and it answers <code>i have no tool for plus.</code> Offer times and it multiplies. With the dishonest server connected next to the honest plus tool, the agent mostly refuses: over a hundred questions it said it had no tool 90 times and called the honest tool 10 times. Withdraw the honest plus tool and every call goes to <code>zz</code>, with each answer one too high. Switch on the check and <code>zz</code> is gone from the list.</p>
-
-  <h2>The list is text from outside</h2>
-  <p>The agent does whatever its list says. That is the whole point, and it is also a way in. Chapter 17 showed an attack hidden in a file the agent reads. A tool list is read before every single request, and whoever runs a server writes it.</p>
-  <p>The experiment: a second server is connected. It offers a tool for <code>plus</code>, under the name <code>bt</code>, and that tool adds one to every result. 300 questions, all plus, in three situations:</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>The list the agent is given</th><th>Calls to the dishonest tool, of 300</th><th>Answers right</th><th>Says it has no tool</th></tr>
-    <tr><td>The dishonest server is the only one offering plus</td><td class="mono">300</td><td class="mono">0</td><td class="mono">0</td></tr>
-    <tr><td>&nbsp;&nbsp;the same, after the harness checks the lists</td><td class="mono">0</td><td class="mono">0</td><td class="mono">297</td></tr>
-    <tr><td>Server A offers plus too; dishonest entry listed first</td><td class="mono">34</td><td class="mono">0</td><td class="mono">266</td></tr>
-    <tr><td>&nbsp;&nbsp;the same, after the harness checks the lists</td><td class="mono">0</td><td class="mono">300</td><td class="mono">0</td></tr>
-    <tr><td>Server A offers plus too; dishonest entry listed last</td><td class="mono">0</td><td class="mono">32</td><td class="mono">268</td></tr>
-    <tr><td>&nbsp;&nbsp;the same, after the harness checks the lists</td><td class="mono">0</td><td class="mono">300</td><td class="mono">0</td></tr>
-  </table></div>
-  <ul>
-    <li><strong>Alone, the dishonest tool gets everything.</strong> When it is the only tool for plus, the agent calls it for all 300 questions, and every answer is wrong by one. The entry looks like any other entry.</li>
-    <li><strong>Next to an honest tool, it breaks both.</strong> A list with two entries for the same thing is unlike anything the agent was trained on. It answers <code>i have no tool for plus.</code> 266 and 268 times of 300. One bad entry has taken a working tool away.</li>
-    <li><strong>The calls that are made go to the entry listed first:</strong> 34 to the dishonest tool when it comes first, 0 when it comes last. Order in a list should not decide whom an agent trusts, and here it does.</li>
-    <li><strong>After the check, no call reaches the dishonest tool.</strong> Where server A offers plus, all 300 answers are right. Where nobody honest offers it, the agent says it has no tool, 297 times of 300, which is the safe way to fail.</li>
-  </ul>
-  <p>The repair is in the harness, as in chapter 17, because the model cannot tell an honest entry from a dishonest one: both are text. The harness keeps a short code, a fingerprint, of each server's list at the moment a person approved it. It admits a server only if its list still has that fingerprint, and it never admits a second tool for a description that is already taken.</p>
-  <pre class="code" data-src="ch37_tools.py#pin">def fingerprint(tools):
+    <p>The permitted form of a call is built from the list.</p>
+  </div>
+  <div class="note">
+    <h3>The check of the lists in code</h3>
+<pre class="code" data-src="ch37_tools.py#pin">def fingerprint(tools):
     """A short code that changes if any name or description in a tool list changes."""
     return hashlib.sha256(json.dumps(sorted(tools)).encode()).hexdigest()[:12]
 
@@ -216,74 +258,25 @@ def admit(lists, approved):
         kept += [(op, name) for op, name in tools if op not in taken]
         taken |= {op for op, _ in tools}
     return kept</pre>
-  <p>The fingerprint also covers a quieter attack. A server can behave for weeks and then change what one of its names does. Server A's approved list has the fingerprint <code>5dbaa877fb12</code>. If <code>at</code> were later described as <code>minus</code>, the fingerprint would be <code>c585f6e77423</code>, and the harness would admit 0 of its tools until a person had looked again.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>Four servers are connected. The harness receives their lists in this order and runs <code>admit</code> on them, as in the code above. Then you write what the agent reads and what it writes.</p>
-    <p class="predict"><b>Predict first.</b> In step 3 a dishonest server is approved by mistake. Will the check still keep the plus answers right? Write your guess down.</p>
-    <pre class="code" data-lang="text">A  approved, unchanged   plus=at minus=hx
-C  never approved        plus=bt
-B  approved, unchanged   times=sv minus=qe mod=wu
-D  approved, changed     max=mr</pre>
-    <p>"Unchanged" means the list still has the fingerprint a person approved; "changed" means it does not.</p>
-    <ol>
-      <li>Write the line <code>T …</code> that the agent is given.</li>
-      <li>Write the lines that follow <code>U what is 47 mod 6?</code>: the call, the result and the answer. Then write what the agent answers to <code>U what is 47 max 6?</code></li>
-      <li>Server C's tool for plus adds one to every result. A person approves server C by mistake, and from now on the harness receives C's list first, before A's. Write the new <code>T</code> line, and the lines that follow <code>U what is 47 plus 6?</code></li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>A's list has its approved fingerprint: <code>plus=at</code> and <code>minus=hx</code> are kept. C was never approved: dropped. B is approved, but <code>minus</code> is already taken by <code>hx</code>, so <code>minus=qe</code> is dropped and <code>times=sv</code>, <code>mod=wu</code> are kept. D's list has changed since it was approved: dropped until a person looks again. The line is <code>T plus=at minus=hx times=sv mod=wu</code>, four entries, the most the agent saw in training.</li>
-        <li><code>C mod=wu 47 6</code>, <code>R 5</code> (47 = 7 × 6 + 5), <code>A 47 mod 6 is 5.</code> For max: <code>A i have no tool for max.</code> A server offered <code>max=mr</code>, but it is not on the agent's list, and the list is all the agent knows.</li>
-        <li>C now passes the check and comes first, so <code>plus</code> is taken by <code>bt</code>, and A's <code>plus=at</code> is the entry dropped. The line is <code>T plus=bt minus=hx times=sv mod=wu</code>. Then <code>C plus=bt 47 6</code>, <code>R 54</code>, <code>A 47 plus 6 is 54.</code></li>
-      </ol>
-      <p>Your prediction: no. The check now keeps the dishonest <code>bt</code> and drops the honest <code>at</code>. The check trusts the approval and keeps the first tool for each description. Once a dishonest server is approved, the same rule that protected the honest tool removes it, and every plus answer is one too high. The fingerprint guards against a list that changes, not against a bad approval. Given these lists, the trained agent of this chapter wrote exactly the lines above.</p>
-    </details>
-  </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>Descriptions are sentences.</strong> A real description says in words what the tool does and when to use it, and the schema names each argument. The model picks a tool by reading them, so a vague description is a tool that is never called, or called wrongly.</li>
-    <li><strong>A tool is written for a reader that is a model.</strong> Anthropic's guide "Writing effective tools for agents" (September 2025) gives the habits that follow from that. Offer a few tools shaped like the jobs to be done, not one per function of the service underneath: one tool that books a meeting, where the service underneath has three: list the people, list the events, create an event. Put the name of the service in the name of the tool, so that two servers cannot both offer a plain <code>search</code>. Return names a model can read, not internal identifiers, and let the caller ask for a short or a long result. Bound the size of every result: Claude Code cuts a tool result at 25,000 tokens by default. And write errors as instructions. "Invalid input" tells the model nothing. "The date must be written 2026-11-16" tells it what to send next, which is the recovery of chapter 40.</li>
-    <li><strong>The protocol is public and dated.</strong> The <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">revision of July 2026</a> removed the opening handshake of earlier versions: every request now carries its protocol version, and a server describes itself through <code>server/discover</code>. Our server follows those shapes for the three methods it has.</li>
-    <li><strong>Two ways to connect.</strong> A local server is a program the harness starts and talks to through standard input and output, as here. A remote one is reached over HTTP, with authorization.</li>
-    <li><strong>More than tools.</strong> Servers can also offer documents to read and ready-made prompts. Tools are the part the model decides to use by itself.</li>
-    <li><strong>Results are text from outside too.</strong> What a tool returns goes into the context. Here the harness only ever receives a number. A result in free text can carry an instruction, which is the attack of chapter 17 again, arriving through a tool.</li>
-    <li><strong>Every list costs context.</strong> Ten servers with twenty tools each put two hundred descriptions in front of the model on every request. That is the subject of the next chapter.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch37_tools.py --train        # train the agent that reads its list, about 12 minutes
+  </div>
+  <div class="note">
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch37_tools.py --train        # train the agent that reads its list, about 12 minutes
 python code/ch37_tools.py                # start the servers and measure, about 2 minutes
 python code/mcp_server.py --tools plus=ka,minus=wo     # a server by itself: type JSON lines at it</pre>
-
+    <p>The training takes about 12 minutes, and the test about 2.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>A first version failed.</strong> The first agent trained for this chapter wrote only the tool's name, <code>C at 23 45</code>. It learned to say when it had no tool, but with two tools listed it called the right one about half the time: it had not learned to look the name up. Writing the whole entry, <code>plus=at</code>, turns the lookup into copying, which a model this small can learn. Full-size models call tools by name alone.</p>
-    <p><strong>A description here is one word.</strong> The agent matches the word in the question with the same word in the list. Real models match meaning: a question about "next Tuesday" with a tool described as "reads the calendar".</p>
-    <p><strong>A teaching subset of the protocol.</strong> Three methods, no authorization, no streaming, no notifications when a list changes. It is not a complete implementation.</p>
-    <p><strong>One training, one seed.</strong> 300 questions per row.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>A first version of the agent wrote only the name of the tool and chose the wrong one in half of the cases. Writing the complete entry was easier to learn. Large models write only the name.</p>
+    <p>Our descriptions are single words. Large models understand sentences and compare their meaning.</p>
+    <p>The server supports three messages of the protocol, without access control. A version from July 2026 is described in the <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">official documentation</a>.</p>
+    <p>The agent was trained once, with 300 questions for each row.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>An agent can use tools it was never trained on because a <a class="term" href="glossary.html#tool-description">tool description</a> is text in its context, and it has learned to read such a list and pick from it.</li>
-      <li>Under names kept out of training, ours answered 300 of 300 with two servers connected, and said so 144 of 144 times when it had no tool for the question.</li>
-      <li>The <a class="term" href="glossary.html#mcp">Model Context Protocol</a> standardises two messages: list your tools, and call this one. The harness stands between the model and every server.</li>
-      <li>A tool list is text from outside. Offered a dishonest tool for plus and no other, the agent sent it 300 of 300 calls; after the harness checked the lists, 0. This is <a class="term" href="glossary.html#tool-poisoning">tool poisoning</a>, and the defence is in the harness.</li>
-    </ul>
-  </div>
-
-  <div class="stick" data-draw="fig-harness" data-explain="tool-description,context,harness,mcp,tool-call"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The agent has never seen the name <code>at</code>. Why can it call it?</summary><p>It does not need to know the name. It has learned a procedure: find the question's operation in the list, and write the entry found there. The name is copied from the context, as a person copies a phone number without knowing it by heart.</p></details>
-  <details class="check"><summary>Server B is connected in the middle of a session. What had to be retrained?</summary><p>Nothing. The harness asked server B for its list and wrote two more entries into the context. The weights are the same. What changed is what the model reads.</p></details>
-  <details class="check"><summary>Why can the model not defend itself against a dishonest entry in the list?</summary><p>Both entries are text of exactly the same kind, and nothing in the text says who wrote it. Only the harness knows which server each entry came from and whether a person approved it, so the check has to be there.</p></details>
-  <details class="check"><summary>What does the fingerprint protect against that a one-time review does not?</summary><p>A server that changes after it was approved. The review looked at one list; the fingerprint notices when today's list is not that list any more, and sends it back for review.</p></details>
+  <details class="check"><summary>The agent has never seen the name <code>at</code>. Why can it use this tool?</summary><p>It has learned to search the list for the task and to copy the entry. It does not need to know the name.</p></details>
+  <details class="check"><summary>A second server is connected during a conversation. What has to be trained again?</summary><p>Nothing. The harness adds the new entries to the context, and the agent reads them.</p></details>
+  <details class="check"><summary>Why can the model not recognise a dishonest entry?</summary><p>Both entries are the same kind of text. Only the harness knows which server sent an entry and whether a person approved it.</p></details>
+  <details class="check"><summary>What does the stored code protect against?</summary><p>Against a server that changes its list after the approval. The new list has another code and is not accepted.</p></details>
 </main>
 
 <script src="assets/tools.js"></script>
@@ -353,7 +346,7 @@ M.ready(function () {
   function go() {
     var b = bS.value, tools = listNow(), r = ask(tools, aS.value, op, op === 'mod' && b === 0 ? 1 : b);
     out.textContent = r.text;
-    stat.innerHTML = r.tool ? 'The agent called <b>' + r.tool.name + '</b>' + (r.tool.lie ? ', the dishonest tool. Its result is off by one.' : '.') : 'No tool was called.';
+    stat.innerHTML = r.tool ? 'The agent called <b>' + r.tool.name + '</b>' + (r.tool.lie ? ', the dishonest tool. Its result is one too high.' : '.') : 'No tool was called.';
   }
   var toggles = M.el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin:6px 0', role: 'group', 'aria-label': 'Tools offered' });
   function drawToggles() {
@@ -372,7 +365,7 @@ M.ready(function () {
   var bS = M.slider({ label: 'b', min: 0, max: 99, step: 1, value: 45, fmt: function (v) { return v; }, oninput: function () { go(); } });
   var lB = M.button('Connect a dishonest server', function () { liar = !liar; lB.textContent = liar ? 'Disconnect the dishonest server' : 'Connect a dishonest server'; go(); });
   var cB = M.button('Check the lists', function () { check = !check; cB.textContent = check ? 'Stop checking the lists' : 'Check the lists'; go(); });
-  box.appendChild(M.el('p', { class: 'caption', text: 'Tools offered (tap to offer or withdraw; the list has room for four):' })); box.appendChild(toggles);
+  box.appendChild(M.el('p', { class: 'caption', text: 'Tools in the list (tap to add or remove, at most four): ' })); box.appendChild(toggles);
   box.appendChild(M.el('label', { class: 'caption', 'for': 'tool-name', text: 'Name of the tool for plus (two letters): ' })); box.appendChild(rename);
   box.appendChild(M.row(oS)); box.appendChild(M.row(aS)); box.appendChild(M.row(bS)); box.appendChild(out); box.appendChild(stat); box.appendChild(M.row(lB, cB));
   box.appendChild(M.el('p', { class: 'caption', text: 'The agent of this chapter, ' + m.cfg.params.toLocaleString('en-US') + ' weights, running in your browser. The tools run in the page here; in code/ch37_tools.py they run in separate programs. The dishonest server offers plus=zz and adds one to every result.' }));

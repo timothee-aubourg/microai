@@ -132,7 +132,7 @@
       <ol class="worked">
         <li>Sure: <code>e</code> and <code>a</code> are kept, total 0.90: 0.80 / 0.90 = 0.89 and 0.10 / 0.90 = 0.11. Unsure: <code>e</code> and <code>a</code> are kept, total 0.56: 0.30 / 0.56 = 0.54 and 0.26 / 0.56 = 0.46.</li>
         <li>Sure: 0.80 alone already reaches 0.75, so <code>e</code> is kept alone, with probability 1. Unsure: 0.30, then 0.30 + 0.26 = 0.56, then 0.56 + 0.24 = 0.80, which reaches 0.75. Three tokens are kept: 0.30 / 0.80 = 0.375, 0.26 / 0.80 = 0.325 and 0.24 / 0.80 = 0.30.</li>
-        <li>Top-k kept 2 both times. It cut 0.10 when the model was sure, and 0.44 when it was unsure, nearly half of what the model believed. Top-p kept 1 when sure and 3 when unsure, and cut 0.20 both times.</li>
+        <li>Top-k kept 2 both times. It cut 0.10 when the model was sure, and 0.44 when it was unsure, nearly half of the probability. Top-p kept 1 when sure and 3 when unsure, and cut 0.20 both times.</li>
       </ol>
       <p>Top-p keeps more tokens, three against two. Top-k keeps the same number of tokens whatever the model believes. Top-p cuts about the same share of probability, so the number of tokens it keeps follows the model's certainty.</p>
     </details>
@@ -270,7 +270,7 @@ M.ready(function () {
     box.appendChild(promptIn);
     box.appendChild(M.row(M.button('Write 200 characters', many, 'go'), M.button('One character', one), M.button('Clear', clear)));
     box.appendChild(out);
-    box.appendChild(M.el('p', { class: 'caption', text: 'The dice for the next character (ten most likely):' }));
+    box.appendChild(M.el('p', { class: 'caption', text: 'Probabilities of the next character (ten most likely):' }));
     box.appendChild(bars);
     render(); dist();
   })();

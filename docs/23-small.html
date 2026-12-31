@@ -274,7 +274,7 @@ M.ready(function () {
       stat.innerHTML = parts.join(' + ') + ' = <b>' + total + '</b>. The byte is <b>' + total + '</b>, written in bits as ' + ('00000000' + total.toString(2)).slice(-8) + '.';
     }
     box.appendChild(rowEl); box.appendChild(stat);
-    box.appendChild(M.el('p', { class: 'caption', text: 'Each tap goes −1, 0, +1 and round again. The digit is the weight plus 1; the positions are worth 1, 3, 9, 27 and 81.' }));
+    box.appendChild(M.el('p', { class: 'caption', text: 'Each tap changes the value from −1 to 0, +1 and back to −1. The digit is the weight plus 1; the positions are worth 1, 3, 9, 27 and 81.' }));
     show();
   })();
 

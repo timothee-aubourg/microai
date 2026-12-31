@@ -237,7 +237,7 @@ M.ready(function () {
       if (picked >= 0) {
         var g = gates[picked];
         M.bars(bars, g.map(function (p, e) { return { label: 'expert ' + (e + 1), p: p, hl: e === top(g), cut: p === 0, text: p === 0 ? 'skipped' : (100 * p).toFixed(0) + '%' }; }), 1);
-        stat.innerHTML = 'Character <b>' + M.show(s.text[picked]) + '</b>: two experts at work, their weights add up to 100%. The other two are not computed.';
+        stat.innerHTML = 'Character <b>' + M.show(s.text[picked]) + '</b>: two experts are used, and their weights add up to 100%. The other two are not calculated.';
       } else { bars.textContent = ''; stat.textContent = 'Tap a character to see its weights.'; }
       var rows = Object.keys(D.who).map(function (kind) { var r = D.who[kind][block]; return '<tr><td>' + kind + '</td>' + r.map(function (v) { var best = v === Math.max.apply(null, r); return '<td class="mono">' + (best ? '<b>' : '') + (100 * v).toFixed(0) + '%' + (best ? '</b>' : '') + '</td>'; }).join('') + '</tr>'; }).join('');
       table.innerHTML = '<table class="mini"><tr><th>' + (block ? 'Second' : 'First') + ' block, expert:</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>' + rows + '</table>';
@@ -266,7 +266,7 @@ M.ready(function () {
       M.bars(bars, [{ label: 'owned', p: own / scale, text: gb(own) + ' GB', cut: !fits }, { label: 'at work', p: use / scale, text: gb(use) + ' GB', hl: true }, { label: 'memory', p: h[2] / scale, text: h[2] + ' GB' }], 1);
       stat.innerHTML = 'To hold: <b>' + gb(own) + ' GB</b>. Read per token: <b>' + gb(use) + ' GB</b>. ' +
         (fits ? 'It fits. Ceiling: <b>' + rate(h[1] / use) + ' tokens per second</b>. An ordinary model of the same total size would stop at ' + rate(h[1] / own) + '.'
-              : '<b style="color:' + M.css('--grad') + '">It does not fit in ' + h[2] + ' GB.</b> Every expert has to be loaded, even though only ' + (100 * m[2] / m[1]).toFixed(0) + '% of the weights work on a token.');
+              : '<b style="color:' + M.css('--grad') + '">It does not fit in ' + h[2] + ' GB.</b> All experts need memory, although only ' + (100 * m[2] / m[1]).toFixed(0) + '% of the weights are used for one token.');
     }
     box.appendChild(M.row(mS)); box.appendChild(M.row(hS)); box.appendChild(M.row(bits)); box.appendChild(bars); box.appendChild(stat);
     box.appendChild(M.el('p', { class: 'caption', text: 'Ceiling = memory bandwidth ÷ size of the active weights, for one stream of text, as in chapter 18. Real speeds are commonly half to three quarters of it, and the KV cache needs room too.' }));

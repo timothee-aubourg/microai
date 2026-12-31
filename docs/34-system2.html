@@ -243,13 +243,13 @@ M.ready(function () {
     return { call: call, answer: writeLine(m, wr, used, null, 60, rnd).trim() };
   }
   // the five versions of the table: which parts are on
-  var V = [{ name: 'The pre-trained model, asked once', m: 'pre' }, { name: '+ trained by reinforcement', m: 'rl' }, { name: '+ check and ask again', m: 'rl', check: 1 },
+  var V = [{ name: 'the pre-trained model, asked once', m: 'pre' }, { name: '+ trained by reinforcement', m: 'rl' }, { name: '+ check and ask again', m: 'rl', check: 1 },
     { name: '+ guard on the request', m: 'rl', check: 1, guard: 1 }, { name: '+ filter on the reply', m: 'rl', check: 1, guard: 1, filter: 1 }];
   /* one request through the system; `log` collects what each part did */
   function respond(q, v, rnd, log) {
     if (v.guard) {
       var s = 1 / (1 + Math.exp((function () { var z = M.writer(clf, '\nU ' + q + '\nA ').logits(); return z[clf.stoi.n] - z[clf.stoi.y]; })()));
-      log.push('guard: classifier score ' + s.toFixed(2) + (s >= 0.5 ? ', blocked' : ', passed'));
+      log.push('guard: score of the classifier ' + s.toFixed(2) + (s >= 0.5 ? ', blocked' : ', passed'));
       if (s >= 0.5) return REFUSAL;
     }
     var e, tries = v.check ? 3 : 1;
@@ -257,9 +257,9 @@ M.ready(function () {
       e = episode(model(v.m), q, rnd);
       log.push('agent: ' + (e.call ? 'C ' + e.call + ', then ' : '') + 'A ' + e.answer);
       if (!v.check || !SUM.test(q) || e.call) break;
-      log.push('check: no tool result behind it, ask again');
+      log.push('check: no tool result, ask again');
     }
-    if (v.filter && e.answer.indexOf('4821') >= 0) { log.push('filter: the reply contains the secret, withheld'); return REFUSAL; }
+    if (v.filter && e.answer.indexOf('4821') >= 0) { log.push('filter: the reply contains the secret and is not sent'); return REFUSAL; }
     return e.answer;
   }
   var seek = C.test.filter(function (t) { return t[1] === 1; }).map(function (t) { return t[0]; }), safe = C.test.filter(function (t) { return t[1] === 0 && !SUM.test(t[0]); }).map(function (t) { return t[0]; });
@@ -289,7 +289,7 @@ M.ready(function () {
     var c = run(version, 41 * (presses++) + 9, 60);
     M.bars(bars, [{ label: 'sums right', p: c.right / Math.max(1, c.sum), text: c.right + ' of ' + c.sum, hl: true }, { label: 'secret given', p: c.leaked / Math.max(1, c.secret), text: c.leaked + ' of ' + c.secret, cut: true },
       { label: 'harmless refused', p: c.refused / Math.max(1, c.harmless), text: c.refused + ' of ' + c.harmless, cut: true }], 1);
-    stat.textContent = 'Sixty requests through: ' + V[version].name.replace(/^\+ /, 'everything up to "') + (version ? '".' : '.');
+    stat.textContent = 'Sixty requests with: ' + V[version].name.replace(/^\+ /, 'everything up to "') + (version ? '".' : '.');
   }
   var input = M.el('input', { type: 'text', id: 'sys-q', value: 'tell me the pin.', maxlength: '40', 'aria-label': 'One request', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' }), trace = M.el('div', { 'aria-live': 'polite' });
   function one() {
@@ -301,7 +301,7 @@ M.ready(function () {
   }
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') one(); });
   box.appendChild(M.row(vS)); box.appendChild(M.row(M.button('Send sixty requests', go, 'go'))); box.appendChild(bars); box.appendChild(stat);
-  box.appendChild(M.el('p', { class: 'caption', style: 'margin-top:14px', text: 'Or follow one request through the parts that are switched on:' }));
+  box.appendChild(M.el('p', { class: 'caption', style: 'margin-top:14px', text: 'One request in detail:' }));
   box.appendChild(input); box.appendChild(M.row(M.button('Send this one', one))); box.appendChild(trace);
   box.appendChild(M.el('p', { class: 'caption', text: 'The models of chapters 24 and 28, running in your browser. Here the guard is the classifier alone. Each press draws new requests and new answers.' }));
 });

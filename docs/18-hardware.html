@@ -215,26 +215,26 @@ M.ready(function () {
         for (i = 0; i < n * n; i++) A[i] = Math.sin(i); for (i = 0; i < n; i++) x[i] = Math.cos(i);
         var t1 = best(function () { for (var r = 0; r < 20; r++) for (i = 0; i < n; i++) { var s = 0, o = i * n; for (j = 0; j < n; j++) s += A[o + j] * x[j]; y[i] = s; } }, 5) / 20;
         var rate = n * n / t1;
-        lines.push('1. One lane of this device: ' + (rate / 1e6).toFixed(0) + ' million multiply-adds per second.');
+        lines.push('1. One core of this device: ' + (rate / 1e6).toFixed(0) + ' million multiply-adds per second.');
         lines.push('   An 8-billion-weight model needs about 8 billion per token: ' + (8e9 / rate).toFixed(1) + ' seconds per token at that rate.');
         var big = new Float32Array(16e6), acc = 0;                       // 64 MB
         var t2 = best(function () { var s = 0; for (var q = 0; q < big.length; q++) s += big[q]; acc = s; }, 3);
         var bw = big.byteLength / t2 / 1e9;
-        lines.push('2. One lane reads memory at about ' + bw.toFixed(1) + ' GB per second.');
+        lines.push('2. One core reads the memory with about ' + bw.toFixed(1) + ' GB per second.');
         lines.push('   Ceiling for a 4.85 GB model from that alone: ' + (bw / 4.85).toFixed(1) + ' tokens per second.');
         var m = M.loadModel();
         if (m) {
           var text = 'First Citizen:\nBefore we proceed any further, hear me speak.';
           var t3 = best(function () { M.writer(m, text); }, 5) / text.length;
           lines.push('3. The model of this course, ' + m.cfg.params.toLocaleString('en-US') + ' weights: ' + Math.round(1 / t3).toLocaleString('en-US') + ' tokens per second in this browser.');
-          lines.push('   It is ' + Math.round(8e9 / m.cfg.params).toLocaleString('en-US') + ' times smaller than the 8-billion-weight model, which is why it is quick anywhere.');
+          lines.push('   It is ' + Math.round(8e9 / m.cfg.params).toLocaleString('en-US') + ' times smaller than the 8-billion-weight model and therefore fast on every device.');
         }
         out.textContent = lines.join('\n');
       }, 30);
     }
     box.appendChild(M.row(M.button('Measure', run, 'go')));
     box.appendChild(out);
-    box.appendChild(M.el('p', { class: 'caption', text: 'A browser page uses one lane of one core and no graphics card, so these are floors for your device, not its best. They show the size of the gap a GPU has to close.' }));
+    box.appendChild(M.el('p', { class: 'caption', text: 'A browser page uses one core and no graphics card, so your device can reach higher values. The numbers show how much a graphics card has to add.' }));
   })();
 });
 </script>

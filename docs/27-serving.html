@@ -243,14 +243,14 @@ M.ready(function () {
   }
   M.serveRun = function (r, load) { regime = r; return run(load); };
   var rS = M.select('Model', [['large', 'Large: pass times of the 1 GB matrix'], ['small', 'Small: pass times of the course model']], function (v) { regime = v; show(); });
-  var sl = M.slider({ label: 'Arrivals, as a share of what one-at-a-time can finish', min: 0.25, max: 4, step: 0.25, value: 0.5, fmt: function (v) { return Math.round(100 * v) + '%'; }, oninput: show });
+  var sl = M.slider({ label: 'Arrivals, compared with what is possible one at a time', min: 0.25, max: 4, step: 0.25, value: 0.5, fmt: function (v) { return Math.round(100 * v) + '%'; }, oninput: show });
   var bars = M.el('div'), stat = M.el('p', { class: 'readout' });
   function secs(v) { return v >= 100 ? v.toFixed(0) + ' s' : v >= 10 ? v.toFixed(1) + ' s' : v.toFixed(2) + ' s'; }
   function show() {
     var r = run(sl.value), top = Math.max(r.one.slow, r.many.slow);
     M.bars(bars, [{ label: 'one at a time, typical', p: r.one.typical / top, text: secs(r.one.typical), cut: true }, { label: 'one at a time, slowest 5%', p: r.one.slow / top, text: secs(r.one.slow), cut: true },
       { label: 'sixteen together, typical', p: r.many.typical / top, text: secs(r.many.typical), hl: true }, { label: 'sixteen together, slowest 5%', p: r.many.slow / top, text: secs(r.many.slow), hl: true }], 1);
-    stat.textContent = (sl.value * r.alone).toFixed(2) + ' requests arrive per second. One at a time, this server can finish ' + r.alone.toFixed(2) + ' per second' + (sl.value > 1 ? ', so its line keeps growing.' : '.');
+    stat.textContent = (sl.value * r.alone).toFixed(2) + ' requests arrive per second. One at a time, this server can finish ' + r.alone.toFixed(2) + ' per second' + (sl.value > 1 ? ', so the queue becomes longer and longer.' : '.');
   }
   box.appendChild(M.row(rS)); box.appendChild(M.row(sl)); box.appendChild(bars); box.appendChild(stat);
   box.appendChild(M.el('p', { class: 'caption', text: 'How long a request takes from arrival to its last token, over 2,000 requests of 48 tokens arriving at random. Simulated in your browser with the pass times measured by code/ch27_serve.py.' }));

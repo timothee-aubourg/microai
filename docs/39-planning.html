@@ -25,19 +25,129 @@
 <main>
   <p class="where">Chapter 39</p>
   <h1>Planning</h1>
-  <p class="question">A job takes four tool calls, and each needs the result of the one before. Should the model decide one call at a time, or write the whole plan first?</p>
-
-  <p>The agent of chapter 19 answers one sum with one tool call. Real jobs take several calls, and the result of one is often an input of the next: find the file, then read it, then change a line in it. This chapter trains an agent for jobs like that and compares the two shapes such an agent can take.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p><dfn>Step by step</dfn>: the model writes one call, the harness runs it and writes the result into the context, and the model writes the next call having read that result. It is the loop of chapter 15, sometimes called ReAct.</p>
-    <p><dfn>Plan first</dfn>: the model writes every call at once, as a <dfn>plan</dfn>, before any of them runs. The harness then runs the plan without asking the model again. Later steps refer to earlier results by number.</p>
-    <p>A <dfn>checkpoint</dfn> is a saved record of the work done so far, from which a job can resume after a crash instead of starting again.</p>
+  <p>Many tasks need several tool calls, and a call often uses the result of the one before. An agent can decide on each call only after reading the last result. It can also write a complete plan at the beginning, which the harness then carries out. This chapter compares both ways: how often they are right, how much they cost, and which tasks each of them can solve.</p>
+  
+  <h2>One task, two ways</h2>
+  <p>The task is <code>what is 23 times 45 minus 17?</code>, calculated from left to right. It needs two calls.</p>
+  <figure class="fig" id="fig-shapes">
+    <svg class="wide-art" viewBox="0 0 760 240" role="img" aria-labelledby="f39a">
+      <title id="f39a">Step by step: the model and the tools take turns, three model passes for a job of two links, and the model reads every result. Plan first: one model pass writes the whole plan, the harness runs both steps, and the model reads no intermediate result.</title>
+      <defs><marker id="c39a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+      <g class="t-small">
+      <text x="16" y="30" class="t-muted">step by step</text>
+      <rect x="16" y="42" width="120" height="34" rx="6" class="bx-fwd"/><text x="76" y="64" text-anchor="middle" class="t-mono">C mul 23 45</text>
+      <rect x="152" y="42" width="100" height="34" rx="6" class="bx-soft"/><text x="202" y="64" text-anchor="middle" class="t-mono">R 1035</text>
+      <rect x="268" y="42" width="140" height="34" rx="6" class="bx-fwd"/><text x="338" y="64" text-anchor="middle" class="t-mono">C sub 1035 17</text>
+      <rect x="424" y="42" width="100" height="34" rx="6" class="bx-soft"/><text x="474" y="64" text-anchor="middle" class="t-mono">R 1018</text>
+      <rect x="540" y="42" width="100" height="34" rx="6" class="bx-fwd"/><text x="590" y="64" text-anchor="middle" class="t-mono">A 1018.</text>
+      <text x="16" y="100" class="t-muted">3 passes of the model; it reads each result before the next call</text>
+      <text x="16" y="150" class="t-muted">plan first</text>
+      <rect x="16" y="162" width="250" height="34" rx="6" class="bx-fwd"/><text x="141" y="184" text-anchor="middle" class="t-mono">P mul 23 45, sub $1 17</text>
+      <rect x="282" y="162" width="200" height="34" rx="6" class="bx-soft"/><text x="382" y="184" text-anchor="middle">harness: 1035, then 1018</text>
+      <rect x="498" y="162" width="100" height="34" rx="6" class="bx"/><text x="548" y="184" text-anchor="middle" class="t-mono">R 1018</text>
+      <text x="16" y="220" class="t-muted">1 pass; the plan is fixed before anything runs</text>
+      </g>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 400" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="100" y="16" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">step by step</text><text x="300" y="16" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">plan first</text><line x1="200" y1="6" x2="200" y2="392" stroke="var(--line)" stroke-width="1"/><rect x="10" y="28" width="180" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.2" stroke="var(--fwd)" stroke-width="1.5"/><text x="100" y="50" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">C mul 23 45</text><line x1="100" y1="63" x2="100" y2="73" stroke="var(--muted)" stroke-width="2"/><path d="M100.0,78.0 L103.5,70.8 L96.5,70.8 z" fill="var(--muted)"/><rect x="10" y="80" width="180" height="34" rx="5" fill="var(--muted)" fill-opacity="0.08" stroke="var(--muted)" stroke-width="1.5"/><text x="100" y="102" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">R 1035</text><line x1="100" y1="115" x2="100" y2="125" stroke="var(--muted)" stroke-width="2"/><path d="M100.0,130.0 L103.5,122.8 L96.5,122.8 z" fill="var(--muted)"/><rect x="10" y="132" width="180" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.2" stroke="var(--fwd)" stroke-width="1.5"/><text x="100" y="154" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">C sub 1035 17</text><line x1="100" y1="167" x2="100" y2="177" stroke="var(--muted)" stroke-width="2"/><path d="M100.0,182.0 L103.5,174.8 L96.5,174.8 z" fill="var(--muted)"/><rect x="10" y="184" width="180" height="34" rx="5" fill="var(--muted)" fill-opacity="0.08" stroke="var(--muted)" stroke-width="1.5"/><text x="100" y="206" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">R 1018</text><line x1="100" y1="219" x2="100" y2="229" stroke="var(--muted)" stroke-width="2"/><path d="M100.0,234.0 L103.5,226.8 L96.5,226.8 z" fill="var(--muted)"/><rect x="10" y="236" width="180" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.2" stroke="var(--fwd)" stroke-width="1.5"/><text x="100" y="258" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">A 1018.</text><rect x="210" y="28" width="180" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.2" stroke="var(--fwd)" stroke-width="1.5"/><text x="300" y="50" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">P mul 23 45, sub $1 17</text><line x1="300" y1="63" x2="300" y2="73" stroke="var(--muted)" stroke-width="2"/><path d="M300.0,78.0 L303.5,70.8 L296.5,70.8 z" fill="var(--muted)"/><rect x="210" y="80" width="180" height="34" rx="5" fill="var(--muted)" fill-opacity="0.08" stroke="var(--muted)" stroke-width="1.5"/><text x="300" y="102" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">1035, then 1018</text><line x1="300" y1="115" x2="300" y2="125" stroke="var(--muted)" stroke-width="2"/><path d="M300.0,130.0 L303.5,122.8 L296.5,122.8 z" fill="var(--muted)"/><rect x="210" y="132" width="180" height="34" rx="5" fill="var(--muted)" fill-opacity="0.08" stroke="var(--muted)" stroke-width="1.5"/><text x="300" y="154" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:500;font-family:var(--mono)">R 1018</text><text x="100" y="300" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">3 passes of the model</text><text x="300" y="300" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">1 pass of the model</text><text x="100" y="320" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">it reads every result</text><text x="300" y="320" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">it sees no result before</text><text x="300" y="337" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">the plan is complete</text><rect x="80" y="360" width="14" height="14" rx="3" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><text x="100" y="372" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">model</text><rect x="200" y="360" width="14" height="14" rx="3" fill="var(--muted)" fill-opacity="0.15" stroke="var(--muted)" stroke-width="1.5"/><text x="220" y="372" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">harness and tools</text></svg></div>
+    <figcaption><b>Step by step and plan first.</b> C is a call, R a result, A the answer and P a plan.</figcaption>
+  </figure>
+  <p>In the first way, the model writes one call, reads the result and then writes the next call. This is the loop of chapter 15, also known as ReAct.</p>
+  <p>In the second way, it writes all calls at once, as a <dfn>plan</dfn>. The text <code>$1</code> means "the result of step 1".</p>
+  
+  <h2>Both ways are right</h2>
+  <p>A new agent learned both ways from 40,000 conversations. It received 800 questions with one to four calls.</p>
+  <table class="mini"><tr><th>Way</th><th>Right answers of 800</th></tr><tr><td>step by step</td><td>797</td></tr><tr><td>plan first</td><td>799</td></tr></table>
+  <p>For these tasks, the two ways differ in their cost and hardly in their quality.</p>
+  
+  <h2>The plan costs less</h2>
+  <figure class="fig"><svg viewBox="0 0 400 258" role="img" aria-labelledby="sv-plancost" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-plancost">Characters read for 1 to 4 calls. Step by step: 48, 76, 103, 131. Plan first: 35, 55, 74, 93.</title><rect x="14" y="4" width="12" height="12" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="31" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">step by step</text><rect x="140" y="4" width="12" height="12" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="157" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">plan first</text><text x="386" y="15" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">passes</text><text x="14" y="52" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">1 call</text><rect x="72" y="28" width="91.2" height="18" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="169.2" y="42" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:600">48</text><text x="378" y="42" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">2</text><rect x="72" y="50" width="66.5" height="18" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="144.5" y="64" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:600">35</text><text x="378" y="64" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">1</text><text x="14" y="110" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">2 calls</text><rect x="72" y="86" width="144.4" height="18" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="222.4" y="100" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:600">76</text><text x="378" y="100" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">3</text><rect x="72" y="108" width="104.5" height="18" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="182.5" y="122" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:600">55</text><text x="378" y="122" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">1</text><text x="14" y="168" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">3 calls</text><rect x="72" y="144" width="195.7" height="18" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="273.7" y="158" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:600">103</text><text x="378" y="158" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">4</text><rect x="72" y="166" width="140.6" height="18" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="218.6" y="180" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:600">74</text><text x="378" y="180" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">1</text><text x="14" y="226" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">4 calls</text><rect x="72" y="202" width="248.9" height="18" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="326.9" y="216" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:600">131</text><text x="378" y="216" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">5</text><rect x="72" y="224" width="176.7" height="18" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="254.7" y="238" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:600">93</text><text x="378" y="238" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">1</text></svg><figcaption><b>Characters read for each question.</b> The numbers on the right count the passes through the model.</figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Links</th><th>Step by step: right, of 200</th><th>characters read</th><th>passes</th><th>Plan first: right, of 200</th><th>characters read</th><th>passes</th></tr>
+    <tr><td>1</td><td class="mono">200</td><td class="mono">48</td><td class="mono">2</td><td class="mono">200</td><td class="mono">35</td><td class="mono">1</td></tr>
+    <tr><td>2</td><td class="mono">200</td><td class="mono">76</td><td class="mono">3</td><td class="mono">199</td><td class="mono">55</td><td class="mono">1</td></tr>
+    <tr><td>3</td><td class="mono">199</td><td class="mono">103</td><td class="mono">4</td><td class="mono">200</td><td class="mono">74</td><td class="mono">1</td></tr>
+    <tr><td>4</td><td class="mono">198</td><td class="mono">131</td><td class="mono">5</td><td class="mono">200</td><td class="mono">93</td><td class="mono">1</td></tr>
+  </table></div>
+  </details>
+  <p>Step by step, the model is called again after every result and reads the whole conversation each time. With a plan, one pass is enough.</p>
+  <p>In large systems, each pass is a separate request with its own waiting time and price.</p>
+  
+  <h2>What a plan cannot do</h2>
+  <p>A plan is written before the first result exists. This works if the task itself already names all steps.</p>
+  <table class="mini"><tr><th>Task</th><th>Can it be planned completely?</th></tr><tr><td>add 12 and 30, multiply by 4</td><td>yes</td></tr><tr><td>find the test that fails, then repair the error</td><td>no, the error is not known yet</td></tr><tr><td>search the documents and answer from them</td><td>no, only the search</td></tr></table>
+  <p>Many agents therefore combine both ways. They write a short list of steps in words, work on one step at a time, and change the list when a result makes this necessary. Our small agent was not trained to do this.</p>
+  
+  <h2>Compare both ways</h2>
+  <p>Start with one call and then choose four. Compare the characters and the passes.</p>
+  <section class="bench" id="w-plan">
+    <h3>One task, two ways</h3>
+  </section>
+  <p>Each further call adds about 28 characters step by step, and about 19 with a plan.</p>
+  
+  <h2>Long tasks fail more often</h2>
+  <p>A task is right only if all its steps are right. If each step is right with a probability of 98 percent, ten steps are right with 82 percent and fifty with only 36.</p>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-longjob" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-longjob">Probability that a job is completely right against the number of steps. With 98 percent per step: 82 percent after 10 steps, 36 percent after 50. With 99.9 percent per step: 95 percent after 50.</title><line x1="40" y1="206" x2="388" y2="206" stroke="var(--line)" stroke-width="1"/><text x="34" y="210" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="40" y1="115" x2="388" y2="115" stroke="var(--line)" stroke-width="1"/><text x="34" y="119" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">50</text><line x1="40" y1="24" x2="388" y2="24" stroke="var(--line)" stroke-width="1"/><text x="34" y="28" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">100</text><line x1="40" y1="206" x2="388" y2="206" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><text x="109.6" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">10</text><text x="179.2" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">20</text><text x="248.8" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">30</text><text x="318.4" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">40</text><text x="388" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">50</text><text x="214" y="242" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">steps</text><text x="40" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">complete job right (percent)</text><polyline points="40.0,24.0 47.0,24.2 53.9,24.4 60.9,24.5 67.8,24.7 74.8,24.9 81.8,25.1 88.7,25.3 95.7,25.5 102.6,25.6 109.6,25.8 116.6,26.0 123.5,26.2 130.5,26.4 137.4,26.5 144.4,26.7 151.4,26.9 158.3,27.1 165.3,27.2 172.2,27.4 179.2,27.6 186.2,27.8 193.1,28.0 200.1,28.1 207.0,28.3 214.0,28.5 221.0,28.7 227.9,28.9 234.9,29.0 241.8,29.2 248.8,29.4 255.8,29.6 262.7,29.7 269.7,29.9 276.6,30.1 283.6,30.3 290.6,30.4 297.5,30.6 304.5,30.8 311.4,31.0 318.4,31.1 325.4,31.3 332.3,31.5 339.3,31.7 346.2,31.8 353.2,32.0 360.2,32.2 367.1,32.4 374.1,32.5 381.0,32.7 388.0,32.9" fill="none" stroke="var(--ok)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="40.0,24.0 47.0,27.6 53.9,31.2 60.9,34.7 67.8,38.1 74.8,41.5 81.8,44.8 88.7,48.0 95.7,51.2 102.6,54.3 109.6,57.3 116.6,60.3 123.5,63.2 130.5,66.0 137.4,68.8 144.4,71.6 151.4,74.3 158.3,76.9 165.3,79.5 172.2,82.0 179.2,84.5 186.2,86.9 193.1,89.3 200.1,91.6 207.0,93.9 214.0,96.2 221.0,98.4 227.9,100.5 234.9,102.6 241.8,104.7 248.8,106.7 255.8,108.7 262.7,110.7 269.7,112.6 276.6,114.4 283.6,116.3 290.6,118.1 297.5,119.8 304.5,121.5 311.4,123.2 318.4,124.9 325.4,126.5 332.3,128.1 339.3,129.7 346.2,131.2 353.2,132.7 360.2,134.1 367.1,135.6 374.1,137.0 381.0,138.4 388.0,139.7" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="40.0,24.0 47.0,33.1 53.9,41.7 60.9,50.0 67.8,57.8 74.8,65.2 81.8,72.2 88.7,78.9 95.7,85.3 102.6,91.3 109.6,97.0 116.6,102.5 123.5,107.7 130.5,112.6 137.4,117.2 144.4,121.7 151.4,125.9 158.3,129.9 165.3,133.7 172.2,137.3 179.2,140.8 186.2,144.0 193.1,147.1 200.1,150.1 207.0,152.9 214.0,155.5 221.0,158.0 227.9,160.4 234.9,162.7 241.8,164.9 248.8,166.9 255.8,168.9 262.7,170.7 269.7,172.5 276.6,174.2 283.6,175.8 290.6,177.3 297.5,178.7 304.5,180.1 311.4,181.4 318.4,182.6 325.4,183.8 332.3,184.9 339.3,185.9 346.2,186.9 353.2,187.9 360.2,188.8 367.1,189.7 374.1,190.5 381.0,191.3 388.0,192.0" fill="none" stroke="var(--grad)" stroke-width="2.5" stroke-linejoin="round"/><text x="381.04" y="54.918" text-anchor="end" style="fill:var(--ok);font-size:13px;font-weight:600">99.9 % per step</text><text x="381.04" y="102.26" text-anchor="end" style="fill:var(--fwd);font-size:13px;font-weight:600">98 % per step</text><text x="207.04" y="176.88" text-anchor="end" style="fill:var(--grad);font-size:13px;font-weight:600">95 %</text><circle cx="109.6" cy="57.306" r="4" fill="var(--fwd)"/><text x="117.6" y="53.306" text-anchor="start" style="fill:var(--fwd);font-size:13px;font-weight:600">82 %</text></svg><figcaption><b>The effect of many steps.</b> The steps are assumed to fail independently.</figcaption></figure>
+  <p>A long task therefore needs very reliable steps.</p>
+  
+  <h2>Save the state</h2>
+  <p>A long task can also be interrupted, for example when the computer restarts. A <dfn>checkpoint</dfn> is a saved state from which the work can continue.</p>
+  <p>In the test, the agent answered 20 questions in a row. Before each question, the program could crash.</p>
+  <figure class="fig"><svg viewBox="0 0 400 212" role="img" aria-labelledby="sv-checkpt" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-checkpt">Model passes for a job of 20 questions. Crash probability 2 percent: 64 without and 55 with saving. 5 percent: 103 and 55. 10 percent: 164 and 55.</title><rect x="14" y="4" width="12" height="12" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="31" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">from the beginning</text><rect x="170" y="4" width="12" height="12" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="187" y="15" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">from the saved state</text><text x="14" y="56" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:600">2 %</text><rect x="64" y="30" width="112" height="19" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="182" y="45" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">64</text><rect x="64" y="53" width="96.25" height="19" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="166.25" y="68" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">55</text><text x="14" y="116" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:600">5 %</text><rect x="64" y="90" width="180.25" height="19" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="250.25" y="105" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">103</text><rect x="64" y="113" width="96.25" height="19" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="166.25" y="128" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">55</text><text x="14" y="176" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:600">10 %</text><rect x="64" y="150" width="287" height="19" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="357" y="165" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">164</text><rect x="64" y="173" width="96.25" height="19" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="166.25" y="188" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">55</text></svg><figcaption><b>Passes needed for the whole task.</b> The percentage is the probability of a crash before each question.</figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Chance of a crash before each question</th><th>Model passes, no checkpoint</th><th>Model passes, with a checkpoint</th></tr>
+    <tr><td>0.02</td><td class="mono">64</td><td class="mono">55</td></tr>
+    <tr><td>0.05</td><td class="mono">103</td><td class="mono">55</td></tr>
+    <tr><td>0.10</td><td class="mono">164</td><td class="mono">55</td></tr>
+  </table></div>
+  </details>
+  <p>Without a crash, the task needs 55 passes. With a saved state, crashes do not increase this number. Without it, the work starts again from the first question, and with frequent crashes it takes three times as many passes.</p>
+  <p>Real agents save their progress in files: notes, a list of open tasks and versions of the code. A new session reads these files and continues.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 15 minutes</p>
+    <p>Take the task <code>what is 12 plus 30 times 4 minus 8?</code>, calculated from left to right. Write it in both ways and count the passes. Then calculate the effect of two crashes on ten such questions.</p>
+    <p class="predict"><b>Estimate first.</b> The task is interrupted by two crashes. How much more does it cost without a checkpoint: a little more, twice as much, or ten times as much?</p>
+    <ol>
+      <li>Write the conversation step by step. Then write the other one with a plan, up to the end of the plan.</li>
+      <li>Count the passes and the characters in both ways. Count every character including the spaces, one more for the end of each line, and one for the empty line at the beginning. For the example of this chapter, this gives 81 and 56.</li>
+      <li>The whole task has 10 questions like this one. The program crashes just before question 4 and again just before question 8. How many passes are needed in each way, without and with a checkpoint?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>Step by step: <code>U what is 12 plus 30 times 4 minus 8?</code>, <code>C add 12 30</code>, <code>R 42</code>, <code>C mul 42 4</code>, <code>R 168</code>, <code>C sub 168 8</code>, <code>R 160</code>, <code>A 160.</code> Plan first: the same <code>U</code> line, then <code>P add 12 30, mul $1 4, sub $2 8</code>, and the harness runs it: 42, 168, 160.</li>
+        <li>Step by step: one pass for each call and one for the answer, 4 passes. Characters: 1 + 38 + 12 + 5 + 11 + 6 + 12 + 6 + 7 = 98. Plan first: 1 pass, and 1 + 38 + 32 = 71 characters.</li>
+        <li>Step by step, each question needs 4 passes. Without a checkpoint, questions 1 to 3 are done and lost (12 passes), then questions 1 to 7 (28), and finally all ten (40). This gives 80 passes. With a checkpoint, each question is done once: 40 passes. With a plan, each question needs 1 pass: 3 + 7 + 10 = 20 without a checkpoint and 10 with one.</li>
+      </ol>
+      <p>Without a checkpoint, the task costs twice as much: 80 passes in place of 40 step by step. The second crash was more expensive than the first, because more work had already been done. With a plan and a checkpoint, 10 passes are enough.</p>
+    </details>
+  </section>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, slips of paper, a calculator, a die · about 10 minutes</p>
+    <p>Play both ways with the task <code>what is 12 plus 30 times 4 minus 8?</code></p>
+    <ol>
+      <li>One of you is the <b>model</b>. You may only write on slips and hand them over; you never touch the calculator. The other is the <b>harness</b>: you alone run calls, on the calculator. Every slip the model writes is one pass.</li>
+      <li><b>Step by step.</b> The model writes one call, <code>C add 12 30</code>. The harness runs it and hands back a slip with the result, <code>R 42</code>. The model reads it and writes the next call, until it can write the answer. Count the slips the model wrote.</li>
+      <li><b>Plan first.</b> The model writes the whole plan on one slip, <code>P add 12 30, mul $1 4, sub $2 8</code>, and hands it over. The harness runs every step without asking the model again. Count the slips.</li>
+      <li>Now a new task: "roll the die; if the roll is even, add 10 to it, otherwise multiply it by 3". The die is a tool: only the harness rolls it. Try it plan first: write every call on one slip before the roll.</li>
+    </ol>
+    <p>The plan needed one slip, and the other way needed four. For the task with the die, a complete plan is impossible, because the second call depends on the number that was rolled.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li><a class="term" href="glossary.html#step-by-step">Step by step</a>, the model reads each result before it writes the next call.</li>
+      <li>With a <a class="term" href="glossary.html#plan">plan</a>, it writes all calls at once, and the harness carries them out.</li>
+      <li>The two ways gave 797 and 799 right answers of 800. For four calls, the plan needed one pass, not five.</li>
+      <li>A plan cannot use a result that does not exist yet. Such tasks need the loop or a changing plan.</li>
+      <li>A <a class="term" href="glossary.html#checkpoint">checkpoint</a> saves the finished work. With frequent crashes, the task needed 55 passes in place of 164.</li>
+    </ul>
   </div>
-
-  <h3>The new agent</h3>
-  <p>Our jobs are chains of sums, worked from left to right like a pocket calculator: <code>what is 23 times 45 minus 17?</code> means (23 × 45) − 17. Each link needs a call, and every call after the first uses the result of the one before. <code>code/ch39_plan.py</code> trains a model of 161,728 weights from random numbers, for 8,000 steps (about 45 minutes on a laptop), on 40,000 conversations of three kinds: chains of one to four links done step by step, the same done with a plan, and conversations with notes, which chapter 42 uses. Some step-by-step conversations include a tool that answers <code>error busy</code>, which chapter 40 uses.</p>
-  <pre class="code" data-src="ch39_plan.py#chain">def chain(rng, links, test=False):
+  <div class="note">
+    <h3>The two kinds of conversation in code</h3>
+<pre class="code" data-src="ch39_plan.py#chain">def chain(rng, links, test=False):
     """Numbers and operations for one question, and every value along the way, left to right."""
     while True:
         nums = [int(x) for x in rng.integers(100, size=links + 1)]
@@ -71,47 +181,12 @@ def plan_first(nums, ops, values):
     """The conversation with a plan: every call at once, then only the final result."""
     steps = [f'{WORDS[ops[0]]} {nums[0]} {nums[1]}'] + [f'{WORDS[op]} ${i} {n}' for i, (op, n) in enumerate(zip(ops[1:], nums[2:]), 1)]
     return ['P ' + ', '.join(steps), f'R {values[-1]}', f'A {values[-1]}.']</pre>
-  <p class="src">From <code>code/ch39_plan.py</code>. <code>step_by_step</code> and <code>plan_first</code> write the same job as the two kinds of conversation the model learns.</p>
-
-  <h3>By hand: one job, both ways</h3>
-  <p>Step by step, the context grows by one call and one result per link:</p>
-  <pre class="code" data-lang="text">U what is 23 times 45 minus 17?
-C mul 23 45
-R 1035
-C sub 1035 17
-R 1018
-A 1018.</pre>
-  <p>Plan first, the model writes one line and is done. <code>$1</code> means "the result of step 1". The harness runs the steps and writes only the final result:</p>
-  <pre class="code" data-lang="text">U what is 23 times 45 minus 17?
-P mul 23 45, sub $1 17
-                    (the harness runs it: 1035, then 1018)</pre>
-  <p>Both give 1018. Step by step took three passes of the model, and by the end its context held 81 characters. Plan first took one pass and 56 characters. The plan is shorter because no result in the middle is written into the context for the model to read.</p>
-
-  <figure class="fig" id="fig-shapes">
-    <svg viewBox="0 0 760 240" role="img" aria-labelledby="f39a">
-      <title id="f39a">Step by step: the model and the tools take turns, three model passes for a job of two links, and the model reads every result. Plan first: one model pass writes the whole plan, the harness runs both steps, and the model reads no intermediate result.</title>
-      <defs><marker id="c39a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
-      <g class="t-small">
-      <text x="16" y="30" class="t-muted">step by step</text>
-      <rect x="16" y="42" width="120" height="34" rx="6" class="bx-fwd"/><text x="76" y="64" text-anchor="middle" class="t-mono">C mul 23 45</text>
-      <rect x="152" y="42" width="100" height="34" rx="6" class="bx-soft"/><text x="202" y="64" text-anchor="middle" class="t-mono">R 1035</text>
-      <rect x="268" y="42" width="140" height="34" rx="6" class="bx-fwd"/><text x="338" y="64" text-anchor="middle" class="t-mono">C sub 1035 17</text>
-      <rect x="424" y="42" width="100" height="34" rx="6" class="bx-soft"/><text x="474" y="64" text-anchor="middle" class="t-mono">R 1018</text>
-      <rect x="540" y="42" width="100" height="34" rx="6" class="bx-fwd"/><text x="590" y="64" text-anchor="middle" class="t-mono">A 1018.</text>
-      <text x="16" y="100" class="t-muted">3 passes of the model; it reads each result before the next call</text>
-      <text x="16" y="150" class="t-muted">plan first</text>
-      <rect x="16" y="162" width="250" height="34" rx="6" class="bx-fwd"/><text x="141" y="184" text-anchor="middle" class="t-mono">P mul 23 45, sub $1 17</text>
-      <rect x="282" y="162" width="200" height="34" rx="6" class="bx-soft"/><text x="382" y="184" text-anchor="middle">harness: 1035, then 1018</text>
-      <rect x="498" y="162" width="100" height="34" rx="6" class="bx"/><text x="548" y="184" text-anchor="middle" class="t-mono">R 1018</text>
-      <text x="16" y="220" class="t-muted">1 pass; the plan is fixed before anything runs</text>
-      </g>
-    </svg>
-    <figcaption><b>Two shapes for the same job.</b> Blue: written by the model. Grey: done by the harness.</figcaption>
-  </figure>
-
-  <h2>Measured, by length of job</h2>
-  <p>200 questions for each length, from one to four links, with a first pair of numbers the model never saw in training. Both ways use the same model, chosen by the first letter the harness writes for it.</p>
-  <pre class="code" data-src="ch39_plan.py#react">def run_steps(run, prompt, max_calls=8, on_result=None):
+  <p class="src"><code>code/ch39_plan.py</code></p>
+    <p>Both functions write the same task as a training example.</p>
+  </div>
+  <div class="note">
+    <h3>Step by step in code</h3>
+<pre class="code" data-src="ch39_plan.py#react">def run_steps(run, prompt, max_calls=8, on_result=None):
     """Step by step: the model writes a call, the harness runs it and writes the result, and again.
     Returns the final number (or None), the calls made, and how many characters the model read."""
     cache = run.new_cache()
@@ -127,7 +202,10 @@ P mul 23 45, sub $1 17
         calls.append((call.strip(), result))
         logits = feed(run, cache, f'R {result}\n')                     # the result is now in the context
     return None, calls, cache['pos']</pre>
-  <pre class="code" data-src="ch39_plan.py#plan">def run_plan(run, prompt, on_result=None):
+  </div>
+  <div class="note">
+    <h3>Plan first in code</h3>
+<pre class="code" data-src="ch39_plan.py#plan">def run_plan(run, prompt, on_result=None):
     """Plan first: the model writes every call on one line, without seeing any result.
     The harness then runs the steps in order, putting each result where the plan says $1, $2 ..."""
     cache = run.new_cache()
@@ -148,30 +226,11 @@ P mul 23 45, sub $1 17
         if results[-1] is None:
             return None, plan, cache['pos']
     return results[-1], plan, cache['pos']                              # the model needs no second pass</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>Links</th><th>Step by step: right, of 200</th><th>characters read</th><th>passes</th><th>Plan first: right, of 200</th><th>characters read</th><th>passes</th></tr>
-    <tr><td>1</td><td class="mono">200</td><td class="mono">48</td><td class="mono">2</td><td class="mono">200</td><td class="mono">35</td><td class="mono">1</td></tr>
-    <tr><td>2</td><td class="mono">200</td><td class="mono">76</td><td class="mono">3</td><td class="mono">199</td><td class="mono">55</td><td class="mono">1</td></tr>
-    <tr><td>3</td><td class="mono">199</td><td class="mono">103</td><td class="mono">4</td><td class="mono">200</td><td class="mono">74</td><td class="mono">1</td></tr>
-    <tr><td>4</td><td class="mono">198</td><td class="mono">131</td><td class="mono">5</td><td class="mono">200</td><td class="mono">93</td><td class="mono">1</td></tr>
-  </table></div>
-  <p class="src">Characters read: everything in the context when the agent is done, including the line break the harness writes first.</p>
-  <ul>
-    <li><strong>Both ways are almost always right:</strong> 797 and 799 of 800. The agent learned both shapes equally well, so on these jobs the difference is cost, not accuracy.</li>
-    <li><strong>Passes.</strong> Step by step needs one pass per link and one for the answer: five for a chain of four. Plan first always needs one. At full size each pass is a request to the model, with its wait and its price.</li>
-    <li><strong>Reading.</strong> Each result goes into the context and is read again by every later pass (chapter 16). For four links, step by step ends at 131 characters and plan first at 93. The window is 160: a chain of five links, at about 28 characters per link, would need about 159 of them step by step.</li>
-  </ul>
-
-  <h3>Why long jobs fail more often</h3>
-  <p>If each step is right with probability <i>p</i>, and the steps fail independently, a job of <i>n</i> steps is right with probability <i>p</i><sup><i>n</i></sup>. At <i>p</i> = 0.98, ten steps give 0.82 and fifty give 0.36. Our agent's steps are right far more often than 0.98: only 3 of 800 step-by-step jobs failed, so length barely shows here. It shows in chapter 40, where the tool fails one call in five.</p>
-
-  <h2>What a plan cannot do</h2>
-  <p>A plan is written before any result exists. That is its strength and its limit. Our chains never need to look at a result to know the next step: the words say it all. Many real jobs do. "Find the test that fails and fix it" cannot be planned call by call, because what to read second depends on what the first search returned. Only the step-by-step loop can react to a result.</p>
-  <p>Real agents mix the two. They write a short plan, a list of steps in words, keep it in the context, and work through it step by step, crossing steps off and rewriting the rest when a result changes the picture. That is re-planning. Our model was not trained to do it, so it is described here, not measured.</p>
-
-  <h2>Long jobs, and crashes</h2>
-  <p>A job of hours can be interrupted: the machine restarts, the session times out, a process is killed. Make a job of 20 questions in a row, and before each one let the process crash with a small probability. Without a checkpoint the job starts again from the first question. With one, the answers so far are saved and the job resumes where it stopped.</p>
-  <pre class="code" data-src="ch39_plan.py#checkpoint">def long_job(run, questions, crash, rng, checkpoint):
+    <p>The harness replaces <code>$1</code> with the result of the first step.</p>
+  </div>
+  <div class="note">
+    <h3>The checkpoint in code</h3>
+<pre class="code" data-src="ch39_plan.py#checkpoint">def long_job(run, questions, crash, rng, checkpoint):
     """A job of many questions in a row. Before each one the process may crash (probability `crash`).
     Without a checkpoint the job starts again from the first question; with one, from where it stopped."""
     done, passes, restarts = [], 0, 0                                  # `done` is what a checkpoint would save
@@ -186,92 +245,25 @@ P mul 23 45, sub $1 17
         passes += len(calls) + 1
         done.append(got == values[-1])
     return sum(done), passes, restarts</pre>
-  <div class="scroll"><table class="mini">
-    <tr><th>Chance of a crash before each question</th><th>Model passes, no checkpoint</th><th>Model passes, with a checkpoint</th></tr>
-    <tr><td>0.02</td><td class="mono">64</td><td class="mono">55</td></tr>
-    <tr><td>0.05</td><td class="mono">103</td><td class="mono">55</td></tr>
-    <tr><td>0.10</td><td class="mono">164</td><td class="mono">55</td></tr>
-  </table></div>
-  <p>Without any crash the job takes 55 passes. With a checkpoint it still takes 55: a crash before a question loses nothing, because the answers so far are saved. Without one, every crash throws the work away, and the longer the job runs the more chances it has to crash again. At one crash in ten questions the job took 164 passes, three times the work. Each row is the average of ten runs.</p>
-
-  <section class="bench" id="w-plan">
-    <h3>One job, both ways</h3>
-    <p class="try"><b>Try this.</b> Make a job of one link, then of four, and compare what each way reads and how many passes it takes. Then type a chain of your own, left to right.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> For one link, step by step reads 48 characters in two passes and plan first 35 in one. Each link adds about 28 characters and one pass to step by step, and about 19 characters and no pass to the plan, so at four links it is about 131 against 93 characters and five passes against one. The plan line uses <code>$1</code>, <code>$2</code> … for the result of the step before. Both columns are right almost every time.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 15 minutes</p>
-    <p>Take a job of three links, worked left to right: <code>what is 12 plus 30 times 4 minus 8?</code>. Write it both ways, count what it costs, then count what crashes cost a job of ten such questions.</p>
-    <p class="predict"><b>Predict first.</b> The job is interrupted by two crashes. Without a checkpoint, will it cost a little more than with one, about twice as much, or ten times as much? Write your guess down.</p>
-    <ol>
-      <li>Write the step-by-step conversation, line by line, in the format above. Then write the plan-first conversation, up to the end of the plan line.</li>
-      <li>Count the passes of each, and the characters each context holds at the end. Count as the page does: every character, spaces included, one more for the end of each line, and one for the empty line the harness writes first. This gives 81 and 56 for the example above.</li>
-      <li>A job is 10 questions like this one, each of three links. The process crashes twice: just before question 4, and later just before question 8. How many passes does the job take step by step, without a checkpoint and with one? And plan first, without and with?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>Step by step: <code>U what is 12 plus 30 times 4 minus 8?</code>, <code>C add 12 30</code>, <code>R 42</code>, <code>C mul 42 4</code>, <code>R 168</code>, <code>C sub 168 8</code>, <code>R 160</code>, <code>A 160.</code> Plan first: the same <code>U</code> line, then <code>P add 12 30, mul $1 4, sub $2 8</code>, and the harness runs it: 42, 168, 160.</li>
-        <li>Step by step: one pass per link and one for the answer, 4 passes. Characters: 1 + 38 + 12 + 5 + 11 + 6 + 12 + 6 + 7 = 98. Plan first: 1 pass, and 1 + 38 + 32 = 71 characters.</li>
-        <li>Step by step costs 4 passes a question. Without a checkpoint: questions 1 to 3 (12 passes), crash, all lost; questions 1 to 7 (28), crash, all lost; questions 1 to 10 (40). Total 12 + 28 + 40 = 80. With a checkpoint each question is done once: 10 × 4 = 40. Plan first costs 1 pass a question: 3 + 7 + 10 = 20 without a checkpoint, 10 with one.</li>
-      </ol>
-      <p>Your prediction: about twice as much, 80 passes against 40 step by step. Without a checkpoint the two crashes doubled the work, and the second cost more than the first because more had been done by then. The two savings are separate: plan first without a checkpoint (20) is already cheaper than step by step with one (40), and with both the job takes 10 passes, an eighth of 80. The trained agent answered 160 both ways, and the program counted 98 and 71 characters.</p>
-    </details>
-  </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>The step-by-step loop is the default.</strong> Coding agents call the model again after every tool result, because their tasks need to react to what they find.</li>
-    <li><strong>Plans live in the context as text.</strong> A coding agent can keep a to-do list, write it at the start of a large task, and tick items off. The list keeps a long job on course and shows the person what is happening. Unlike our plan, it is a guide for the model, not a program for the harness.</li>
-    <li><strong>Plan-then-execute is a workflow.</strong> When the steps are known in advance, writing them once and running them in code saves passes and context. Chapter 41 compares these choices.</li>
-    <li><strong>Long jobs checkpoint to files.</strong> Agents that work for hours write their progress to disk: notes, a to-do file, commits in version control. A new session reads them and continues, which is also how they survive the compaction of chapter 16.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch39_plan.py --train   # about 45 minutes: the agent of chapters 39 to 42
+  </div>
+  <div class="note">
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch39_plan.py --train   # about 45 minutes: the agent of chapters 39 to 42
 python code/ch39_plan.py           # the measurements of this chapter, about 3 minutes
 python code/ch39_plan.py "what is 23 times 45 minus 17?"</pre>
-
+    <p>The training takes about 45 minutes, and the measurements about 3.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>Our plans are easy.</strong> Every chain says its steps in order, and every step after the first uses the result just before it. Real plans branch, and steps can use any earlier result, or none.</p>
-    <p><strong>The harness chooses the shape.</strong> It writes the first letter, C or P. A real agent decides for itself whether to plan.</p>
-    <p><strong>Crashes are coin flips before each question,</strong> and a crash costs nothing but the lost work.</p>
-    <p><strong>One run, no sampling,</strong> 200 questions per length.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>All plans in the test are simple chains. Real plans can have branches.</p>
+    <p>The harness chooses the way with the first letter, C or P. A real agent decides this itself.</p>
+    <p>Crashes happen by chance and only destroy the unsaved work.</p>
+    <p>There was one run with 200 questions for each length.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#step-by-step">Step by step</a>, the model reads each result before the next call. <a class="term" href="glossary.html#plan">Plan first</a>, it writes every call at once and code runs them.</li>
-      <li>On chains of one to four links both ways were right 797 and 799 times in 800. For four links the plan took one pass instead of five, and 93 characters of context instead of 131.</li>
-      <li>A plan cannot react to a result it has not seen. Jobs whose next step depends on what came back need the loop, or re-planning.</li>
-      <li>Errors multiply over a long job: a step right with probability <i>p</i> gives a job of <i>n</i> steps right with probability <i>p</i><sup><i>n</i></sup>.</li>
-      <li>A <a class="term" href="glossary.html#checkpoint">checkpoint</a> makes a crash cost a restart, not the work so far: 55 passes against 164 at one crash in ten questions.</li>
-    </ul>
-  </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, slips of paper, a calculator, a die · about 10 minutes</p>
-    <p>Play the two shapes of the figure, with the job of "Your turn": <code>what is 12 plus 30 times 4 minus 8?</code></p>
-    <ol>
-      <li>One of you is the <b>model</b>. You may only write on slips and hand them over; you never touch the calculator. The other is the <b>harness</b>: you alone run calls, on the calculator. Every slip the model writes is one pass.</li>
-      <li><b>Step by step.</b> The model writes one call, <code>C add 12 30</code>. The harness runs it and hands back a slip with the result, <code>R 42</code>. The model reads it and writes the next call, until it can write the answer. Count the slips the model wrote.</li>
-      <li><b>Plan first.</b> The model writes the whole plan on one slip, <code>P add 12 30, mul $1 4, sub $2 8</code>, and hands it over. The harness runs every step without asking the model again. Count the slips.</li>
-      <li>Now a new job: "roll the die; if the roll is even, add 10 to it, otherwise multiply it by 3". The die is a tool: only the harness rolls it. Try it plan first: write every call on one slip before the roll.</li>
-    </ol>
-    <p>The plan took one slip where step by step took four, because the model never read a result in the middle. For the same reason it cannot write the second call of the die job: that call depends on a result that does not exist yet.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-shapes" data-explain="step-by-step,plan,harness,context,tool-call"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>Step by step, a job of three links takes how many passes of the model? And plan first?</summary><p>Four step by step: one per call and one for the answer. One plan first: the model writes the plan and the harness does the rest.</p></details>
-  <details class="check"><summary>Each step of a job is right with probability 0.95. How likely is a job of five steps to be right?</summary><p>0.95⁵ ≈ 0.77, if the steps fail independently. Long jobs need steps that are much more reliable than they look one at a time.</p></details>
-  <details class="check"><summary>"Search the documentation, then answer from what you find." Can this be written as a plan before the first step?</summary><p>Only the first step. What to read next and what to answer depend on what the search returns. The rest has to be decided step by step, or re-planned after the search.</p></details>
-  <details class="check"><summary>A job of 20 steps crashes at step 15. What does a checkpoint save, and what does it need to record?</summary><p>It saves redoing steps 1 to 14. It needs to record enough to resume: which steps are done and their results, written somewhere that survives the crash.</p></details>
+  <details class="check"><summary>How many passes does a task with three calls need in each way?</summary><p>Step by step, four: one for each call and one for the answer. With a plan, one.</p></details>
+  <details class="check"><summary>Each step is right with a probability of 95 percent. How likely is it that a task with five steps is right?</summary><p>0.95⁵ is about 0.77, if the steps fail independently.</p></details>
+  <details class="check"><summary>Can "search the documentation, then answer from what you find" be planned completely?</summary><p>No, only the search. The next steps depend on its results.</p></details>
+  <details class="check"><summary>A task with 20 steps crashes at step 15. What has to be in the checkpoint?</summary><p>The list of finished steps and their results. They have to be stored in a place that survives the crash.</p></details>
 </main>
 
 <script src="assets/work.js"></script>
@@ -283,7 +275,7 @@ M.ready(function () {
   var box = M.$('#w-plan');
   if (!window.MICRO_WORK || !M.Work) { box.appendChild(M.el('p', { text: 'The trained agent did not load, so this experiment is unavailable.' })); return; }
   var W = new M.Work(M.loadWeights(window.MICRO_WORK)), presses = 0;
-  var input = M.el('input', { type: 'text', maxlength: '60', 'aria-label': 'A chain of sums', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
+  var input = M.el('input', { type: 'text', maxlength: '60', 'aria-label': 'A calculation with several steps', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
   var cols = M.el('div', { class: 'col2' });
   function pane(title, text, foot) {
     return M.el('div', null, M.el('p', { class: 'caption', style: 'margin:0 0 4px', html: '<b>' + title + '</b>' }),
@@ -306,10 +298,10 @@ M.ready(function () {
   }
   function make(links) { var c = M.Work.chain(M.rng(71 * (presses++) + links), links); input.value = c.q; go(); }
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
-  box.appendChild(M.row(M.button('One link', function () { make(1); }), M.button('Two', function () { make(2); }), M.button('Three', function () { make(3); }), M.button('Four', function () { make(4); })));
+  box.appendChild(M.row(M.button('1 call', function () { make(1); }), M.button('2 calls', function () { make(2); }), M.button('3 calls', function () { make(3); }), M.button('4 calls', function () { make(4); })));
   box.appendChild(input); box.appendChild(M.row(M.button('Run both ways', go, 'go')));
   box.appendChild(cols);
-  box.appendChild(M.el('p', { class: 'caption', text: 'The agent of this chapter runs in your browser, its weights rounded to 16 bits. Numbers in the question must be below 100, and every value along the way below 10,000.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'The agent of this chapter runs in your browser, its weights rounded to 16 bits. The numbers must be below 100, and all results below 10,000.' }));
   input.value = 'what is 23 times 45 minus 17?'; go();
 });
 </script>

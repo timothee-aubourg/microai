@@ -253,11 +253,11 @@ M.ready(function () {
     page.appendChild(M.el('span', { style: 'color:var(--muted)', text: start }));
     r.out.forEach(function (o) { page.appendChild(M.el('span', { style: 'background:' + TINT[o.how] + ';border-radius:3px', text: o.c })); });
     var kept = r.out.filter(function (o) { return o.how === 'kept'; }).length, fix = r.out.filter(function (o) { return o.how === 'fix'; }).length;
-    stat.innerHTML = '<b>' + r.passes + ' costly passes</b> for ' + N + ' characters (alone: ' + N + '), and ' + r.drafts + ' cheap ones. ' + kept + ' characters kept from drafts, ' + fix + ' corrected, ' + (N - kept - fix) + ' free. ' +
+    stat.innerHTML = '<b>' + r.passes + ' passes of the large model</b> for ' + N + ' characters (alone: ' + N + '), and ' + r.drafts + ' passes of the small model. ' + kept + ' characters kept from drafts, ' + fix + ' corrected, ' + (N - kept - fix) + ' free. ' +
       (same ? 'The text is identical to what the large model writes alone.' : '<b style="color:' + M.css('--grad') + '">The text differs from the large model alone.</b>');
   }
   box.appendChild(M.row(sS)); box.appendChild(M.row(kS)); box.appendChild(page); box.appendChild(stat);
-  box.appendChild(M.el('p', { class: 'caption', text: 'Blue ground: drafted by the small model and kept. Red ground: the two differed, and this is the large model\'s character. Amber ground: every draft was kept, so the checking pass gave one more character for free. The large model has ' + big.cfg.params.toLocaleString('en-US') + ' weights, the draft model ' + small.cfg.params.toLocaleString('en-US') + '.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'Blue background: written by the small model and kept. Red: the models differed, and this is the character of the large model. Orange: the whole draft was kept, and the check gave one more character. The large model has ' + big.cfg.params.toLocaleString('en-US') + ' weights, the draft model ' + small.cfg.params.toLocaleString('en-US') + '.' }));
   show();
 });
 </script>

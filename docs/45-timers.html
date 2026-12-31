@@ -24,22 +24,15 @@
 <main>
   <p class="where">Chapter 45</p>
   <h1>Timers and schedules</h1>
-  <p class="question">"If nobody replies by tomorrow, remind me." Nothing will happen tomorrow to wake the agent. So what does?</p>
-
-  <p>Chapter 44 woke the agent when something arrived from outside. Much of what an assistant promises is the opposite: something should happen when nothing has arrived. Check again in two hours. Send the summary every morning. For that the agent sets its own alarms, and a small, plain program makes sure they ring.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>follow-up</dfn> is a deadline the agent sets itself, once: "if there is no reply by 5 pm, look again".</p>
-    <p>A <dfn>schedule</dfn> is a task that repeats: "every weekday at 9, send the summary".</p>
-    <p>A <dfn>scheduler</dfn> is a program that looks at the stored timers every few minutes. For each one that is due, it writes an event into the inbox of chapter 44, marks a follow-up as done, and moves a schedule on to its next time.</p>
-  </div>
-
-  <h3>By hand: three timers and a scheduler that looks every 15 minutes</h3>
-  <p>The scheduler looks at :00, :15, :30 and :45. At 10:07 the agent sets a follow-up for two hours later: due at 12:07. The scheduler next looks at 12:15, so it fires 8 minutes late. A schedule "every day at 9:00" is due exactly when the scheduler looks, so it fires on time. On average a timer fires half the time between two looks late, and at worst a whole one.</p>
-  <p>Now the scheduler is down from 6:00 to 11:00. The 9:00 summary was due while nobody looked. When it comes back at 11:00 it finds the schedule overdue. It can fire it now, once, and move on to tomorrow at 9:00. For a daily summary that is right. For an hourly one, five were missed: fire five summaries at 11:00, or one?</p>
-
+  <p>A person asks the agent: "If nobody answers by tomorrow, remind me." In this case no message arrives that could wake the agent. It has to set a timer itself, and another program has to watch this timer. This chapter shows how timers become events, how exact they are, and why some of them are lost when a program restarts.</p>
+  
+  <h2>Two kinds of timers</h2>
+  <table class="mini"><tr><th>Name</th><th>Meaning</th><th>Example</th></tr><tr><td><dfn>follow-up</dfn></td><td>once at a certain time</td><td>look again at 17:00 if there is no answer</td></tr><tr><td><dfn>schedule</dfn></td><td>repeated</td><td>send a summary every morning at 9:00</td></tr></table>
+  <p>The timers are kept in a store. A <dfn>scheduler</dfn> is a small program that looks at this store every few minutes.</p>
+  
+  <h2>From a timer to a run</h2>
   <figure class="fig" id="fig-timers">
-    <svg viewBox="0 0 760 230" role="img" aria-labelledby="f45a">
+    <svg class="wide-art" viewBox="0 0 760 230" role="img" aria-labelledby="f45a">
       <title id="f45a">The agent's runs set timers: follow-ups that fire once and schedules that repeat. The timers are kept in a store of their own. A scheduler looks at the store every few minutes, and for each due timer it writes an event into the inbox of chapter 44, marks the follow-up done or moves the schedule to its next time. The worker then starts a run as for any other event.</title>
       <defs><marker id="c45a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <g class="t-small">
@@ -53,13 +46,95 @@
       </g>
       <g class="ln"><line x1="138" y1="110" x2="172" y2="110" marker-end="url(#c45a)"/><line x1="358" y1="110" x2="392" y2="110" marker-end="url(#c45a)"/><line x1="528" y1="110" x2="562" y2="110" marker-end="url(#c45a)"/><line x1="648" y1="110" x2="672" y2="110" marker-end="url(#c45a)"/>
       <path d="M710 78 L710 30 L76 30 L76 76" class="ln-dash" fill="none" marker-end="url(#c45a)"/></g>
-    </svg>
-    <figcaption><b>Timers become events.</b> The agent never wakes itself directly. It writes a timer, and the scheduler turns it into an inbox event when it is due, so a timer is handled like everything else.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 372" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="100" y="6" width="200" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="200" y="26" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">a run sets a timer</text><line x1="200" y1="46" x2="200" y2="63" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,68.0 L203.5,60.8 L196.5,60.8 z" fill="var(--muted)"/><rect x="60" y="72" width="280" height="92" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="74" y="94" text-anchor="start" style="fill:var(--prob);font-size:14px;font-weight:650">timer store</text><text x="74" y="120" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">follow-up</text><text x="326" y="120" text-anchor="end" style="fill:var(--ink);font-size:13px;font-weight:600">12:07</text><text x="74" y="144" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">schedule</text><text x="326" y="144" text-anchor="end" style="fill:var(--ink);font-size:13px;font-weight:600">every day at 9:00</text><rect x="60" y="196" width="280" height="52" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--ink)" stroke-width="1.5"/><text x="200" y="216" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">scheduler</text><text x="200" y="233" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">looks every few minutes</text><line x1="200" y1="192" x2="200" y2="173" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,168.0 L196.5,175.2 L203.5,175.2 z" fill="var(--muted)"/><line x1="200" y1="250" x2="200" y2="271" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,276.0 L203.5,268.8 L196.5,268.8 z" fill="var(--muted)"/><text x="212" y="268" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">is due: write an event</text><rect x="130" y="280" width="140" height="34" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="200" y="300" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">inbox</text><line x1="200" y1="316" x2="200" y2="331" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,336.0 L203.5,328.8 L196.5,328.8 z" fill="var(--muted)"/><rect x="130" y="338" width="140" height="32" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="200" y="358" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">a run</text></svg></div>
+    <figcaption><b>The way of a timer.</b> When it is due, the scheduler writes an event into the inbox.</figcaption>
   </figure>
-
-  <h2>A week of timers</h2>
-  <p><code>code/ch45_timers.py</code> answers three questions, each with a week of simulated timers.</p>
-  <pre class="code" data-src="ch45_timers.py#scheduler">def poll(timers, now, missed='once'):
+  <p>The scheduler does not start the agent directly. It writes an event into the inbox of chapter 44, and the worker handles it like any other event. In this way, two runs never work at the same time.</p>
+  
+  <h2>How late can a timer be?</h2>
+  <p>The scheduler looks at the store only at certain moments. A timer that is due shortly after such a moment has to wait for the next one.</p>
+  <figure class="fig"><svg viewBox="0 0 400 150" role="img" aria-labelledby="sv-latewait" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-latewait">The scheduler looks at 12:00, 12:15 and 12:30. The timer is due at 12:07 and starts at 12:15, 8 minutes late.</title><line x1="24" y1="84" x2="384" y2="84" stroke="var(--line)" stroke-width="2"/><circle cx="40" cy="84" r="8" fill="var(--fwd)"/><text x="40" y="114" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">12:00</text><circle cx="200.5" cy="84" r="8" fill="var(--fwd)"/><text x="200.5" y="114" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">12:15</text><circle cx="361" cy="84" r="8" fill="var(--fwd)"/><text x="361" y="114" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">12:30</text><rect x="114.9" y="70" width="85.6" height="28" rx="0" fill="var(--grad)" fill-opacity="0.25"/><line x1="114.9" y1="52" x2="114.9" y2="98" stroke="var(--grad)" stroke-width="2.5"/><text x="114.9" y="42" text-anchor="middle" style="fill:var(--grad);font-size:13.5px;font-weight:650">due at 12:07</text><text x="214.5" y="74" text-anchor="start" style="fill:var(--fwd);font-size:13px;font-weight:600">starts</text><circle cx="130" cy="138" r="6" fill="var(--fwd)"/><text x="144" y="143" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">the scheduler looks</text></svg><figcaption><b>A timer is due at 12:07.</b> The scheduler looks every 15 minutes, so the timer starts 8 minutes late.</figcaption></figure>
+  <div class="scroll"><table class="mini">
+    <tr><th>Scheduler looks every</th><th>Late on average</th><th>Late at worst</th></tr>
+    <tr><td class="mono">1 min</td><td class="mono">0.5 min</td><td class="mono">1 min</td></tr>
+    <tr><td class="mono">5 min</td><td class="mono">2.6 min</td><td class="mono">5 min</td></tr>
+    <tr><td class="mono">15 min</td><td class="mono">7.6 min</td><td class="mono">15 min</td></tr>
+    <tr><td class="mono">60 min</td><td class="mono">29.5 min</td><td class="mono">60 min</td></tr>
+  </table></div>
+  <p>On average, the delay is half of the interval. For most tasks of an assistant, an interval of a few minutes is sufficient.</p>
+  
+  <h2>Where the timers are stored</h2>
+  <p>In the next test, the agent set 227 follow-ups in one week. The worker was restarted twice a day, for example for a new version of the program.</p>
+  <figure class="fig"><svg viewBox="0 0 400 152" role="img" aria-labelledby="sv-timerstore" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-timerstore">In the memory of the worker: 92 started, 16 still waiting, 119 lost. In a separate store: 210 started, 17 still waiting, none lost.</title><text x="14" y="19" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">in the memory of the worker</text><rect x="14" y="26" width="147.2" height="28" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="87.6" y="45" text-anchor="middle" style="fill:var(--bg);font-size:13px;font-weight:700">92</text><rect x="162.2" y="26" width="25.6" height="28" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="175" y="45" text-anchor="middle" style="fill:var(--bg);font-size:13px;font-weight:700">16</text><rect x="188.8" y="26" width="190.4" height="28" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="284" y="45" text-anchor="middle" style="fill:var(--bg);font-size:13px;font-weight:700">119</text><text x="14" y="81" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">in a separate store</text><rect x="14" y="88" width="336" height="28" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="182" y="107" text-anchor="middle" style="fill:var(--bg);font-size:13px;font-weight:700">210</text><rect x="351" y="88" width="27.2" height="28" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="364.6" y="107" text-anchor="middle" style="fill:var(--bg);font-size:13px;font-weight:700">17</text><rect x="14" y="134" width="12" height="12" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="32" y="145" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">started</text><rect x="110" y="134" width="12" height="12" rx="2" fill="var(--muted)" fill-opacity="0.85"/><text x="128" y="145" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">still waiting</text><rect x="238" y="134" width="12" height="12" rx="2" fill="var(--grad)" fill-opacity="0.85"/><text x="256" y="145" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">lost</text></svg><figcaption><b>What happened to 227 follow-ups.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Timers kept in</th><th>Set in a week</th><th>Fired</th><th>Still waiting at the end</th><th>Lost</th></tr>
+    <tr><td>the worker's memory</td><td class="mono">227</td><td class="mono">92</td><td class="mono">16</td><td class="mono">119</td></tr>
+    <tr><td>a store of their own</td><td class="mono">227</td><td class="mono">210</td><td class="mono">17</td><td class="mono">0</td></tr>
+  </table></div>
+  </details>
+  <p>If the timers were only in the memory of the worker, every restart deleted all those that were still waiting. More than half were lost, without any error message.</p>
+  <p>A timer therefore has to be stored in a place that survives a restart, for example a database.</p>
+  
+  <h2>Timers that were missed</h2>
+  <p>The scheduler can also stop for some time. Here it did not work for five hours, and a summary was planned for every hour.</p>
+  <figure class="fig"><svg viewBox="0 0 400 222" role="img" aria-labelledby="sv-missed" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-missed">The scheduler does not work for five hours. If all missed times are started, six summaries arrive together. If only one is started, one summary arrives.</title><text x="14" y="20" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">all missed times: six summaries at once</text><rect x="118.8" y="30" width="185" height="62" rx="3" fill="var(--grad)" fill-opacity="0.12"/><line x1="24" y1="92" x2="390" y2="92" stroke="var(--line)" stroke-width="1.5"/><text x="211.3" y="64" text-anchor="middle" style="fill:var(--grad);font-size:12.5px;font-weight:400">no scheduler</text><circle cx="30" cy="80" r="5" fill="var(--fwd)"/><circle cx="67" cy="80" r="5" fill="var(--fwd)"/><circle cx="104" cy="80" r="5" fill="var(--fwd)"/><circle cx="348.2" cy="80" r="5" fill="var(--fwd)"/><circle cx="385.2" cy="80" r="5" fill="var(--fwd)"/><circle cx="311.2" cy="80" r="5" fill="var(--prob)"/><circle cx="311.2" cy="70" r="5" fill="var(--prob)"/><circle cx="311.2" cy="60" r="5" fill="var(--prob)"/><circle cx="311.2" cy="50" r="5" fill="var(--prob)"/><circle cx="311.2" cy="40" r="5" fill="var(--prob)"/><circle cx="311.2" cy="30" r="5" fill="var(--prob)"/><text x="14" y="126" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">one is enough: one summary</text><rect x="118.8" y="136" width="185" height="62" rx="3" fill="var(--grad)" fill-opacity="0.12"/><line x1="24" y1="198" x2="390" y2="198" stroke="var(--line)" stroke-width="1.5"/><text x="211.3" y="170" text-anchor="middle" style="fill:var(--grad);font-size:12.5px;font-weight:400">no scheduler</text><circle cx="30" cy="186" r="5" fill="var(--fwd)"/><circle cx="67" cy="186" r="5" fill="var(--fwd)"/><circle cx="104" cy="186" r="5" fill="var(--fwd)"/><circle cx="348.2" cy="186" r="5" fill="var(--fwd)"/><circle cx="385.2" cy="186" r="5" fill="var(--fwd)"/><circle cx="311.2" cy="186" r="5" fill="var(--fwd)"/></svg><figcaption><b>Two ways to continue after the interruption.</b></figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Missed times are fired</th><th>Summaries at the moment it comes back</th><th>Summaries in four days</th></tr>
+    <tr><td>all of them</td><td class="mono">6</td><td class="mono">96</td></tr>
+    <tr><td>once</td><td class="mono">1</td><td class="mono">91</td></tr>
+  </table></div>
+  </details>
+  <p>For a summary, one is enough, because six would say almost the same. A measurement that is recorded every hour may need all missed times. Each schedule should therefore contain this decision.</p>
+  
+  <h2>Change the interval</h2>
+  <p>Move the time between two looks and compare how late the timers are. Then add an interruption and compare both ways to continue.</p>
+  <section class="bench" id="w-timers">
+    <h3>A morning of timers</h3>
+  </section>
+  
+  <h2>Timers in real assistants</h2>
+  <p>The agent sets a follow-up with a tool such as "remind me at". If the reason has disappeared, for example because the answer has arrived, the run should end without a message.</p>
+  <p>"Every weekday at 9" means 9 o'clock at the place of the person. A schedule therefore needs a time zone.</p>
+  <p>For one person, a simple program that looks every minute is sufficient. Larger systems use existing services for timers that survive a restart.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 10 minutes</p>
+    <p>The scheduler looks every 10 minutes, at :00, :10, :20 and so on. It starts everything that is due at this moment or before.</p>
+    <p class="predict"><b>Estimate first.</b> The scheduler does not work from 10:05 to 12:45. How many hourly summaries does it send afterwards if it catches up on all missed times?</p>
+    <pre class="code" data-lang="text">follow-up   due 09:03
+follow-up   due 09:58
+follow-up   due 10:00
+schedule    every hour at :30, first at 09:30</pre>
+    <ol>
+      <li>When does each follow-up start, and how late is it?</li>
+      <li>When does the summary of 09:30 start?</li>
+      <li>Now the scheduler does not work from 10:05 to 12:45. Which hourly times are overdue at its next look? How many summaries does it send if it does all missed times, and if it does only one? When is the next one due?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>09:03 starts at 09:10, 7 minutes late. 09:58 starts at 10:00, 2 minutes late. 10:00 starts at 10:00.</li>
+        <li>At 09:30, because the scheduler looks exactly at this time.</li>
+        <li>The next look is at 12:50. The times 10:30, 11:30 and 12:30 are overdue. This leads to three summaries at 12:50 or to one. The next one is due at 13:30 in both cases.</li>
+      </ol>
+      <p>Three summaries at the same time, all with almost the same content. Whether this is useful depends on the purpose of the schedule.</p>
+    </details>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>An agent wakes itself with timers. A <a class="term" href="glossary.html#follow-up">follow-up</a> happens once, and a <a class="term" href="glossary.html#schedule">schedule</a> is repeated.</li>
+      <li>A <a class="term" href="glossary.html#scheduler">scheduler</a> looks at the stored timers and writes an event into the inbox when one is due.</li>
+      <li>On average, a timer is late by half of the interval between two looks.</li>
+      <li>Timers in the memory of a program are lost at a restart. In the test, 119 of 227 disappeared.</li>
+      <li>Each schedule should say whether missed times are done once or all of them.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The scheduler in code</h3>
+<pre class="code" data-src="ch45_timers.py#scheduler">def poll(timers, now, missed='once'):
     """One look by the scheduler. Returns the events to write to the inbox, and updates the timers.
     A follow-up fires once and is done. A schedule fires and moves to its next time in the future."""
     events = []
@@ -79,100 +154,23 @@
         if missed == 'once':
             events.append((tm['name'], now))                     # one event, whatever was missed
     return events</pre>
-
-  <h3>1. How often to look</h3>
-  <div class="scroll"><table class="mini">
-    <tr><th>Scheduler looks every</th><th>Late on average</th><th>Late at worst</th></tr>
-    <tr><td class="mono">1 min</td><td class="mono">0.5 min</td><td class="mono">1 min</td></tr>
-    <tr><td class="mono">5 min</td><td class="mono">2.6 min</td><td class="mono">5 min</td></tr>
-    <tr><td class="mono">15 min</td><td class="mono">7.6 min</td><td class="mono">15 min</td></tr>
-    <tr><td class="mono">60 min</td><td class="mono">29.5 min</td><td class="mono">60 min</td></tr>
-  </table></div>
-  <p>Half the time between looks, as the worked example said. Each look costs a small query of the store, so a few minutes is the usual choice for timers that are about people.</p>
-
-  <h3>2. Where the timers live</h3>
-  <p>The agent sets 30 follow-ups a day, due from two minutes to a day later, and the worker restarts twice a day, as workers do when a new version is deployed.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Timers kept in</th><th>Set in a week</th><th>Fired</th><th>Still waiting at the end</th><th>Lost</th></tr>
-    <tr><td>the worker's memory</td><td class="mono">227</td><td class="mono">92</td><td class="mono">16</td><td class="mono">119</td></tr>
-    <tr><td>a store of their own</td><td class="mono">227</td><td class="mono">210</td><td class="mono">17</td><td class="mono">0</td></tr>
-  </table></div>
-  <p>More than half the promises were silently broken when the timers lived inside the worker. Every restart threw away every timer not yet due. A timer is a promise, and it has to live somewhere that outlasts the program that made it.</p>
-
-  <h3>3. After an outage</h3>
-  <p>An hourly summary, and a scheduler that is down for five hours.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Missed times are fired</th><th>Summaries at the moment it comes back</th><th>Summaries in four days</th></tr>
-    <tr><td>all of them</td><td class="mono">6</td><td class="mono">96</td></tr>
-    <tr><td>once</td><td class="mono">1</td><td class="mono">91</td></tr>
-  </table></div>
-  <p>Firing every missed time sends six summaries at once: the five missed and the one due now, all saying nearly the same thing. For a summary, once is right. For something that must happen every time, such as recording each hour's reading, all of them is right. The schedule has to say which it is.</p>
-
-  <section class="bench" id="w-timers">
-    <h3>A morning of timers</h3>
-    <p class="try"><b>Try this.</b> Move the time between looks and watch how late the timers fire. Then switch the outage on and compare the two ways to handle missed times.</p>
-  </section>
-  <p><strong>What you should have seen.</strong> Each timer fires at the first look after it is due, so the gaps grow with the time between looks. With the outage on, nothing fires while the scheduler is down. When it comes back, "all" fires every missed hourly time together, and "once" fires one.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>The scheduler looks every 10 minutes, at :00, :10, :20 and so on, and fires anything due at or before the look.</p>
-    <p class="predict"><b>Predict first.</b> The scheduler is down from 10:05 to 12:45. When it comes back, how many hourly summaries does "fire all missed times" send at once? Write your guess down.</p>
-    <pre class="code" data-lang="text">follow-up   due 09:03
-follow-up   due 09:58
-follow-up   due 10:00
-schedule    every hour at :30, first at 09:30</pre>
-    <ol>
-      <li>With no outage, when does each follow-up fire, and how late?</li>
-      <li>When does the 09:30 summary fire?</li>
-      <li>Now the scheduler is down from 10:05 to 12:45. At its first look after, which times of the hourly schedule are overdue? What does it send with "all", and with "once"? When is the next summary due after that?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>09:03 fires at 09:10, 7 minutes late. 09:58 fires at 10:00, 2 minutes late. 10:00 fires at 10:00, on time, because the scheduler fires what is due at or before its look.</li>
-        <li>At 09:30 exactly, on time: a look falls on it.</li>
-        <li>The first look after the outage is at 12:50. Overdue: 10:30, 11:30 and 12:30. "All" sends three summaries at 12:50; "once" sends one. Either way the schedule moves to 13:30.</li>
-      </ol>
-      <p>Your prediction: three, all at 12:50, all about nearly the same thing. Whether that is right depends on what the schedule is for, so the schedule has to say.</p>
-    </details>
-  </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>Timers in their own table.</strong> Follow-ups and schedules sit in a store separate from the inbox, with their next due time, so that a quick query finds what is due.</li>
-    <li><strong>Build it or use one.</strong> A loop that queries every minute is enough for one person's agent. Durable execution engines and job schedulers provide timers that survive restarts as a service.</li>
-    <li><strong>The agent sets its own follow-ups</strong> with a tool, "remind me at", whose description says what a follow-up is for. A follow-up that fires and finds its reason gone (the reply arrived) should do nothing, quietly.</li>
-    <li><strong>Time zones and calendars.</strong> "Every weekday at 9" means the person's 9, which moves when they travel and when clocks change. Real schedules are stored with a time zone.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch45_timers.py     # three simulated weeks, a fraction of a second; no model needed</pre>
-
+    <p>A follow-up is marked as done. A schedule moves to its next time.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>It is a simulation</strong> with chosen numbers of timers, restarts and outages.</p>
-    <p><strong>A restart loses timers only if they were in memory.</strong> Saving them to a file on every change also works for one worker, and fails in the same way as chapter 44's memory when there are several.</p>
-    <p><strong>"Late" ignores the run itself.</strong> After the scheduler writes the event, the inbox and the worker of chapter 44 add their own wait.</p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch45_timers.py     # three simulated weeks, a fraction of a second; no model needed</pre>
+    <p>The simulation takes less than a second and needs no model.</p>
   </div>
-
-  <div class="stick" data-draw="fig-timers" data-explain="follow-up,schedule,scheduler,event-inbox"></div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>An agent wakes itself with timers: <a class="term" href="glossary.html#follow-up">follow-ups</a> that fire once and <a class="term" href="glossary.html#schedule">schedules</a> that repeat.</li>
-      <li>A <a class="term" href="glossary.html#scheduler">scheduler</a> looks at the stored timers every few minutes and turns each due one into an inbox event. Timers fire half the time between looks late on average.</li>
-      <li>Timers kept in the worker's memory lost 119 of 227 follow-ups to two restarts a day. In a store of their own, none.</li>
-      <li>After an outage, firing every missed time sent six hourly summaries at once. Each schedule has to say whether a missed time is fired once or every time.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>The numbers of timers, restarts and interruptions were chosen for the simulation.</p>
+    <p>A single worker could also save its timers in a file.</p>
+    <p>The delay does not include the waiting time in the inbox.</p>
   </div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>Why does the scheduler write an event into the inbox instead of starting a run itself?</summary><p>So that a timer is handled like every other event: one worker, one run at a time, a record that survives a crash. A scheduler that started runs itself would bring back the overlapping runs of chapter 44.</p></details>
-  <details class="check"><summary>A scheduler looks every 30 minutes. A follow-up is due at 14:31. When does it fire?</summary><p>At 15:00, 29 minutes late, if the looks fall on the hour and the half hour. On average a timer is 15 minutes late with this scheduler.</p></details>
-  <details class="check"><summary>The agent promised "I'll check again tomorrow", and the worker was redeployed overnight. What decides whether the promise is kept?</summary><p>Where the follow-up was stored. In the worker's memory it vanished with the redeploy. In a store of its own it is still there, and the scheduler fires it.</p></details>
-  <details class="check"><summary>Name a schedule where every missed time should be fired, and one where only one should.</summary><p>Every time: recording a reading each hour, where each hour's value is needed. Once: a summary of what is new, where five summaries in a row would repeat each other.</p></details>
+  <details class="check"><summary>Why does the scheduler write an event into the inbox and not start a run itself?</summary><p>The worker then handles timers like all other events, one run after the other. A direct start would lead to overlapping runs again.</p></details>
+  <details class="check"><summary>A scheduler looks at the full hour and the half hour. A follow-up is due at 14:31. When does it start?</summary><p>At 15:00, 29 minutes late. On average, the delay with this interval is 15 minutes.</p></details>
+  <details class="check"><summary>The agent said "I will check again tomorrow", and the program was restarted during the night. Does the check take place?</summary><p>Only if the follow-up was stored outside the memory of the program.</p></details>
+  <details class="check"><summary>Give an example for each: one missed time is enough, and all missed times are needed.</summary><p>One is enough for a summary of the news. All are needed if a value has to be recorded for every hour.</p></details>
 </main>
 
 <script src="assets/glossary.js"></script>
@@ -214,15 +212,15 @@ M.ready(function () {
     Object.keys(at).forEach(function (t) { g.fillStyle = M.css(at[t] > 1 ? '--grad' : '--fwd'); g.fillRect(x(+t, W) - 4, 120, 8, 8 * at[t] > 24 ? 24 : 8 * at[t]); if (at[t] > 1) g.fillText(at[t] + ' at once', x(+t, W) + 6, 132); });
     g.fillStyle = M.css('--muted'); g.fillText('8:00', 8, H - 6); g.fillText('13:00', W - 40, H - 6); g.fillText('hourly summaries', 10, 116);
     var most = Math.max.apply(null, Object.keys(at).map(function (k) { return at[k]; }).concat([0]));
-    stat.innerHTML = 'Follow-ups fire <b>' + (late / follow.length).toFixed(1) + ' min</b> late on average. Hourly summaries sent: <b>' + r.hourly.length + '</b>, at most <b>' + most + '</b> at once.';
+    stat.innerHTML = 'Follow-ups start <b>' + (late / follow.length).toFixed(1) + ' min</b> late on average. Hourly summaries sent: <b>' + r.hourly.length + '</b>, at most <b>' + most + '</b> at once.';
   }
   var eS = M.slider({ label: 'Scheduler looks every', min: 0, max: 4, step: 1, value: 2, fmt: function (k) { return [1, 5, 15, 30, 60][k] + ' min'; }, oninput: function (k) { every = [1, 5, 15, 30, 60][k]; draw(); } });
   var oC = M.el('input', { type: 'checkbox', id: 'tm-out' }); oC.addEventListener('change', function () { outage = oC.checked; draw(); });
-  var mS = M.select('Missed times', [['all', 'fire all of them'], ['once', 'fire once']], function (v) { missed = v; draw(); });
+  var mS = M.select('Missed times', [['all', 'do all of them'], ['once', 'do only one']], function (v) { missed = v; draw(); });
   box.appendChild(M.row(eS));
   box.appendChild(M.row(M.el('label', { class: 'ctl', 'for': 'tm-out', style: 'flex:0 1 auto;min-width:0' }, oC, ' Scheduler down from 9:40 to 11:50'), mS));
   box.appendChild(cv); box.appendChild(stat);
-  box.appendChild(M.el('p', { class: 'caption', text: 'Grey lines: the scheduler looks. Amber dots: follow-ups fall due; the blue line runs to when they fire. Bottom row: the hourly summary, due at half past.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'Grey lines: the scheduler looks. Orange dots: a follow-up is due, and the blue line shows how long it waits. Below: the hourly summary, due at half past.' }));
   window.addEventListener('resize', draw);
   draw();
 });

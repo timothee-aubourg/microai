@@ -135,7 +135,7 @@
         <li><i>w</i> ← 1 − 0.1 × 6 = 0.4 and <i>b</i> ← 0 − 0.1 × 2 = −0.2. Forward: <i>p</i> = 0.4 × 3 = 1.2, <i>s</i> = 1.2 − 0.2 = 1, <i>e</i> = 1 − 2 = −1, <i>L</i> = 1. The loss has not changed. The prediction went from 1 too high to 1 too low.</li>
         <li><i>w</i> ← 1 − 0.05 × 6 = 0.7 and <i>b</i> ← 0 − 0.05 × 2 = −0.1. Forward: <i>p</i> = 0.7 × 3 = 2.1, <i>s</i> = 2.1 − 0.1 = 2, <i>e</i> = 0, <i>L</i> = 0.</li>
       </ol>
-      <p>The smaller rate, 0.05, reaches a loss of 0. The slopes were the same both times; only the learning rate differed. At 0.1 the step jumped across the valley and landed as high on the other side, and at 0.05 it landed exactly at the bottom. A rate of 0.15 would have landed higher than it started, with a loss of 4, as in the experiment with two parameters.</p>
+      <p>The smaller rate, 0.05, reaches a loss of 0. The slopes were the same both times; only the learning rate differed. With 0.1, the step was too long, and the loss was as high as before. With 0.05, it ended at the lowest point. With 0.15, the loss would have risen to 4.</p>
     </details>
   </section>
   <div class="recap">
@@ -287,7 +287,7 @@ M.ready(function () {
     }, true);
     function show() {
       var L = loss(w, b);
-      stat.innerHTML = 'step <b>' + (path.length - 1) + '</b> &nbsp; w = <b>' + M.fmt(w) + '</b> &nbsp; b = <b>' + M.fmt(b) + '</b> &nbsp; loss = <b>' + M.fmt(L) + '</b>' + (L > 1e3 ? ' &nbsp; diverged: the steps overshoot. Lower the rate and reset.' : '');
+      stat.innerHTML = 'step <b>' + (path.length - 1) + '</b> &nbsp; w = <b>' + M.fmt(w) + '</b> &nbsp; b = <b>' + M.fmt(b) + '</b> &nbsp; loss = <b>' + M.fmt(L) + '</b>' + (L > 1e3 ? ' &nbsp; The steps are too large. Choose a lower rate and reset.' : '');
       dataCv.redraw(); mapCv.redraw();
     }
     function step() { var g = grad(w, b); w -= lr.value * g[0]; b -= lr.value * g[1]; if (Math.abs(w) > 1e6) { w = b = 1e6; } path.push([w, b]); show(); }
@@ -330,12 +330,12 @@ M.ready(function () {
         if (reveal[k] && stage >= reveal[k]) { c.fillStyle = M.css('--grad'); c.fillText(M.fmt(g[k]), p[0], p[1] + bh / 2 + 11); }
       }
       var e = M.fmt(val.e), text = [
-        'Forward pass done: with these weights the loss L is ' + M.fmt(val.L) + '. Press Backward to find out who is responsible.',
-        'Start at the end. The slope of L with respect to itself is 1.',
-        'L = e², so nudging e changes L by 2e = ' + M.fmt(g.e) + ' per unit.',
-        'e = s − y. A nudge to s moves e by the same amount, so the slope passes through unchanged: ' + M.fmt(g.s) + '.',
-        's = w·x + b. Addition hands the slope to both inputs unchanged. So the slope for b is ' + M.fmt(g.b) + '.',
-        'Multiplication scales the slope by the other input: slope for w = ' + M.fmt(g.p) + ' × x = ' + M.fmt(g.w) + '. Both weights now know which way to move.'
+        'Forward pass done: with these weights the loss L is ' + M.fmt(val.L) + '. Press Backward to calculate the slopes.',
+        'The calculation starts at the end. The slope of L with respect to itself is 1.',
+        'L = e², so the slope for e is 2e = ' + M.fmt(g.e) + ' per unit.',
+        'e = s − y. If s changes, e changes by the same amount, so the slope is the same: ' + M.fmt(g.s) + '.',
+        's = w·x + b. An addition gives the same slope to both inputs, so the slope for b is ' + M.fmt(g.b) + '.',
+        'In a multiplication, the slope is multiplied by the other input: slope for w = ' + M.fmt(g.p) + ' × x = ' + M.fmt(g.w) + '. Now the direction is known for both parameters.'
       ];
       msg.textContent = text[stage];
     });
