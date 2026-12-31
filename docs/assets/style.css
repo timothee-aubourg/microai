@@ -612,9 +612,9 @@ table.mini { margin-left: 0; }
 .in > * { width: 100%; max-width: 780px; margin: 0 auto; }
 .in .bench { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
 .in .bench > h3 { font-size: 21px; margin-bottom: 6px; } .in .bench .try, .in .bench .seen { font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 40em; margin-bottom: 14px; }
-.in figure figcaption { font-size: 15px; line-height: 1.5; max-width: 40em; color: var(--muted); margin: 12px auto 0; }
+.in figure figcaption { font-size: 15px; line-height: 1.5; max-width: 40em; color: var(--muted); margin: 12px 0 0; }
 .in .cell { border-color: var(--line); border-radius: 10px; } .in .src { margin: -8px auto 0; font-size: 14px; }
-.in pre.code { border-radius: 10px; max-height: 70vh; overflow: auto; } .in table { margin: 0 auto; color: var(--ink); }
+.in pre.code { margin-left: 0; border-radius: 10px; max-height: 70vh; overflow: auto; } .in table { margin: 0 auto; color: var(--ink); }
 .in button { color: var(--ink); } .night .readout { color: var(--muted); }
 figure.film video { display: block; width: 100%; height: auto; border-radius: 10px; }
 .in button.go { background: #fff; color: #10172B; text-decoration: none; border-radius: 999px; padding: 0 20px; min-height: 42px; font-weight: 650; }
@@ -642,6 +642,7 @@ figure.film video { display: block; width: 100%; height: auto; border-radius: 10
 .eq { overflow-x: auto; } .tx .eq { font-size: 18.5px; } .tx table { width: auto; font-size: 15px; } .tx td, .tx th { padding: 5px 14px 5px 0; } .tx .mono { white-space: nowrap; }
 .in .stat b, .in .big { letter-spacing: -.01em; }
 .srow.low > .st > .in { min-height: 420px; } .toc-dlg a { cursor: pointer; }
+@media (max-width: 1000px) { .srow.low > .st > .in { min-height: 0; } }
 /* contents page */
 .home .srow { border-bottom: 1px solid var(--line); } .home .hero-out { background: none; border: 0; padding: 0; min-height: 15em; font-size: 18px; color: var(--ink); }
 .home .st > .in { min-height: min(62vh, 620px); } .home .tx { padding-top: 28px; padding-bottom: 28px; }
