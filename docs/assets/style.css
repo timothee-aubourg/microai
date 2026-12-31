@@ -742,3 +742,7 @@ main summary { min-height: 32px; } main code { overflow-wrap: anywhere; }
 .gloss dt[hidden], .gloss dd[hidden], .letters[hidden] { display: none; }
 .letters { display: flex; flex-wrap: wrap; gap: 0 2px; margin: 0 -8px 14px; }
 .letters button { min-width: 40px; min-height: 44px; padding: 0 6px; }
+/* the page with all films; "4 films" beside a chapter on the home page */
+.filmlist { padding: 0 clamp(18px, 4vw, 56px) 64px; } .filmlist h2 { margin: 26px 0 14px; } .filmlist h2:first-child { margin-top: 0; }
+.films { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 26px 32px; } .films .film { margin: 0; } .films figcaption { font-size: 16.5px; line-height: 1.5; color: var(--ink); } .films figcaption a { display: block; width: fit-content; padding: 6px 0; font-weight: 600; }
+.home .parts li > a b small { font-weight: 400; font-size: 14.5px; color: var(--muted); white-space: nowrap; margin-left: 4px; }

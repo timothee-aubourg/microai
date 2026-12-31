@@ -1000,7 +1000,9 @@
   function home(o) {
     const box = M.$('.home .parts'); if (!box) return;
     const p = M.place(), at = p.last && p[p.last], go = M.$('.home .go-on'), O = Object.assign({}, o, { ch: +p.last || 1 });
+    const films = [...box.querySelectorAll('li')].map((li) => li.querySelector('small')); // "4 films" stands in the page itself
     box.textContent = ''; parts(O).forEach((d, i) => { if (!at && i) d.open = false; box.appendChild(d); });
+    box.querySelectorAll('li').forEach((li, i) => { if (films[i]) li.querySelector('b').append(' ', films[i]); });
     box.querySelectorAll('[aria-current]').forEach((a) => { if (!at) a.removeAttribute('aria-current'); });
     box.querySelectorAll('li').forEach((li) => { const n = li.querySelector('i').textContent, q = p[n]; if (q && q[1] === q[2]) li.classList.add('done'); });
     if (!at || !go) return;
@@ -1019,7 +1021,7 @@
     const ch = +document.body.getAttribute('data-ch') || 0, main = M.$('main'), T = (en) => en;
     M.placeKey = 'microai.place';
     const O = { t: T, brand: 'microAI', ch: ch, chapters: M.chapters, parts: M.parts.map((p) => [p[1], p[2]]), right: [],
-      sub: sub(T), links: [['index.html#search', 'Search'], ['glossary.html', 'Glossary'], ['map.html', 'Map of an agent']] }, fill = bar(O);
+      sub: sub(T), links: [['index.html#search', 'Search'], ['films.html', 'Films'], ['glossary.html', 'Glossary'], ['map.html', 'Map of an agent']] }, fill = bar(O);
     home(O);
     let names = null;;
     if (ch && main) {
