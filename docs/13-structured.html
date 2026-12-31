@@ -25,28 +25,12 @@
 <main>
   <p class="where">Chapter 13</p>
   <h1>Structured output</h1>
-  <p class="question">The agent of chapter 11 stalls when the model writes a tool call your program cannot read. Can you make that impossible instead of unlikely?</p>
-
-  <p>In chapter 11 the model asked for a tool by writing text: a name and some arguments, in a fixed layout. Your program parsed that text. One missing bracket or one invented tool name, and there is nothing to run. The loop there sent the error back to the model and hoped for a better second try.</p>
-  <p>You can raise the odds by asking. "Answer only in this format" in the prompt helps a great deal. But a program is a stricter reader than a person. A format that comes out right 99 times in 100 fails once every hundred calls, and an agent makes many calls per task.</p>
-  <p>The better fix sits in a place you already own. Chapter 8 showed that the model only produces scores, and that small functions reshape those scores before the dice are rolled. Temperature and top-k reshape them by <em>size</em>. One more function can reshape them by <em>legality</em>: it knows the format, it knows how far along the text is, and it gives every character that would break the format a score of minus infinity. After the softmax, minus infinity is a probability of exactly zero, as with the causal mask of chapter 5.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>format</dfn> is a rule that says which texts are acceptable: "a name in capitals, a colon, a line break, one sentence".</p>
-    <p>A <dfn>mask</dfn> is the list of tokens that the format does not allow at the current step. Their scores are replaced by minus infinity.</p>
-    <p><dfn>Constrained decoding</dfn> is sampling with such a mask at every step. What comes out is called <dfn>structured output</dfn>: text that is certain to fit the format.</p>
-  </div>
-  <h3>By hand: one step under a mask</h3>
-  <p>Three characters are possible, with the scores 2, 1 and 0 of chapter 8. The model's own probabilities are 0.67, 0.24 and 0.09. Suppose the format does not allow the first one at this point.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Character</th><th>Score</th><th>Model alone</th><th>Score under the mask</th><th>Under the mask</th></tr>
-    <tr><td class="mono">a</td><td class="mono">2</td><td class="mono">0.67</td><td class="mono">minus infinity</td><td class="mono">0</td></tr>
-    <tr><td class="mono">B</td><td class="mono">1</td><td class="mono">0.24</td><td class="mono">1</td><td class="mono">0.73</td></tr>
-    <tr><td class="mono">C</td><td class="mono">0</td><td class="mono">0.09</td><td class="mono">0</td><td class="mono">0.27</td></tr>
-  </table></div>
-  <p>The model's favourite is gone, and the softmax shares everything between the two that remain. The mask removed 0.67 of the model's belief at this step: that number says how hard the mask had to push. Keep an eye on it. It comes back in the measurements.</p>
-
+  <p>A program that reads the output of a model needs an exact format. If a bracket is missing in a tool call, the program cannot run the tool. A request in the prompt makes such errors rare, but an agent makes many calls, and rare errors add up. This chapter changes the choice of the next token so that the format is always kept.</p>
+  
+  <h2>Characters that break the format get probability 0</h2>
+  <p>The model gives a score to every character. Before the draw, the program checks which characters the format allows at this place. The scores of all others are set to minus infinity, and the softmax turns minus infinity into a probability of 0. The causal mask in chapter 5 works in the same way.</p>
   <figure class="fig" id="fig-mask">
-    <svg viewBox="0 0 760 200" role="img" aria-labelledby="f13a">
+    <svg class="wide-art" viewBox="0 0 760 200" role="img" aria-labelledby="f13a">
       <title id="f13a">The sampling path of chapter 8 with one box added. The model gives scores. The format, which knows what has been written so far, gives the list of characters allowed next. The mask sets the scores of all other characters to minus infinity. Then the softmax and the draw follow as before.</title>
       <defs><marker id="c13a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <g class="t-small">
@@ -57,36 +41,47 @@
       <rect x="196" y="16" width="170" height="46" rx="8" class="bx"/><text x="281" y="36" text-anchor="middle">the format</text><text x="281" y="54" text-anchor="middle" class="t-muted">what may come next?</text>
       </g>
       <g class="ln"><line x1="148" y1="135" x2="212" y2="135" marker-end="url(#c13a)"/><line x1="348" y1="135" x2="412" y2="135" marker-end="url(#c13a)"/><line x1="548" y1="135" x2="612" y2="135" marker-end="url(#c13a)"/><line x1="281" y1="64" x2="281" y2="96" marker-end="url(#c13a)"/></g>
-    </svg>
-    <figcaption><b>One box more than chapter 8.</b> The model is not changed and does not know the format exists.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 286" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="14" y="6" width="196" height="46" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="112" y="25" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">the model</text><text x="112" y="42" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">scores</text><line x1="112" y1="54" x2="112" y2="67" stroke="var(--muted)" stroke-width="2"/><path d="M112.0,72.0 L115.5,64.8 L108.5,64.8 z" fill="var(--muted)"/><rect x="14" y="74" width="196" height="46" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="112" y="93" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">the mask</text><text x="112" y="110" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">not allowed: −∞</text><line x1="112" y1="122" x2="112" y2="135" stroke="var(--muted)" stroke-width="2"/><path d="M112.0,140.0 L115.5,132.8 L108.5,132.8 z" fill="var(--muted)"/><rect x="14" y="142" width="196" height="46" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="112" y="161" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">softmax</text><text x="112" y="178" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">not allowed: 0</text><line x1="112" y1="190" x2="112" y2="203" stroke="var(--muted)" stroke-width="2"/><path d="M112.0,208.0 L115.5,200.8 L108.5,200.8 z" fill="var(--muted)"/><rect x="14" y="210" width="196" height="46" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="112" y="229" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">draw</text><text x="112" y="246" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">the format is always kept</text><rect x="262" y="68" width="124" height="60" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="324" y="88" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">the format</text><text x="324" y="105" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">what may</text><text x="324" y="120" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">come next?</text><line x1="260" y1="98" x2="219" y2="98" stroke="var(--muted)" stroke-width="2"/><path d="M214.0,98.0 L221.2,101.5 L221.2,94.5 z" fill="var(--muted)"/></svg></div>
+    <figcaption><b>The mask</b> is one more step between the scores and the draw. The model itself is not changed.</figcaption>
   </figure>
-
-  <section class="bench" id="w-mask">
-    <h3>The same model, with and without the mask</h3>
-    <p class="try"><b>Try this.</b> The format is: a speaker's name in capitals, a colon, a line break, one sentence. Write a few times without the mask and read where the text leaves the format. Then write a few times with the mask. Use "One character" to watch the mask at each step: greyed rows are characters the model wanted and the format refused.</p>
-  </section>
-
-  <p><strong>What you should have seen.</strong> Without the mask most texts break, each in its own place. One wrote <code>QUEEN</code> and then a space, a second word of a name, with 97.6% of its belief. Another put a capital in the middle of the sentence. Another ran past the forty characters the sentence may have. With the mask every text is complete and in the format, and the line under it says how much belief was removed on average: 5.0% in one run, 3.3% in another. The mask rarely had to act, and when it did, the format held.</p>
-
-  <h2>A format is a small machine</h2>
-  <p>The mask needs one thing: at every step, the list of characters that may come next. Something has to keep track of where the text is in the format. Here a format is a list of parts, read left to right. A part is either "between this many and that many characters from this set" or "exactly one word from this list". The first format in the experiment reads: two to twelve capitals, a colon, a line break, one capital, eight to forty lowercase letters, spaces, commas or apostrophes, one closing mark, a line break.</p>
-  <p>Call the thing that keeps track a machine. Its whole memory is two things: which part it is in, and what has been written of that part. From there it can answer the only question the sampling code asks. If the current part can still grow, its characters are allowed. If it has reached its minimum, the first characters of the next part are allowed too. When the last part is complete nothing is allowed, and the loop stops. The model gets no vote on stopping.</p>
-  <p>The model itself never learns that a format exists. It sees the characters written so far, as always, and proposes what it likes. The mask deletes the proposals that do not fit.</p>
-
-  <h2>What the mask costs</h2>
-  <p>Measured with <code>code/ch13_constrain.py</code>, 200 samples per row, each starting from a blank line at temperature 0.8:</p>
+  <p>The set of characters that are not allowed is called the <dfn>mask</dfn>. Sampling with a mask at every step is called <dfn>constrained decoding</dfn>. The result is <dfn>structured output</dfn>: text that always has the required format.</p>
+  
+  <h2>The mask in numbers</h2>
+  <p>Three characters have the scores 2, 1 and 0, as in chapter 8. The format does not allow the first one at this place.</p>
   <div class="scroll"><table class="mini">
-    <tr><th>Format</th><th>Fits the format, no mask</th><th>Fits the format, mask</th><th>Belief removed per character</th></tr>
+    <tr><th>Character</th><th>Score</th><th>Model alone</th><th>Score under the mask</th><th>Under the mask</th></tr>
+    <tr><td class="mono">a</td><td class="mono">2</td><td class="mono">0.67</td><td class="mono">minus infinity</td><td class="mono">0</td></tr>
+    <tr><td class="mono">B</td><td class="mono">1</td><td class="mono">0.24</td><td class="mono">1</td><td class="mono">0.73</td></tr>
+    <tr><td class="mono">C</td><td class="mono">0</td><td class="mono">0.09</td><td class="mono">0</td><td class="mono">0.27</td></tr>
+  </table></div>
+  <p>The softmax divides the probability among the two characters that are left. Their ratio stays the same. The model had given a probability of 0.67 to the character that was removed. This removed share shows how strongly the mask changed the choice of the model.</p>
+  
+  <h2>The course model with and without the mask</h2>
+  <p>The format in the experiment has a name in capitals, a colon, a line break and one sentence. Write a few texts without the mask. Most of them leave the format, for example with a space in the name or with a sentence that is too long.</p>
+  <p>Then write with the mask. Every text now has the format. On average, only 3 to 5 % of the probability is removed. With <b>One character</b> you can see each step. The grey rows are characters that the format does not allow.</p>
+  <section class="bench" id="w-mask">
+    <h3>Our model with and without the mask</h3>
+  </section>
+  
+  <h2>The program follows the text through the format</h2>
+  <p>The program has to know at each step which characters are allowed. For this, the format is written as a list of parts. A part is a number of characters from a set, or one word from a list.</p>
+  <figure class="fig"><svg viewBox="0 0 400 222" role="img" aria-labelledby="sv-fmtparts" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-fmtparts">The text ROSS, colon, line break, Good my lord, exclamation mark, divided into parts: 2 to 12 capitals, a colon, a line break, a capital, 8 to 40 small letters, a closing mark and a line break.</title><text x="14" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">text</text><text x="170" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">part of the format</text><rect x="14" y="24" width="130" height="23" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="79" y="40" text-anchor="middle" style="fill:var(--fwd);font-family:var(--mono);font-size:13px">ROSS</text><line x1="148" y1="36" x2="164" y2="36" stroke="var(--line)" stroke-width="1.5"/><text x="170" y="40" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">2 to 12 capitals</text><rect x="14" y="52" width="130" height="23" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="79" y="68" text-anchor="middle" style="fill:var(--prob);font-family:var(--mono);font-size:13px">:</text><line x1="148" y1="64" x2="164" y2="64" stroke="var(--line)" stroke-width="1.5"/><text x="170" y="68" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">a colon</text><rect x="14" y="80" width="130" height="23" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="79" y="96" text-anchor="middle" style="fill:var(--prob);font-family:var(--mono);font-size:13px">↵</text><line x1="148" y1="92" x2="164" y2="92" stroke="var(--line)" stroke-width="1.5"/><text x="170" y="96" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">a line break</text><rect x="14" y="108" width="130" height="23" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="79" y="124" text-anchor="middle" style="fill:var(--fwd);font-family:var(--mono);font-size:13px">G</text><line x1="148" y1="120" x2="164" y2="120" stroke="var(--line)" stroke-width="1.5"/><text x="170" y="124" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">one capital</text><rect x="14" y="136" width="130" height="23" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="79" y="152" text-anchor="middle" style="fill:var(--fwd);font-family:var(--mono);font-size:13px">ood my lord</text><line x1="148" y1="148" x2="164" y2="148" stroke="var(--line)" stroke-width="1.5"/><text x="170" y="152" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">8 to 40 small letters, spaces, commas</text><rect x="14" y="164" width="130" height="23" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="79" y="180" text-anchor="middle" style="fill:var(--prob);font-family:var(--mono);font-size:13px">!</text><line x1="148" y1="176" x2="164" y2="176" stroke="var(--line)" stroke-width="1.5"/><text x="170" y="180" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">a closing mark</text><rect x="14" y="192" width="130" height="23" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="79" y="208" text-anchor="middle" style="fill:var(--prob);font-family:var(--mono);font-size:13px">↵</text><line x1="148" y1="204" x2="164" y2="204" stroke="var(--line)" stroke-width="1.5"/><text x="170" y="208" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">a line break</text></svg><figcaption><b>The first format of the experiment</b> and a text that follows it. The colon can come after at least two capitals.</figcaption></figure>
+  <p>The program remembers the current part and what has been written of it. Three rules are enough:</p>
+  <ol><li>While the part can grow, its characters are allowed.</li><li>Once it has its minimum length, the first characters of the next part are allowed too.</li><li>After the last part, the text ends. The model does not decide this.</li></ol>
+  
+  <h2>The mask costs little if the model already knows the format</h2>
+  <p>The table shows 200 texts for each format, at temperature 0.8. The last column is the share of the probability that the mask removes, on average for each character.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Format</th><th>With the format, no mask</th><th>With the format, mask</th><th>Probability removed per character</th></tr>
     <tr><td>Speaker, one sentence</td><td class="mono">10.0%</td><td class="mono">100%</td><td class="mono">4.7%</td></tr>
     <tr><td>Speaker from a list</td><td class="mono">2.5%</td><td class="mono">100%</td><td class="mono">8.4%</td></tr>
     <tr><td>A line in capitals</td><td class="mono">0.0%</td><td class="mono">100%</td><td class="mono">26.2%</td></tr>
   </table></div>
-  <p>The middle columns are the point of the chapter. The mask column is 100% by construction, not by luck: the script asserts it.</p>
-  <p>The last column is the price, the number from the by-hand example averaged over every step. At each step the model spreads its belief over 65 characters, and the mask deletes the share that sits on characters the format does not allow. For the first format that share averages under 5%. The model was going to write something close to this anyway, and the mask only catches the occasional slip. For the line in capitals it is 26%. The model almost never writes that way, so the mask overrules it again and again, and what comes out is legal and poor. Try it above.</p>
-  <p>So the mask does not replace the prompt. Describe the format to the model as well, so that it is already trying to produce it. Then the mask is a safety net that is rarely touched, not a hand forcing every character.</p>
-
-  <h2>Allowed is not the same as likely</h2>
-  <p>The second format restricts the speaker to four names. Three appear in the training text. The fourth, HAMLET, never does. Here is how often the model writes each name on its own, and how often it writes it under the mask:</p>
+  <p>Our model often writes something close to the first format, so the mask rarely changes its choice. It almost never writes a whole line in capitals. The mask then overrules it often, and the text has the right format but poor content.</p>
+  <p>For this reason the prompt should describe the format too. The mask then only has to correct a few errors.</p>
+  
+  <h2>The mask can change which answer is chosen</h2>
+  <p>The second format allows four names for the speaker. The table compares how often the model writes each name without the mask and with it.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Speaker</th><th>Model alone</th><th>Under the mask</th></tr>
     <tr><td class="mono">ROMEO</td><td class="mono">2.18%</td><td class="mono">27.0%</td></tr>
@@ -94,53 +89,18 @@
     <tr><td class="mono">MERCUTIO</td><td class="mono">0.17%</td><td class="mono">41.1%</td></tr>
     <tr><td class="mono">HAMLET</td><td class="mono">under 0.001%</td><td class="mono">14.5%</td></tr>
   </table></div>
-  <p>Left alone, the model prefers ROMEO and JULIET to MERCUTIO by about thirteen to one. Under the mask MERCUTIO wins. The reason is that the mask works one character at a time. At the first character it keeps R, J, M and H and rescales. Many speakers in the plays begin with M, so M is a likely first letter. Once M is drawn, the list allows only E, then R, and the rest of the name is forced. The model was betting on other names beginning with M and got MERCUTIO. HAMLET rides in on the letter H the same way.</p>
-  <p>The mask guarantees the shape. It does not promise that, among the legal outputs, you get the one the model thought best. For a choice among a few whole answers, the faithful method is to compare the probability of each whole answer, which is the "model alone" column rescaled to add up to 100%.</p>
-
+  <p>Without the mask, ROMEO and JULIET are about thirteen times as frequent as MERCUTIO. With the mask, MERCUTIO is the most frequent. The mask works one character at a time. Many speakers in the plays have names that begin with M, so M is a probable first letter. After M, only MERCUTIO is possible.</p>
+  <p>To choose among a few complete answers, calculate the probability of each whole answer and compare them.</p>
+  
+  <h2>The temperature does not break the format</h2>
+  <p>Run the test at temperature 0.8, then at 0.3 and at 1.5. Without the mask, about 5 to 8 of 40 texts have the format. With the mask, all 40 have it every time.</p>
+  <p>The temperature divides the scores (chapter 8). Minus infinity divided by any temperature is still minus infinity, so the probability stays 0.</p>
   <section class="bench" id="w-count">
-    <h3>How often is the shape right?</h3>
-    <p class="try"><b>Try this.</b> Run it at temperature 0.8, then at 0.3 and at 1.5, and compare the two rows each time.</p>
+    <h3>How often does a text have the format?</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> Without the mask, 8 of 40 texts fit the format at 0.8, 5 of 40 at 0.3 and 6 of 40 at 1.5: the count changes from run to run and with the temperature, and stays low. With the mask it is 40 of 40 every time. Temperature divides the scores, and minus infinity divided by anything is still minus infinity.</p>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>Play the machine. Step through a short text in this format, and list at every step the characters the mask allows.</p>
-    <p class="predict"><b>Predict first.</b> The text <code>ROSS: oh!</code> has nine characters. At how many of them will the model really have a choice: nearly all, about half, or only one or two? Write your guess down.</p>
-    <pre class="code" data-lang="text">format   one word from:  ROMEO  ROSS  JULIET
-         then 1 colon
-         then 1 space
-         then 1 to 3 characters from:  o  h
-         then 1 character:  !
-
-text     ROSS: oh!</pre>
-    <ol>
-      <li>Before each of the nine characters, and once after the last, write the characters the mask allows. Use the rule of the machine: the characters of the current part while it can still grow, and also the first characters of the next part once the current one has reached its minimum.</li>
-      <li>At how many steps was exactly one character allowed?</li>
-      <li>At the step after <code>RO</code>, the model gives <code>M</code> a probability of 0.30 and <code>S</code> 0.06. The rest is on characters the format does not allow. What are the probabilities under the mask, and how much belief did the mask remove?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>At the start: J, R. After <code>R</code>: O. After <code>RO</code>: M, S. After <code>ROS</code>: S. After <code>ROSS</code>: the colon. After <code>ROSS:</code>: the space. Writing ␣ for that space: after <code>ROSS:␣</code>: o, h. After <code>ROSS:␣o</code>: o, h, ! (the part has reached its minimum of one, so ! may begin). After <code>ROSS:␣oh</code>: o, h, !. After <code>ROSS:␣oh!</code>: nothing. The format is complete and the loop stops.</li>
-        <li>Four: the O after R, the second S, the colon and the space. Of nine characters, the model chose five; the format wrote the other four whatever the scores said. Had the text been <code>ohh</code>, a fourth h would not be allowed: after <code>ohh</code> only ! remains.</li>
-        <li>The allowed characters hold 0.30 + 0.06 = 0.36. Rescaled: M 0.30 / 0.36 = 0.83, S 0.06 / 0.36 = 0.17. The mask removed 1 − 0.36 = 0.64 of the model's belief at this step.</li>
-      </ol>
-      <p>Your prediction: five of the nine. Close to half of this text was decided by the format, not the model, and the stop as well: the model gets no vote on when the text ends.</p>
-    </details>
-  </section>
-
-  <h2>On a real model</h2>
-  <p>Three things change at full size, and the idea does not.</p>
-  <p><strong>Tokens, not characters.</strong> A real model draws tokens of several characters (chapter 2). A token is allowed if its characters, taken one after another, are all allowed. The runtime of chapter 10 tests every token in the vocabulary against the machine at each step, and prepares a good deal in advance to keep that fast.</p>
-  <p><strong>Richer formats.</strong> The format you will want most is JSON: the layout of tool calls and of most data passed between programs. JSON nests, one set of braces inside another, so its machine has to remember how deep it is.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>grammar</dfn> is a description of a format that can nest, written as rules a program can follow.</p>
-    <p>A <dfn>JSON Schema</dfn> is a description of the JSON you expect: which fields, and what kind of value in each. It is the same kind of description you gave for the arguments of a tool in chapter 11. Runtimes build the grammar from it.</p>
-  </div>
-  <p><strong>The stop.</strong> A real model ends its turn with a special token. The grammar allows that token only when the format is complete.</p>
-  <p>The client of chapter 10 passes extra options straight to the server, so asking for structured output is one more argument:</p>
+  
+  <h2>Large models use the same method for JSON</h2>
+  <p>The most useful format is JSON, which programs use to exchange data. Tool calls are written in it too. A <dfn>JSON Schema</dfn> describes the fields that are expected and the type of each value. The server of chapter 10 accepts a schema as part of the request:</p>
   <pre class="code">from llm import chat
 
 schema = {'type': 'object',
@@ -149,10 +109,60 @@ schema = {'type': 'object',
 reply = chat([{'role': 'user', 'content': 'Where and when was the first modern Olympics? Reply in JSON.'}],
              response_format={'type': 'json_schema', 'json_schema': {'name': 'answer', 'schema': schema}})
 print(reply['content'])        # text that always parses, with exactly these two fields</pre>
-  <p class="src">The <code>response_format</code> field as documented for Ollama and for llama.cpp's <code>llama-server</code>. The schema asks for two fields, a city as text and a year as a whole number.</p>
+  <p class="src">The schema asks for two fields: a city as text and a year as a whole number.</p>
+  <p>The runtime translates the schema into a <dfn>grammar</dfn>, a set of rules that can also describe brackets inside brackets. Three points differ from the experiment:</p>
+  <table class="mini"><tr><th></th><th>Our model</th><th>A large model</th></tr><tr><td>unit</td><td>one character</td><td>one token. It is allowed if all its characters are allowed in order.</td></tr><tr><td>format</td><td>a list of parts</td><td>a grammar with nested brackets</td></tr><tr><td>end</td><td>after the last part</td><td>a special token, allowed only when the format is complete</td></tr></table>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 10 minutes</p>
+    <p>Follow a short text through this format. At each step, list the characters that the mask allows.</p>
+    <p class="predict"><b>Estimate first.</b> The text <code>ROSS: oh!</code> has nine characters. At how many of them does the model have a choice: at nearly all, at about half, or at one or two?</p>
+    <pre class="code" data-lang="text">format   one word from:  ROMEO  ROSS  JULIET
+         then 1 colon
+         then 1 space
+         then 1 to 3 characters from:  o  h
+         then 1 character:  !
 
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch13_constrain.py#moves">def moves(fmt, state):
+text     ROSS: oh!</pre>
+    <ol>
+      <li>Before each of the nine characters, and once after the last, write the characters the mask allows. Allowed are the characters of the current part while it can grow, and also the first characters of the next part once the current one has its minimum length.</li>
+      <li>At how many steps was exactly one character allowed?</li>
+      <li>At the step after <code>RO</code>, the model gives <code>M</code> a probability of 0.30 and <code>S</code> 0.06. The rest is on characters the format does not allow. What are the probabilities under the mask, and how much of the probability did the mask remove?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>At the start: J, R. After <code>R</code>: O. After <code>RO</code>: M, S. After <code>ROS</code>: S. After <code>ROSS</code>: the colon. After <code>ROSS:</code>: the space. Writing ␣ for that space: after <code>ROSS:␣</code>: o, h. After <code>ROSS:␣o</code>: o, h, ! (the part has reached its minimum of one, so ! may begin). After <code>ROSS:␣oh</code>: o, h, !. After <code>ROSS:␣oh!</code>: nothing. The format is complete and the text ends.</li>
+        <li>Four: the O after R, the second S, the colon and the space. The model had a choice at five of the nine characters. The format determined the other four. Had the text been <code>ohh</code>, a fourth h would not be allowed: after <code>ohh</code> only ! remains.</li>
+        <li>The allowed characters hold 0.30 + 0.06 = 0.36. Rescaled: M 0.30 / 0.36 = 0.83, S 0.06 / 0.36 = 0.17. The mask removed 1 − 0.36 = 0.64 of the probability at this step.</li>
+      </ol>
+      <p>The model has a choice at five of the nine characters. The format determines the rest, and it also determines where the text ends.</p>
+    </details>
+  </section>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, a pencil, a few coins · about 10 minutes</p>
+    <p>One person is the program and knows the format of the exercise above. The other is the model and does not know it.</p>
+    <ol>
+      <li>Write these fifteen characters in a row on a sheet, well spaced: <code>J R O M E S U L I T : ␣ o h !</code>. Only the <b>program</b> may read the format.</li>
+      <li>At each step the <b>model</b> points to any character it likes. If the format allows it, the program writes it down and removes all the coins. If not, it puts a coin on the character, and the model points to another one that is not covered.</li>
+      <li>The program says when the text is finished. Play twice. The second time, the model tries to break the format.</li>
+    </ol>
+    <p>The text always has the format, because a covered character is never written. The softmax does the same after the mask: it chooses among the characters that are left.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>In <a class="term" href="glossary.html#constrained-decoding">constrained decoding</a>, characters that the format does not allow get a score of minus infinity and a probability of 0.</li>
+      <li>The program follows the text through the format and knows at each step what is allowed. The model is not changed.</li>
+      <li>Without the mask, 0 to 10 % of our texts had the format. With the mask, all had it, at any temperature.</li>
+      <li>The share of the probability that the mask removes shows how far the format is from what the model would write.</li>
+      <li>The mask ensures the format. The content can still be wrong.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The format in code</h3>
+<pre class="code" data-src="ch13_constrain.py#moves">def moves(fmt, state):
     """Which characters may come next, and which state does each one lead to?
     An empty answer means the format is complete."""
     i, s = state
@@ -174,8 +184,9 @@ print(reply['content'])        # text that always parses, with exactly these two
             break                                         # this part is not finished yet
         i, s = i + 1, ''                                  # it may be over: the next part may begin
     return out</pre>
-  <p class="src">From <code>code/ch13_constrain.py</code>. The format as a machine: where am I, what may come next.</p>
-  <pre class="code" data-src="ch13_constrain.py#constrain">def generate_constrained(run, prompt, fmt, **sampling):
+  <p class="src"><code>code/ch13_constrain.py</code></p>
+    <p>The function returns the characters that may come next.</p>
+<pre class="code" data-src="ch13_constrain.py#constrain">def generate_constrained(run, prompt, fmt, **sampling):
     cache = run.new_cache()
     for c in prompt:
         logits = run.step(run.stoi[c], cache)
@@ -191,8 +202,8 @@ print(reply['content'])        # text that always parses, with exactly these two
         nxt = run.chars[sample_next(logits + mask, **sampling)]   # the dice of chapter 8, on masked scores
         state, text = legal[nxt], text + nxt
         logits = run.step(run.stoi[nxt], cache)</pre>
-  <p class="src">The generation loop of chapter 8 with one addition: the mask is added to the scores before the draw.</p>
-  <pre class="code" data-src="ch13_constrain.py#follows">def follows(fmt, text):
+    <p>This is the loop of chapter 8. The mask is added to the scores before the draw.</p>
+<pre class="code" data-src="ch13_constrain.py#follows">def follows(fmt, text):
     """Does `text` start with something in the format? Returns (characters read, completed)."""
     state = START
     for n, c in enumerate(text):
@@ -203,48 +214,21 @@ print(reply['content'])        # text that always parses, with exactly these two
             return n, False                               # broke the format at character n
         state = legal[c]
     return len(text), not moves(fmt, state)</pre>
-  <p class="src">The same machine used as a checker, for text written without the mask.</p>
-
+    <p>The same rules can check a text that was written without the mask.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>Shape is not truth.</strong> The mask guarantees that a field holds a number. It cannot make it the right number. Check values in your own code, as you would with any input from outside.</p>
-    <p><strong>A cut-off answer is still broken.</strong> If generation hits its length limit halfway through the format, you receive half of it. Leave room, and check why the model stopped.</p>
-    <p><strong>Our format language is tiny.</strong> It has no nesting and no repetition of groups, and it requires that a part which may end shares no character with the part after it, so that one state is enough. Real grammars lift these limits with more bookkeeping and the same mask.</p>
-    <p><strong>Runtimes support part of it.</strong> JSON Schema is large, and each runtime handles some of it. A part it does not know may be ignored without an error. Keep schemas simple.</p>
-    <p><strong>How this was tested.</strong> The masked sampler runs on the model of this course, in Python and in your browser, and the numbers above come from it. The <code>response_format</code> snippet follows the published documentation of Ollama and llama.cpp and has not been run against a real server.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The mask ensures that a field contains a number. Your program still has to check whether the number makes sense.</p>
+    <p>If the length limit is reached in the middle of the format, the answer is incomplete. Leave enough room, and check why the model stopped.</p>
+    <p>Our list of parts cannot describe nested formats. Real grammars can.</p>
+    <p>A runtime supports only a part of JSON Schema and may ignore the rest without an error. Simple schemas are safer.</p>
+    <p>The numbers in this chapter come from our own model. The example with <code>response_format</code> follows the documentation of Ollama and llama.cpp and was not run against a real server.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#constrained-decoding">Constrained decoding</a> adds one step to sampling: characters the format does not allow get a score of minus infinity, so a probability of exactly 0.</li>
-      <li>The format is followed by a small machine that knows where the text is and what may come next. The model is not changed.</li>
-      <li>Measured on our model: 10.0%, 2.5% and 0.0% of texts fit the three formats without the mask, and 100% with it, at any temperature.</li>
-      <li>The share of belief the mask removes is its price: 4.7% per character for a format the model nearly writes anyway, 26.2% for one it never writes.</li>
-      <li>The mask guarantees the form. It does not make the content right, and among the allowed outputs it does not pick the one the model thought best.</li>
-    </ul>
-  </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, a pencil, a few coins · about 10 minutes</p>
-    <p>Play the format of "Your turn" with one person as the machine and one as the model, which does not know the format.</p>
-    <ol>
-      <li>Write these fifteen characters in a row on a sheet, well spaced: <code>J R O M E S U L I T : ␣ o h !</code>. Only the <b>machine</b> may read the format.</li>
-      <li>At each step the <b>model</b> points to any character it likes. If the format allows it, the machine writes it down and lifts all the coins. If not, the machine puts a coin on it, and the model points again at a character that is not covered.</li>
-      <li>The machine says when the text is finished. Play twice: once as the model likes, once with the model trying its best to break the format.</li>
-    </ol>
-    <p>However the model points, the text fits, because a covered character is never written, and pointing again among the rest is what the softmax does after the mask. The model never learned the format, and it did not decide where the text stopped.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-mask" data-explain="tool-call,mask,constrained-decoding,softmax"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>Two characters are possible, with model probabilities 0.9 and 0.1. The format does not allow the first. What is drawn, and how much belief did the mask remove?</summary><p>The second, with probability 1: it is the only one left. The mask removed 0.9 of the model's belief. The text fits the format, and the model thought this character unlikely.</p></details>
-  <details class="check"><summary>You raise the temperature to 2 with the mask on. Can the format break?</summary><p>No. Temperature divides the scores, and minus infinity divided by anything is still minus infinity. The illegal characters keep a probability of zero at any temperature. What changes is which legal character is drawn.</p></details>
-  <details class="check"><summary>Why can this course's model not be constrained to write JSON?</summary><p>Its vocabulary is the 65 characters of the Shakespeare text, and those include no brace, bracket or double quote. A mask can only remove options. It cannot offer a token the model does not have.</p></details>
-  <details class="check"><summary>On one task the mask removes 0.1% of the model's belief per step. On another it removes 60%. What does each number tell you?</summary><p>In the first, the model was already writing the format and the mask is insurance. In the second, the mask is overruling the model most of the time. The output will have the right shape and probably poor content. Fix the prompt, or pick a format closer to what the model writes naturally.</p></details>
-  <details class="check"><summary>You constrain the agent's tool name to the list of real tools and its arguments to each tool's schema. Which failures from chapter 11 disappear, and which remain?</summary><p>Gone: a tool that does not exist, and arguments that do not parse. Remaining: choosing the wrong tool, and passing well-formed arguments with the wrong values. Those are mistakes of judgment, and the next chapter is about finding them.</p></details>
+  <details class="check"><summary>Two characters have the probabilities 0.9 and 0.1. The format does not allow the first. What is drawn?</summary><p>The second, with probability 1. The mask removed 0.9. The text has the format, although the model thought this character unlikely.</p></details>
+  <details class="check"><summary>The temperature is raised to 2 while the mask is on. Can the format break?</summary><p>No. Minus infinity divided by 2 is still minus infinity, so these characters keep the probability 0.</p></details>
+  <details class="check"><summary>Why can our model not write JSON with a mask?</summary><p>Its 65 characters include no braces, brackets or double quotes. A mask can only remove characters from the choice.</p></details>
+  <details class="check"><summary>On one task the mask removes 0.1 % of the probability at each step, on another 60 %. What does this tell you?</summary><p>In the first task the model already writes the format. In the second the mask overrules it most of the time, and the content is probably poor. Improve the prompt or choose a format that suits the model better.</p></details>
+  <details class="check"><summary>The names and arguments of tools are constrained. Which errors of chapter 11 are left?</summary><p>The model can still choose the wrong tool, or give wrong values in the correct format. Chapter 14 shows how to find such errors.</p></details>
 </main>
 
 <script src="assets/weights.js"></script>
@@ -321,19 +305,19 @@ M.ready(function () {
     }
     function step() {                 // returns false when finished
       var legal = moves(fmt, state);
-      if (!Object.keys(legal).length) { done = true; stat.innerHTML = '<b>Complete.</b> The format has nothing left to allow, so the loop stops.'; return false; }
+      if (!Object.keys(legal).length) { done = true; stat.innerHTML = '<b>Complete.</b> The format is finished, so the text ends.'; return false; }
       var d = draw(m, wr, legal, temp.value, rnd, masked), ch = m.chars[d.id], ok = ch in legal;
       cells.push({ ch: ch, removed: d.removed, bad: !ok });
       showDice(d, legal, d.id);
       if (!ok) {
         done = true;
-        stat.innerHTML = '<b>Broke the format at character ' + cells.length + '.</b> The model wrote ' + M.show(ch) + ', which held ' + (100 * d.raw[d.id]).toFixed(1) + '% of its belief. The mask would have removed ' + (100 * d.removed).toFixed(0) + '% at this step.';
-        cap.textContent = 'The dice at the step where it broke. Blue: the character drawn.';
+        stat.innerHTML = '<b>Broke the format at character ' + cells.length + '.</b> The model wrote ' + M.show(ch) + ', which had a probability of ' + (100 * d.raw[d.id]).toFixed(1) + '%. The mask would have removed ' + (100 * d.removed).toFixed(0) + '% at this step.';
+        cap.textContent = 'The probabilities at the step where the format broke. Blue: the character drawn.';
         return false;
       }
       wr.add(d.id); state = legal[ch];
-      stat.innerHTML = masked ? 'The mask removed <b>' + (100 * d.removed).toFixed(1) + '%</b> of the model\'s belief at this step.' : 'Character ' + cells.length + ' fits the format.';
-      cap.textContent = masked ? 'The dice after the mask. Greyed: refused. Blue: the character drawn.' : 'The model\'s own dice. Greyed: characters the format would refuse.';
+      stat.innerHTML = masked ? 'The mask removed <b>' + (100 * d.removed).toFixed(1) + '%</b> of the probability at this step.' : 'Character ' + cells.length + ' fits the format.';
+      cap.textContent = masked ? 'The probabilities after the mask. Grey: not allowed. Blue: the character drawn.' : 'The probabilities of the model. Grey: characters that the format does not allow.';
       return true;
     }
     function run(useMask) {
@@ -341,8 +325,8 @@ M.ready(function () {
       while (step()) { /* tiny model: a whole line takes a few milliseconds */ }
       if (useMask) {
         var mean = cells.reduce(function (a, c) { return a + c.removed; }, 0) / cells.length;
-        stat.innerHTML = '<b>Complete, and in the format.</b> On average the mask removed ' + (100 * mean).toFixed(1) + '% of the model\'s belief per character. Darker amber: steps where it removed more.';
-      } else if (!cells[cells.length - 1].bad) stat.innerHTML = '<b>This one happened to fit the format.</b> Write again to see how often it does.';
+        stat.innerHTML = '<b>Complete, and in the format.</b> On average the mask removed ' + (100 * mean).toFixed(1) + '% of the probability per character. Darker amber: steps where it removed more.';
+      } else if (!cells[cells.length - 1].bad) stat.innerHTML = '<b>This text has the format.</b> Write again to see how often this happens.';
       render();
     }
     function one() {
@@ -397,7 +381,7 @@ M.ready(function () {
     box.appendChild(M.el('p', { class: 'caption', text: 'Without the mask', style: 'margin:10px 0 4px' })); box.appendChild(rowA);
     box.appendChild(M.el('p', { class: 'caption', text: 'With the mask', style: 'margin:12px 0 4px' })); box.appendChild(rowB);
     box.appendChild(stat);
-    box.appendChild(M.el('p', { class: 'caption', text: 'Forty samples is a small count: run it twice and the first row changes by a few. Chapter 14 measures how much a count like this can be trusted.' }));
+    box.appendChild(M.el('p', { class: 'caption', text: 'The first row changes from run to run, because 40 texts are a small sample (chapter 14).' }));
   })();
 });
 </script>

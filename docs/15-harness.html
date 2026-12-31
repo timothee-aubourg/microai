@@ -25,17 +25,12 @@
 <main>
   <p class="where">Chapter 15</p>
   <h1>The harness</h1>
-  <p class="question">A coding assistant lists your files, runs your tests and edits a line. A model can only write text. What is the rest made of?</p>
-
-  <p>Chapter 11 showed the trick in miniature: the model writes a request, and your program carries it out. Tools that do real work on a real project, such as Claude Code or Pi, are that same trick with more care around it. The program that provides the care has a name.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>harness</dfn> is the program around a model that turns it into an agent: it sends the requests, runs the tools the model asks for, and decides what is allowed.</p>
-    <p>The <dfn>system prompt</dfn> is the text the harness puts at the very start of every request: who the model is working for, how to behave, and which tools it has.</p>
-  </div>
-  <p>A harness is ordinary software. Nothing in it is learned. It consists of five things: a system prompt, a set of tools, a loop, rules about what may run without asking, and some care for the context window. This chapter builds one in a hundred lines and shows exactly what travels between it and the model.</p>
-
+  <p>A coding assistant lists your files, runs your tests and changes a line of code. The model in it can only write text. Everything else is done by an ordinary program around the model, which is called the <dfn>harness</dfn>. Claude Code and Pi are two examples. This chapter builds a harness in about a hundred lines and shows the text that it exchanges with the model.</p>
+  
+  <h2>The harness runs the loop</h2>
+  <p>The figure shows the loop of chapter 11 in four steps. Only the first step is done by the model.</p>
   <figure class="fig" id="fig-harness">
-    <svg viewBox="0 0 760 230" role="img" aria-labelledby="f15a">
+    <svg class="wide-art" viewBox="0 0 760 230" role="img" aria-labelledby="f15a">
       <title id="f15a">The loop of a harness in four beats. The model writes a request for a tool or a final answer. The harness decides whether the request may run. The harness runs the tool. The result is added to the conversation, and the model is called again with everything so far. A final answer leaves the loop and goes to the user.</title>
       <defs><marker id="c15a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <g class="t-small">
@@ -48,12 +43,13 @@
       </g>
       <g class="ln"><line x1="178" y1="90" x2="202" y2="90" marker-end="url(#c15a)"/><line x1="368" y1="90" x2="392" y2="90" marker-end="url(#c15a)"/><line x1="558" y1="90" x2="582" y2="90" marker-end="url(#c15a)"/>
       <path d="M665 132 L665 156 L130 156 L130 136" fill="none" marker-end="url(#c15a)"/><line x1="60" y1="132" x2="60" y2="198" class="ln-dash" marker-end="url(#c15a)"/></g>
-    </svg>
-    <figcaption><b>The loop.</b> Only the first box is the model. The other three are the harness.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 264" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="20" y="6" width="238" height="46" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="139" y="25" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">1. the model writes</text><text x="139" y="42" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">a tool request, or an answer</text><line x1="139" y1="54" x2="139" y2="67" stroke="var(--muted)" stroke-width="2"/><path d="M139.0,72.0 L142.5,64.8 L135.5,64.8 z" fill="var(--muted)"/><rect x="20" y="74" width="238" height="46" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="139" y="93" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">2. the harness decides</text><text x="139" y="110" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">may this run?</text><line x1="139" y1="122" x2="139" y2="135" stroke="var(--muted)" stroke-width="2"/><path d="M139.0,140.0 L142.5,132.8 L135.5,132.8 z" fill="var(--muted)"/><rect x="20" y="142" width="238" height="46" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="139" y="161" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">3. the harness acts</text><text x="139" y="178" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">it runs the tool</text><line x1="139" y1="190" x2="139" y2="203" stroke="var(--muted)" stroke-width="2"/><path d="M139.0,208.0 L142.5,200.8 L135.5,200.8 z" fill="var(--muted)"/><rect x="20" y="210" width="238" height="46" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="139" y="229" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">4. the result</text><text x="139" y="246" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">is added, and cut if it is long</text><line x1="258" y1="233" x2="284" y2="233" stroke="var(--muted)" stroke-width="2"/><line x1="284" y1="233" x2="284" y2="29" stroke="var(--muted)" stroke-width="2"/><line x1="284" y1="29" x2="265" y2="29" stroke="var(--muted)" stroke-width="2"/><path d="M260.0,29.0 L267.2,32.5 L267.2,25.5 z" fill="var(--muted)"/><text x="294" y="107" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">the model is</text><text x="294" y="124" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">called again</text><text x="294" y="141" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">with all</text><text x="294" y="158" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">messages</text></svg></div>
+    <figcaption><b>The loop of a harness.</b> It ends when the model writes an answer without asking for a tool.</figcaption>
   </figure>
-
-  <h2>Four tools are enough to start</h2>
-  <p>Our harness gives the model four tools.</p>
+  <p>A harness has five parts: the loop, a set of tools, rules for what may run, a method to keep the conversation short, and a <dfn>system prompt</dfn>. This is the text at the start of every request. It tells the model what it is working on, how to behave and which tools it has.</p>
+  
+  <h2>Four tools are enough to work on a project</h2>
+  <p>Our harness offers four tools:</p>
   <div class="scroll"><table class="mini">
     <tr><th>Tool</th><th>What the harness does when asked</th></tr>
     <tr><td class="mono">read</td><td>Returns the content of a file in the project.</td></tr>
@@ -61,15 +57,19 @@
     <tr><td class="mono">edit</td><td>Replaces one passage in a file. The model quotes the old text, which must occur exactly once.</td></tr>
     <tr><td class="mono">bash</td><td>Runs a shell command in the project folder and returns its output.</td></tr>
   </table></div>
-  <p>The first three cover files. The fourth runs a command line, the text interface through which programs are started. It covers everything else a computer can do: run the tests, search, install a package. A model that can write shell commands can use any program that already exists.</p>
-  <p>This short list is a real design. Pi, an open-source harness, gives the model exactly these four tools by default, with a system prompt of under a thousand tokens. Claude Code makes the other choice and builds in more: next to Bash, Read, Edit and Write it has tools to find files and search their content, to fetch web pages, to keep a to-do list and to start a helper agent, among others. Few general tools keep the request small and leave the model to combine them. Many special tools cost more room in every request and are easier to control one by one.</p>
-  <p>Note how <code>edit</code> works. The model has no cursor. It can only quote. So it names the place to change by quoting the text that is there now, and the harness refuses if that text is missing or occurs twice.</p>
-
-  <h2>What the model actually receives</h2>
-  <p>The model takes one sequence of tokens (chapter 6). It has no second input for tools and no third one for results. So before each call the server writes everything, the system prompt, the descriptions of the tools and every message so far, into one text. The layout of that text is the chat template of chapter 10: the layout the model saw in training, with special tokens that mark who is speaking.</p>
-  <p>The way back is the same. When the model "calls a tool" it writes text in an agreed layout, and the server reads that text and hands your loop a request with a name and arguments. Below is one task, start to finish, with each request shown as the model gets it.</p>
-  <h3>By hand: how much the model reads</h3>
-  <p>The task takes five calls to the model. Each request holds everything before it, plus what happened since:</p>
+  <p>The first three work with files. The fourth runs any command, for example to start the tests, to search or to install a package. The harness Pi also offers these four tools by default. Claude Code has more, among them tools to search files, to read web pages and to start further agents.</p>
+  <p>Each tool needs a description in every request. Few tools keep the request short. Special tools are easier to control one by one.</p>
+  
+  <h2>An edit must point to exactly one place</h2>
+  <p>The model cannot place a cursor in a file. It quotes the text that should be replaced, and the harness counts how often this text occurs in the file.</p>
+  <table class="mini"><tr><th>The quoted text occurs</th><th>What the harness does</th></tr><tr><td>once</td><td>replaces it</td></tr><tr><td>not at all</td><td>refuses: the quotation contains an error, or the file has changed</td></tr><tr><td>twice or more</td><td>refuses: the place is not clear</td></tr></table>
+  <p>The refusal is sent to the model with the number of places found. The model can then quote a longer passage.</p>
+  
+  <h2>The model receives one long text</h2>
+  <p>A model reads a single sequence of tokens. The server therefore writes the system prompt, the descriptions of the tools and all messages into one text, using the chat template of chapter 10. A tool call comes back as text too. The server recognises it by its format and passes it to the harness.</p>
+  <figure class="fig"><svg viewBox="0 0 400 212" role="img" aria-labelledby="sv-requests" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-requests">Five bars for five requests of 2,050, 2,303, 2,562, 2,809 and 3,025 characters. Most of each bar is text that the model has already read. Only about 250 characters are new each time.</title><text x="14" y="47" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">1</text><rect x="34" y="30" width="203.306" height="24" rx="3" fill="var(--grad)" fill-opacity="0.95"/><text x="243.306" y="47" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">2,050</text><text x="14" y="81" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">2</text><rect x="34" y="64" width="202.306" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.75"/><rect x="237.306" y="64" width="25.0909" height="24" rx="3" fill="var(--grad)" fill-opacity="0.95"/><text x="268.397" y="81" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">2,303</text><text x="14" y="115" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">3</text><rect x="34" y="98" width="227.397" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.75"/><rect x="262.397" y="98" width="25.686" height="24" rx="3" fill="var(--grad)" fill-opacity="0.95"/><text x="294.083" y="115" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">2,562</text><text x="14" y="149" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">4</text><rect x="34" y="132" width="253.083" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.75"/><rect x="288.083" y="132" width="24.4959" height="24" rx="3" fill="var(--grad)" fill-opacity="0.95"/><text x="318.579" y="149" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">2,809</text><text x="14" y="183" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">5</text><rect x="34" y="166" width="277.579" height="24" rx="3" fill="var(--fwd)" fill-opacity="0.75"/><rect x="312.579" y="166" width="21.4215" height="24" rx="3" fill="var(--grad)" fill-opacity="0.95"/><text x="340" y="183" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">3,025</text><rect x="34" y="6" width="12" height="12" rx="2" fill="var(--fwd)" fill-opacity="0.75"/><text x="52" y="16" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">read before</text><rect x="150" y="6" width="12" height="12" rx="2" fill="var(--grad)" fill-opacity="0.95"/><text x="168" y="16" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">new</text></svg><figcaption><b>The five requests of one task.</b> Each contains the whole conversation so far.</figcaption></figure>
+  <p>The conversation has 3,025 characters at the end. The model has read 12,749 characters in total, because it read the beginning five times. Chapter 16 shows how to reduce this.</p>
+  <details class="watch"><summary>The numbers in the figure</summary>
   <div class="scroll"><table class="mini">
     <tr><th>Request</th><th>Characters</th><th>New since the last one</th></tr>
     <tr><td class="mono">1</td><td class="mono">2,050</td><td>all of it</td></tr>
@@ -79,31 +79,29 @@
     <tr><td class="mono">5</td><td class="mono">3,025</td><td class="mono">216</td></tr>
     <tr><td>read in all</td><td class="mono">12,749</td><td></td></tr>
   </table></div>
-  <p>The conversation ends at 3,025 characters, and the model read 12,749 to get there, because it read the beginning five times. Chapter 16 starts from this sum.</p>
-
+  </details>
+  
+  <h2>One task from start to end</h2>
+  <p>Step through the five calls with Next. The model runs the tests, reads the file, changes one line, runs the tests again and writes a summary. Each time, it only writes a request, and the harness does the work.</p>
+  <p>Open the parts of the first request. The system prompt and the descriptions of the tools take 1,921 of its 2,050 characters. The model in this example is a script with a fixed sequence of steps.</p>
   <section class="bench" id="w-wire">
-    <h3>One task, five requests</h3>
-    <p class="try"><b>Try this.</b> Step through the five calls with Next. At each one, read what the model wrote and what the harness did with it. Tap the blocks of the first request to see what it is mostly made of.</p>
+    <h3>One task in five requests</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> Call 1: the model asks to run the tests, and the harness reports <code>exit code 1</code> with a failing test. Call 2: it asks to read <code>stats.py</code> and gets the file, with <code>len(xs) - 1</code> in it. Call 3: it asks for an edit that replaces <code>/ (len(xs) - 1)</code> by <code>/ len(xs)</code>. Call 4: it runs the tests again, and they pass. Call 5: it writes a sentence with no tool request, so the loop ends and the sentence goes to the user.</p>
-  <p>Three things to take from this. The first request is 2,050 characters, and 1,921 of them are the system prompt and the tool descriptions: the model has read a manual before the user has said eighty characters. Every later request repeats all of it and adds about 250. And the model never ran anything. The word <code>bash</code> only ever appears as text. The harness did the running.</p>
-
-  <h2>The loop</h2>
-  <p>The loop has four beats, and it is the loop of chapter 11.</p>
-  <ol>
-    <li><strong>The model writes.</strong> Either a request for a tool, or a final answer.</li>
-    <li><strong>The harness decides.</strong> May this request run? Chapter 17 is about this line.</li>
-    <li><strong>The harness acts.</strong> It runs the tool. If the tool fails, the error message is the result.</li>
-    <li><strong>The result becomes context.</strong> It is appended to the conversation, cut down if it is long, and the loop goes around.</li>
-  </ol>
-  <p>Two details matter more than they look. Errors are returned to the model as text, because a model that sees "no such file" can try another path, while a crashed loop cannot. And results are clipped before they go in. One command that prints fifty thousand lines would otherwise fill the window by itself. Our <code>clip</code> keeps the start and the end, which is where commands put what matters.</p>
-
+  
+  <h2>Errors and long results</h2>
+  <p>Two rules of our harness keep a run going.</p>
+  <table class="mini"><tr><th>Situation</th><th>Rule</th><th>Reason</th></tr><tr><td>A tool fails.</td><td>The error message is added to the conversation as the result.</td><td>The model can try another way.</td></tr><tr><td>A result is very long.</td><td>Only its beginning and its end are kept.</td><td>A single command could otherwise fill the window.</td></tr></table>
+  <p>The number of rounds is limited as well, so that a model that repeats the same error does not run without end.</p>
+  
+  <h2>Larger harnesses add more of the same parts</h2>
+  <p>The table lists common additions and the chapters that explain them.</p>
+  <table class="mini"><tr><th>Addition</th><th>What it does</th><th>Chapter</th></tr><tr><td>project instructions</td><td>A file such as <code>CLAUDE.md</code> or <code>AGENTS.md</code> is added to the system prompt.</td><td>38</td></tr><tr><td>rules and a closed environment</td><td>They limit what a command can do.</td><td>17</td></tr><tr><td>shortening</td><td>Old parts of the conversation are replaced by a summary.</td><td>16</td></tr><tr><td>further agents</td><td>A second loop with its own window does a side task and returns a summary.</td><td>32</td></tr><tr><td>tool servers (MCP)</td><td>Other programs offer tools in an agreed format.</td><td>37</td></tr><tr><td>traces</td><td>Each call is recorded.</td><td>14</td></tr></table>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 15 minutes</p>
-    <p>Play the harness. The task is to fix the mean in this file of 137 characters. The model sends three <code>edit</code> requests, one per call, in this order. Decide each by the harness's rule, write what goes back, and count what the model reads.</p>
-    <p class="predict"><b>Predict first.</b> Of the three <code>edit</code> requests, how many will the harness carry out? Write your guess down.</p>
+    <p>You are the harness. The task is to correct the mean in this file of 137 characters. The model sends three <code>edit</code> requests, one in each call. Decide for each whether it is carried out, write the answer to the model, and count what the model reads.</p>
+    <p class="predict"><b>Estimate first.</b> Of the three <code>edit</code> requests, how many will the harness carry out?</p>
     <pre class="code" data-lang="text">def mean(xs):
     return sum(xs) / (len(xs) - 1)
 
@@ -120,7 +118,7 @@ def var(xs):
       <li>For each request, count how many times the old text occurs in the file. Which does the harness carry out?</li>
       <li>Write the exact text the model gets back for each. A refusal reads <code>error: ValueError: the old text occurs N times in stats.py; it must occur once</code>. A success reads <code>wrote N characters to stats.py</code>, where N is the new length of the file.</li>
       <li>The session has five requests: after the three edits come a test run and a final answer. The first request is 2,000 characters. The model's calls and their results add 200, 190, 210 and 150 characters, in that order. Write the size of each request, and the total the model reads.</li>
-      <li>How many of those characters were spent reading the two refused edits?</li>
+      <li>How many of these characters belong to the two refused edits?</li>
     </ol>
     <details class="answer"><summary>Check your working</summary>
       <ol class="worked">
@@ -129,20 +127,33 @@ def var(xs):
         <li>2,000, then 2,000 + 200 = 2,200, then 2,390, then 2,600, then 2,750. In all 2,000 + 2,200 + 2,390 + 2,600 + 2,750 = 11,940 characters.</li>
         <li>The first refusal, 200 characters, is in requests 2 to 5: 4 × 200 = 800. The second, 190 characters, is in requests 3 to 5: 3 × 190 = 570. Together 1,370, about 11% of the 11,940.</li>
       </ol>
-      <p>Your prediction: one, the third. The first quotes text that occurs twice, the second text that occurs nowhere. The refusals did their job: each told the model exactly why, and the third request quoted enough to point at one place. But every mistake stays in the conversation and is read again on every later call, which is the cost chapter 16 sets out to cut.</p>
+      <p>Only the third request is carried out. The refusals told the model why the first two failed, and it then quoted a longer passage. The refused requests stay in the conversation and are read again in every later call. Chapter 16 shows how to reduce such costs.</p>
     </details>
   </section>
-
-  <h2>What real harnesses add</h2>
-  <p>Everything below is more of the same five things.</p>
-  <p><strong>Instructions from the project.</strong> A file in the repository, named <code>CLAUDE.md</code> or <code>AGENTS.md</code> by convention, is read at the start and placed in the system prompt: how to run the tests, what not to touch.</p>
-  <p><strong>Tools from elsewhere.</strong> An agreed set of messages, called MCP, lets a separate program offer tools. The harness asks it for their descriptions and adds them to the request. Each one costs room in every request, used or not. Chapters 37 and 38 build this and measure that cost.</p>
-  <p><strong>Helper agents.</strong> A tool that is itself another loop, with its own fresh window. It does a side task and returns only a summary, so the main window stays small. Chapter 32 measures what that saves.</p>
-  <p><strong>Housekeeping.</strong> Shortening the conversation when it grows (chapter 16), rules about what may run and a closed-off place to run it (chapter 17), traces (chapter 14), and an interface that shows the text as it is written, shows changes and lets you interrupt.</p>
-  <p>Pi leaves most of these out on purpose and lets you add them as extensions. Reading a small harness like it is the fastest way to see that there is no further secret.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch15_harness.py#tools">def inside(root, path):
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, two sheets of paper · about 10 minutes</p>
+    <p>One person is the model and the other the harness. Use the file of the exercise above.</p>
+    <ol>
+      <li>The <b>harness</b> copies the file onto one sheet and keeps it. On a second sheet, the conversation, it writes "Tools: read, edit. Task: the mean divides by the wrong number. Fix it." and hands it over.</li>
+      <li>The <b>model</b> may only write on the conversation: one request, such as <code>read stats.py</code>, or a final answer. It may not look at the file.</li>
+      <li>The harness decides by the rule of <code>edit</code>, carries out what is allowed on the file sheet, and writes the result or the error under the request. Repeat this until the model writes an answer without a request.</li>
+    </ol>
+    <p>The file was changed, although the model only wrote requests. It knew only what was written on the conversation, and it read that again from the beginning each time.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A <a class="term" href="glossary.html#harness">harness</a> is an ordinary program around a model. It sends the requests, runs the tools and decides what is allowed.</li>
+      <li>Four tools are enough for work on a project: read, write, edit and a command line.</li>
+      <li>The model receives one text. In our example, the <a class="term" href="glossary.html#system-prompt">system prompt</a> and the descriptions of the tools take 1,921 of the first 2,050 characters.</li>
+      <li>Each request contains the whole conversation. Five requests made the model read 12,749 characters.</li>
+      <li>Errors are sent back to the model as text, and long results are shortened.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The tools in code</h3>
+<pre class="code" data-src="ch15_harness.py#tools">def inside(root, path):
     """Resolve `path` inside the project folder, or refuse."""
     root, full = os.path.realpath(root), os.path.realpath(os.path.join(root, path))
     if os.path.commonpath([root, full]) != root:
@@ -171,8 +182,9 @@ def bash(root, command):
     return f'exit code {r.returncode}\n{r.stdout}{r.stderr}'
 
 REGISTRY = {'read': read, 'write': write, 'edit': edit, 'bash': bash}</pre>
-  <p class="src">From <code>code/ch15_harness.py</code>. The four tools are plain functions. File tools refuse paths outside the project.</p>
-  <pre class="code" data-src="ch15_harness.py#describe">TOOLS = [
+  <p class="src"><code>code/ch15_harness.py</code></p>
+    <p>The tools for files refuse paths outside the project folder.</p>
+<pre class="code" data-src="ch15_harness.py#describe">TOOLS = [
     tool('read', 'Read a text file in the project.', path='File path, relative to the project folder.'),
     tool('write', 'Create a file, or replace its whole content.', path='File path.', content='The complete new content.'),
     tool('edit', 'Replace one passage of a file. The old text must occur exactly once.',
@@ -183,8 +195,11 @@ REGISTRY = {'read': read, 'write': write, 'edit': edit, 'bash': bash}</pre>
 SYSTEM = ('You are a coding assistant working in a project folder on the user\'s machine. '
           'Look before you change anything, and check your work after. '
           'When the task is done, reply with a short summary and no tool call.')</pre>
-  <p class="src">What the model is told: the tool descriptions and the system prompt. This text is the model's whole knowledge of the harness.</p>
-  <pre class="code" data-src="ch15_harness.py#loop">def clip(text, limit=4000):
+    <p>This is everything the model is told about the harness.</p>
+  </div>
+  <div class="note">
+    <h3>The loop in code</h3>
+<pre class="code" data-src="ch15_harness.py#loop">def clip(text, limit=4000):
     """A tool result goes into the context window, so it gets a budget: keep the start and the end."""
     if len(text) &lt;= limit:
         return text
@@ -212,8 +227,8 @@ def run(task, root, approve=lambda name, args: True, max_steps=12, on_step=None)
             messages.append({'role': 'tool', 'tool_call_id': call.get('id', ''),
                              'content': clip(str(result))})          # 4. the result becomes context
     return 'Stopped: too many steps.', messages</pre>
-  <p class="src">The loop, with the four beats numbered.</p>
-  <pre class="code" data-src="ch15_harness.py#render">def segments(messages, tools):
+    <p>The comments number the four steps of the figure.</p>
+<pre class="code" data-src="ch15_harness.py#render">def segments(messages, tools):
     """The request as the model receives it: ONE text, cut here into labelled pieces.
     This follows the layout that Qwen 2.5 models were trained on. Each model family has
     its own, called its chat template, and the server applies it for you."""
@@ -235,49 +250,23 @@ def run(task, root, approve=lambda name, args: True, max_steps=12, on_step=None)
         else:
             out.append(('user' if m['role'] == 'user' else 'model', f"&lt;|im_start|&gt;{m['role']}\n{m['content']}&lt;|im_end|&gt;\n"))
     return out + [('cue', '&lt;|im_start|&gt;assistant\n')]                # the model continues from here</pre>
-  <p class="src">The writing-out into one text that the experiment shows. With a real server you never write this: the server applies the model's own template.</p>
-  <pre class="code" data-lang="text">python code/ch15_harness.py --mock                       # the recorded run above
+    <p>This writes the request as one text, as the experiment shows it. With a real server you do not need it, because the server applies the template of the model.</p>
+<pre class="code" data-lang="text">python code/ch15_harness.py --mock                       # the recorded run above
 python code/ch15_harness.py --dir scratch "Write a script that prints the first ten primes, and run it."</pre>
-
+    <p>The first command runs the example of this chapter. The second gives a task to the model of your server.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The "model" above is a script.</strong> The fake server plays one fixed routine: run the tests, read, fix one known bug, run again. It shows what the harness does and says nothing about what a model can do. The harness has not been run against a real model for this course.</p>
-    <p><strong>Templates differ.</strong> The layout shown is the one Qwen 2.5 models were trained on. Other families use other markers and other ways of writing a tool call. Use the wrong one and the model sees a layout it never learned.</p>
-    <p><strong>With a real model, <code>bash</code> is real.</strong> It can delete files and reach the network. Work in a folder you can afford to lose until you have read chapter 17.</p>
-    <p><strong>Left out.</strong> Showing text as it is written, interrupting a run, several tool calls in one reply, commands that run for a long time, images.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The harness was tested with the script and not with a real model.</p>
+    <p>The template shown is the one of the Qwen 2.5 models. Other models use other markers.</p>
+    <p>With a real model, <code>bash</code> can delete files and use the network. Work in a folder that you can afford to lose until you have read chapter 17.</p>
+    <p>Showing the text while it is written, interrupting a run and several tool calls in one answer are left out.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A <a class="term" href="glossary.html#harness">harness</a> is ordinary code around the model: a <a class="term" href="glossary.html#system-prompt">system prompt</a>, tools, a loop, rules about what may run, and care for the window.</li>
-      <li>Four tools are enough to work on a project: read, write, edit, and a command line.</li>
-      <li>The model receives one text. In our session the first request was 2,050 characters, of which 1,921 were the system prompt and the descriptions of the tools.</li>
-      <li>Every request repeats everything before it: five requests, 12,749 characters read, for a conversation of 3,025.</li>
-      <li>The model never runs anything. It writes a request, and the harness decides, acts, and writes the result back.</li>
-    </ul>
-  </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, two sheets of paper · about 10 minutes</p>
-    <p>Play the loop of the first figure on the file of "Your turn", one person as the model and one as the harness.</p>
-    <ol>
-      <li>The <b>harness</b> copies the file onto one sheet and keeps it. On a second sheet, the conversation, it writes "Tools: read, edit. Task: the mean divides by the wrong number. Fix it." and hands it over.</li>
-      <li>The <b>model</b> may only write on the conversation: one request, such as <code>read stats.py</code>, or a final answer. It never sees the file sheet.</li>
-      <li>The harness decides by the rule of <code>edit</code>, carries out what is allowed on the file sheet, and writes the result or the error under the request. Go round until the model writes an answer with no request.</li>
-    </ol>
-    <p>The file changed, and the model never touched it: all it did was write requests. Everything it knew about the file came back to it as text on the conversation, which it read again from the top at every turn.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-harness" data-explain="harness,system-prompt,tool,tool-call,context-window"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>A sixth call would add about 250 characters. How many characters would that request hold, and how many would the model have read in all?</summary><p>About 3,025 + 250 = 3,275 for the request, and 12,749 + 3,275 = 16,024 in all. Each step costs a little more than the one before, because it reads everything again.</p></details>
-  <details class="check"><summary>The model has never been told what <code>edit</code> does in any special way. How does it know?</summary><p>From the tool description: a name, one sentence and the argument names, which the server writes into the request as text. The model reads it the way it reads anything. A vague description gives a model that misuses the tool.</p></details>
-  <details class="check"><summary>You connect a server that offers forty more tools. The agent uses two of them. What did the other thirty-eight cost?</summary><p>Their descriptions are in every request of the session, so they take room in the window and time to read at every step. They can also distract: more choices, more wrong choices. Offer the tools a task needs.</p></details>
-  <details class="check"><summary>Why does a failed command go back to the model as text, when the harness could stop with an error?</summary><p>Because the model can often recover: a missing file suggests another path, a failed test says what to fix. Stopping throws away the work so far. The brake against endless retries is the step limit.</p></details>
-  <details class="check"><summary>Two harnesses use the same model and give different results on the same task. Name three places the difference can come from.</summary><p>The system prompt, the tool descriptions and which tools exist, how results are clipped or summarised, the step limit, what is loaded from the project at the start. All of it is text in the request, and the request is all the model has.</p></details>
+  <details class="check"><summary>A sixth call adds about 250 characters. How long is this request, and how much has the model read in total?</summary><p>The request has about 3,025 + 250 = 3,275 characters. The total is 12,749 + 3,275 = 16,024.</p></details>
+  <details class="check"><summary>How does the model know what <code>edit</code> does?</summary><p>From its description in the request: a name, a sentence and the names of the arguments. An unclear description leads to wrong use.</p></details>
+  <details class="check"><summary>You connect a server with forty tools, and the agent uses two. What do the other thirty-eight cost?</summary><p>Their descriptions are in every request. They take space in the window and time to read, and they make wrong choices more likely.</p></details>
+  <details class="check"><summary>Why does the harness return an error to the model and not stop?</summary><p>The model can often correct the error, for example by reading another file. Stopping would lose the work done so far.</p></details>
+  <details class="check"><summary>Two harnesses use the same model and give different results. Where can the difference come from?</summary><p>From the system prompt, the tools and their descriptions, the shortening of results, the limit on rounds or the project instructions. All of these change the text that the model reads.</p></details>
 </main>
 
 <script src="assets/harness.js"></script>

@@ -27,7 +27,7 @@
   <h1>How a model learns</h1>
   <p>A model calculates its predictions with a formula that contains adjustable numbers, the <dfn>parameters</dfn> or weights. <dfn>Training</dfn> means finding values for them that make the loss of chapter 1 small. This chapter shows how this is done for one parameter, for two, and for the 345,504 parameters of the course model.</p>
   <p>The smallest example is the formula prediction = w × x with one parameter w. The input is x = 2, and the right answer is 6. The loss is the squared error, (prediction − 6)². The curve shows this loss for each value of w. The aim is its lowest point, at w = 3.</p>
-  <figure class="fig" id="fig-downhill">
+  <figure data-squeeze="0.53" class="fig" id="fig-downhill">
     <svg viewBox="0 0 760 250" role="img" aria-labelledby="f3a">
       <title id="f3a">The loss of the by-hand example drawn against the parameter w. It is a bowl with its lowest point at w equals 3. A point at w equals 1 sits high on the left wall, where the slope is minus 16. One step carries it to w equals 2.6, near the bottom, and a second to 2.92.</title>
       <defs><marker id="c3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
