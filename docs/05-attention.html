@@ -114,7 +114,7 @@
 
   <section class="bench" id="w-toy">
     <h3>Attention with five tokens, in two dimensions</h3>
-    <p class="try"><b>Try this.</b> The dark arrow is one token's query. The coloured dots are the keys of five other tokens, and each token's value is simply its colour. Read the bars as they stand. Swing the query toward another key and watch the output take that colour. Then pull sharpness to 0, and to 5.</p>
+    <p class="try"><b>Try this.</b> The white arrow is one token's query. The coloured dots are the keys of five other tokens, and each token's value is simply its colour. Read the bars as they stand. Swing the query toward another key and watch the output take that colour. Then pull sharpness to 0, and to 5.</p>
   </section>
 
   <p><strong>What you should have seen.</strong> At the start the query points near the key of <code>sun</code>: its score is 4.0 and its share 87.1%, with 6.7% for <code>rose</code> and 6.0% for <code>ash</code>, so the output is close to the colour of <code>sun</code>. At sharpness 0 every score is 0 and every share is 20.0%: the output is the plain average of all five colours, and the token reads everything and learns little. At sharpness 5 <code>sun</code> has 100.0%: the output is a copy of one value. Attention can sit anywhere between a soft blend and a precise lookup, and the model learns which it needs.</p>

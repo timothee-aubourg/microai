@@ -94,7 +94,7 @@
       <line x1="160" y1="34" x2="160" y2="240" class="ln-dash"/><text x="166" y="30" class="t-small t-muted">request 3 arrives</text>
       <line x1="120" y1="240" x2="740" y2="240" class="ln"/><text x="740" y="232" text-anchor="end" class="t-small t-muted">time</text>
     </svg>
-    <figcaption><b>Nobody waits for somebody else's request to end.</b> Blue: being served. Raspberry: waiting.</figcaption>
+    <figcaption><b>Nobody waits for somebody else's request to end.</b> Blue: being served. Pink: waiting.</figcaption>
   </figure>
   <pre class="code" data-src="ch27_serve.py#queue">def serve(arrivals, step_seconds, together):
     """Requests arrive at the given times; each wants LENGTH tokens. Returns when each one finished.

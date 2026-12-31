@@ -331,7 +331,7 @@ M.ready(function () {
   box.appendChild(input);
   box.appendChild(M.row(M.button('Ask', go, 'go'), M.el('label', { class: 'ctl', 'for': 'agent-mask', style: 'flex:0 1 auto;min-width:0' }, mask, ' Keep tool calls in the format (chapter 13)')));
   box.appendChild(out); box.appendChild(stat); box.appendChild(chips);
-  box.appendChild(M.el('p', { class: 'caption', text: 'Dark: you. Blue: written by the model, one character at a time. Amber: written by the harness after running a tool. The model has ' + m.cfg.params.toLocaleString('en-US') + ' weights and was trained from random numbers by code/ch19_system.py. It knows lowercase letters, digits and a few marks.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'White: you. Blue: written by the model, one character at a time. Amber: written by the harness after running a tool. The model has ' + m.cfg.params.toLocaleString('en-US') + ' weights and was trained from random numbers by code/ch19_system.py. It knows lowercase letters, digits and a few marks.' }));
   go();
 });
 </script>

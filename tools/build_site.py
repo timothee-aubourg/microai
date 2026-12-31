@@ -41,9 +41,17 @@ print(f'filled {count} code snippets')
 
 # Reading time of each chapter, at 220 words a minute, for the map, the paths and the chapter headers.
 # Counted on the prose and code of <main>; the scripts that draw the experiments are left out.
+def guide(src):
+    m = re.search(r'<script type="application/json" id="book">(.*?)</script>', src, re.S)
+    return next(iter(json.loads(m.group(1)).values())) if m else None
+
+
 def words(page):
     with open(page, encoding='utf-8') as f:
         src = f.read()
+    b = guide(src)
+    if b:                                              # a chapter in lesson form keeps its text in a JSON block
+        return sum(len(re.sub(r'<[^>]+>', ' ', x[k]).split()) for x in b['lessons'] for k in ('main', 'asks'))
     body = src[src.find('<main>'):src.find('</main>')]
     text = re.sub(r'<svg.*?</svg>', ' ', body, flags=re.S)
     return len(re.sub(r'<[^>]+>', ' ', text).split())
@@ -68,7 +76,11 @@ sections = []
 for n, page in enumerate(chapters, 1):
     with open(page, encoding='utf-8') as f:
         body = f.read()
-    for attrs, inner in re.findall(r'<h2([^>]*)>(.*?)</h2>', body, flags=re.S):
+    b = guide(body)
+    for x in b['lessons'] if b else []:
+        sections.append([n, x['title'], f'en/{x["id"]}'])
+        sections += [[n, t, f'en/{x["id"]}/s{k}'] for k, t in enumerate(x['steps'], 1)]
+    for attrs, inner in re.findall(r'<h2([^>]*)>(.*?)</h2>', '' if b else body, flags=re.S):
         text = html.unescape(re.sub(r'<[^>]+>', '', inner)).strip()
         if text and text not in SKIP:
             given = re.search(r'id="([^"]+)"', attrs)

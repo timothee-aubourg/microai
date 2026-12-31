@@ -9,7 +9,7 @@
     ['01-next-token.html', 'Guess the next character', 'next'],
     ['02-tokens.html', 'Cutting text into tokens', 'tokens'],
     ['03-learning.html', 'Learning by rolling downhill', 'learn'],
-    ['04-embeddings.html', 'Meaning as direction', 'embed'],
+    ['04-embeddings.html', 'From letters to numbers', 'embed'],
     ['05-attention.html', 'Letting tokens look at each other', 'attend'],
     ['06-transformer.html', 'The whole machine', 'GPT'],
     ['07-training.html', 'Watching it learn', 'train'],
@@ -129,7 +129,7 @@
     }
     return e;
   };
-  M.css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  M.css = (name) => getComputedStyle(M.$('.night') || document.documentElement).getPropertyValue(name).trim();
   M.fmt = (x, n) => (Math.abs(x) >= 1e4 || (x !== 0 && Math.abs(x) < 1e-3) ? x.toExponential(1) : x.toFixed(n == null ? 2 : n));
   M.show = (c) => (c === '\n' ? '⏎' : c === ' ' ? '␣' : c);
   M.reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -655,10 +655,10 @@
     const head = document.head, dark = M.theme() === 'dark';
     head.appendChild(M.el('link', { rel: 'manifest', href: 'manifest.webmanifest' }));
     head.appendChild(M.el('link', { rel: 'apple-touch-icon', href: 'assets/icon-192.png' }));
-    head.appendChild(M.el('meta', { name: 'theme-color', content: dark ? '#15151B' : '#F4ECDA' }));
+    head.appendChild(M.el('meta', { name: 'theme-color', content: dark ? '#0D1220' : '#FFFFFF' }));
     const online = /^https?:$/.test(location.protocol) && 'serviceWorker' in navigator;
     let slot = M.$('#offline');
-    if (!slot) { slot = M.el('p', { id: 'offline' }); (M.$('main') || document.body).appendChild(slot); }
+    if (!slot) { slot = M.el('p', { id: 'offline' }); (M.$('main:not(.lesson)') || document.body).appendChild(slot); }
     const home = !!M.$('#toc1');                      // the contents page also explains how to install
     const how = home ? 'To use it on your phone with no network: open this page once, then add it to the home screen '
       + '(iPhone: Safari, Share, Add to Home Screen. Android: Chrome menu, Install app). ' : '';
@@ -682,82 +682,173 @@
       root.setAttribute('data-theme', set);
       try { localStorage.setItem('microai.theme', set); } catch (e) { /* no storage: the choice lasts for this page */ }
       const meta = M.$('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', set === 'dark' ? '#15151B' : '#F4ECDA');
+      if (meta) meta.setAttribute('content', set === 'dark' ? '#0D1220' : '#FFFFFF');
     }
     const t = root.getAttribute('data-theme');
     if (t === 'light' || t === 'dark') return t;
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   };
-  function themeButton() {
-    const b = M.el('button', { type: 'button', class: 'theme' });
-    const show = () => {
-      const dark = M.theme() === 'dark';
-      b.textContent = dark ? '\u2600' : '\u263E';
-      b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
-      b.title = b.getAttribute('aria-label');
+
+  /* ---------- the form of a page: text on the left, its picture beside it ----------
+     A chapter is written as a plain list of paragraphs, figures and experiments. This function lays it out:
+     every figure, film, experiment or listing becomes the picture of the paragraphs around it and stays in view
+     while they are read. Exercises, questions, the listings of "Build it" and the limits of the chapter go to the
+     end, folded. Nothing is taken out of the page's source. The same function serves both courses. */
+  function form(main, o) {
+    const T = o.t, D = (cls) => M.el('div', { class: cls });
+    const drop = (sel) => main.querySelectorAll(sel).forEach((e) => e.remove());
+    const is = (e, s) => e.matches(s);
+    const VIS = 'section.bench, figure.fig, figure.film, pre.code', TAB = '.scroll, table';
+    const short = (e) => is(e, 'pre.code') && e.textContent.trim().split('\n').length <= 8;   // a few lines stay in the text
+    drop(':scope > .where, :scope > .stick, :scope > .steps');
+    // the paragraph under an experiment says what it shows; its label is the same on every page and says nothing
+    main.querySelectorAll('p > strong:first-child, p > b:first-child').forEach((b) => {
+      if (/^(What you should have seen|What to look for|Ce que vous auriez dû voir|Ce qu[’'e]\s?il faut (voir|regarder)|À observer|Try this|Essayez|À essayer)\s*[.:]?$/i.test(b.textContent.trim())) { b.parentNode.classList.add('seen'); b.remove(); }
+    });
+    const end = { work: [], ask: [], code: [], more: [], sum: [], last: [] };
+    main.querySelectorAll(':scope > section.guess').forEach((g) => {
+      const q = g.querySelector('.q'), w = g.querySelector('.why');
+      if (q && w) end.ask.push(M.el('details', { class: 'check' }, M.el('summary', { html: q.innerHTML }), M.el('p', { html: w.innerHTML })));
+      g.remove();
+    });
+    if (o.ask) end.ask.push(M.el('details', { class: 'check' }, M.el('summary', { text: o.ask[0] }), M.el('p', { text: o.ask[1] })));
+    const secs = [{ h: null, k: [] }];
+    let code = false;
+    Array.from(main.children).forEach((e) => {
+      if (is(e, 'script')) return;
+      if (is(e, '.pager, .keep')) { end.last.push(e); return; }
+      const t = e.textContent.trim();
+      if (is(e, 'h2')) {
+        code = /^(Build it|Construisez-le)$/.test(t);
+        if (code || /^(Check yourself|Vérifiez-vous|Testez-vous|Do it)$/.test(t)) { e.remove(); return; }
+        secs.push({ h: e, k: [] }); return;
+      }
+      if (is(e, 'section.yourturn, section.hand, section.actout')) { end.work.push(e); return; }
+      if (is(e, 'details.check')) { end.ask.push(e); return; }
+      if (is(e, '.recap')) { end.sum.push(e); return; }
+      if (is(e, '.note')) { end.more.push(e); return; }
+      if (code) { end.code.push(e); return; }
+      secs[secs.length - 1].k.push(e);
+    });
+    // a film that opens the first section moves beside the title
+    const f0 = secs[1] && secs[1].k.find((e) => is(e, VIS));
+    if (f0 && is(f0, '.film') && !secs[0].k.some((e) => is(e, VIS))) { secs[1].k.splice(secs[1].k.indexOf(f0), 1); secs[0].k.push(f0); }
+    // rows: a picture and the paragraphs that lead to it, then the ones that say what it shows
+    secs.forEach((s) => {
+      let vis = s.k.filter((e) => is(e, VIS) && !short(e));
+      if (!vis.length) vis = s.k.filter((e) => is(e, TAB));
+      const rows = []; let r = { a: [], v: [], b: [] }, after = false;
+      if (s.h) r.a.push(s.h);
+      s.k.forEach((e) => {
+        if (vis.indexOf(e) >= 0) {
+          if (r.v.length && (r.b.length || is(e, '.bench, .film'))) { rows.push(r); r = { a: [], v: [], b: [] }; }
+          if (r.v.length === 0 && rows.length && r.a.length === 0 && r.b.length) { r.a = r.b; r.b = []; }
+          r.v.push(e); after = true; return;
+        }
+        if (is(e, 'p.src') && r.v.length && !r.b.length) { r.v.push(e); return; }
+        if (r.v.length && after && is(e, '.seen')) { r.b.push(e); return; }
+        if (r.v.length) { r.b.push(e); return; }
+        r.a.push(e);
+      });
+      rows.push(r);
+      // paragraphs that follow what a picture showed belong to the next picture, when there is one
+      for (let i = 0; i < rows.length - 1; i++) {
+        const cut = rows[i].b.findIndex((e) => !is(e, '.seen')), bare = !rows[i].a.some((e) => !is(e, 'h1, h2, h3'));
+        if (cut >= 0 && !rows[i + 1].a.length && !(bare && cut === 0)) { rows[i + 1].a = rows[i].b.splice(cut); }
+      }
+      // a picture without any text of its own takes its caption as the text
+      rows.forEach((w) => {
+        if (!w.v.length || w.b.length || w.a.some((e) => !is(e, 'h1, h2, h3'))) return;
+        const c = w.v[0].querySelector && w.v[0].querySelector('figcaption');
+        if (c) { w.b.push(M.el('p', { html: c.innerHTML })); c.remove(); }
+      });
+      rows.forEach((w, i) => {
+        const row = D('srow' + (w.v.length ? '' : ' only') + (w.v.length && w.v.every((e) => is(e, 'pre, p, .scroll, table')) ? ' low' : '') + (s.h ? '' : ' open')), a = D('tx a'), b = D('tx b');
+        w.a.forEach((e) => a.appendChild(e)); w.b.forEach((e) => b.appendChild(e));
+        row.appendChild(a);
+        if (w.v.length) { const st = D('st night'), inn = D('in'); w.v.forEach((e) => inn.appendChild(e)); st.appendChild(inn); row.appendChild(st); }
+        if (w.b.length) row.appendChild(b);
+        main.appendChild(row);
+      });
+    });
+    // the end of the chapter
+    const L = D(''), R = D(''), fold = (title, kids) => M.el('details', null, M.el('summary', { text: title }), ...kids);
+    end.last.filter((e) => is(e, '.keep')).forEach((e) => { o.keep = e.querySelector('p:not(.tag)').textContent; e.remove(); });
+    end.last.filter((e) => is(e, '.pager')).forEach((e) => { const a = (s) => { const x = e.querySelector(s); if (!x) return null; const m = x.querySelector('small'); if (m) m.remove(); return [x.getAttribute('href'), x.textContent.trim()]; }; o.next = a('a.next') || o.next; o.prev = a('a:not(.next)') || o.prev; e.remove(); });
+    if (o.keep) L.appendChild(M.el('p', { class: 'big', text: o.keep }));
+    if (end.work.length) {
+      L.appendChild(M.el('h2', { text: T('On paper', 'Sur le papier') }));
+      end.work.forEach((e) => {
+        const h = e.querySelector('h3'), title = h ? h.textContent.replace(/^(By hand|À la main|Act it out|Your turn, by hand|Your turn)\s*[:,.]?\s*/, '') : '';
+        const t = title ? title.charAt(0).toUpperCase() + title.slice(1) : e.matches('.actout') ? 'Act it out with a few people' : T('An exercise with the numbers of this chapter', 'Un exercice avec les nombres de ce chapitre');
+        if (h) h.remove();
+        L.appendChild(fold(t, [e]));
+      });
+    }
+    if (end.ask.length) { L.appendChild(M.el('h2', { text: T('Questions and answers', 'Questions et réponses') })); end.ask.forEach((e) => L.appendChild(e)); }
+    R.appendChild(M.el('h2', { text: T('If you want to know more', 'Pour aller plus loin') }));
+    end.sum.forEach((e) => { const h = e.querySelector('h3'); if (h) h.remove(); R.appendChild(fold(T('The chapter in a few sentences', 'Le chapitre en quelques phrases'), [e])); });
+    if (end.code.length) R.appendChild(fold(T('The code of this chapter', 'Le code de ce chapitre'), end.code));
+    end.more.forEach((e) => { const h = e.querySelector('h3'); const t = h ? h.textContent.trim() : ''; if (h) h.remove(); R.appendChild(fold(!t || /^(What this chapter glossed over|Ce que ce chapitre a)/.test(t) ? T('What this chapter leaves out', 'Ce que ce chapitre laisse de côté') : t, [e])); });
+    if (R.children.length < 2) R.textContent = '';
+    if (o.next) R.appendChild(M.el('div', null, M.el('h2', { text: T('Next', 'Ensuite') }), M.el('a', { class: 'next', href: o.next[0], text: o.next[1] })));
+    if (o.prev) R.appendChild(M.el('p', { class: 'prev' }, M.el('a', { href: o.prev[0], text: T('Back to: ', 'Revenir à : ') + o.prev[1] })));
+    const af = D('after'); af.appendChild(L); af.appendChild(R); main.appendChild(af);
+    main.classList.add('page');
+    // a picture taller than the window scrolls with the text until its lower edge is reached
+    const fit = () => main.querySelectorAll('.st > .in').forEach((e) => { e.style.top = Math.min(52, window.innerHeight - e.offsetHeight) + 'px'; });
+    if ('ResizeObserver' in window) { const ob = new ResizeObserver(fit); main.querySelectorAll('.st > .in').forEach((e) => ob.observe(e)); }
+    window.addEventListener('resize', fit); fit();
+    const hash = () => {                               // an address that points into a folded part opens it
+      const e = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (!e) return;
+      for (let d = e.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+      setTimeout(() => e.scrollIntoView(), 60);
     };
-    b.addEventListener('click', () => { M.theme(M.theme() === 'dark' ? 'light' : 'dark'); show(); });
-    if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener && mq.addEventListener('change', show); }
-    show();
-    return b;
+    window.addEventListener('hashchange', hash); hash();
+  }
+  /* the bar at the top and the list of chapters behind "Contents" */
+  function bar(o) {
+    const T = o.t, dlg = M.el('dialog', { class: 'toc-dlg', 'aria-label': T('Contents', 'Sommaire') });
+    const close = M.el('button', { type: 'button', class: 'link', text: T('Close', 'Fermer') });
+    dlg.appendChild(close);
+    dlg.appendChild(M.el('p', { class: 'also' }, ...o.links.map((l) => M.el('a', { href: l[0], text: l[1] }))));
+    o.parts.forEach((p, k) => {
+      dlg.appendChild(M.el('h2', { text: p[0] }));
+      const last = o.parts[k + 1] ? o.parts[k + 1][1] - 1 : o.chapters.length;
+      for (let n = p[1]; n <= last; n++) {
+        const a = M.el('a', { href: o.chapters[n - 1][0] }, M.el('span', { text: String(n) }), o.chapters[n - 1][1]);
+        dlg.appendChild(a);
+        if (n === o.ch) { a.setAttribute('aria-current', 'page'); if (o.sub) dlg.appendChild(M.el('div', null, ...o.sub.map((x) => M.el('a', { href: x[0], text: x[1] })))); }
+      }
+    });
+    const th = M.el('p', { class: 'also' }), tb = M.el('button', { type: 'button', class: 'link' });
+    const name = () => { tb.textContent = M.theme() === 'dark' ? T('Light page', 'Page claire') : T('Dark page', 'Page sombre'); };
+    tb.addEventListener('click', () => { M.theme(M.theme() === 'dark' ? 'light' : 'dark'); name(); }); name();
+    th.appendChild(tb); dlg.appendChild(th);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target === close || e.target.closest('a')) dlg.close(); });
+    document.body.appendChild(dlg);
+    const btn = M.el('button', { type: 'button', class: 'toc-btn', text: T('Contents', 'Sommaire') });
+    btn.addEventListener('click', () => { dlg.showModal(); const c = dlg.querySelector('[aria-current]'); if (c) c.scrollIntoView({ block: 'center' }); });
+    document.body.insertBefore(M.el('header', { class: 'topbar' }, M.el('a', { href: 'index.html', text: o.brand }), M.el('span', null, ...o.right, btn)), document.body.firstChild);
+  }
+  /* a chapter in lesson form (assets/guide.js) names its lessons in the page: they appear under the chapter in "Contents" */
+  function sub() {
+    const b = M.$('#book'); if (!b) return null;
+    const all = JSON.parse(b.textContent), l = Object.keys(all)[0];
+    return all[l].lessons.map((x) => ['#' + l + '/' + x.id, x.title]);
   }
 
   function chrome() {
-    const ch = +document.body.getAttribute('data-ch') || 0;
-    const trail = M.el('nav', { class: 'trail', 'aria-label': 'Chapters' });
-    M.chapters.forEach((c, i) => {
-      if (i > 0 && M.parts.some((p) => p[2] === i + 1)) trail.appendChild(M.el('span', { class: 'gap' }));
-      const a = M.el('a', { href: c[0], title: (i + 1) + '. ' + c[1], class: i + 1 === ch ? 'here' : i + 1 < ch ? 'done' : '', text: String(i + 1) });
-      if (i + 1 === ch) a.setAttribute('aria-current', 'page');
-      trail.appendChild(a);
-    });
-    const bar = M.el('div', { class: 'progress', 'aria-hidden': 'true' }, M.el('i'));
-    const top = M.el('header', { class: 'top' }, M.el('div', { class: 'top-in' }, M.el('a', { class: 'brand', href: 'index.html', html: 'micro<span>AI</span>' }), trail,
-      M.el('a', { class: 'gl find', href: 'index.html#search', text: 'Search' }), M.el('a', { class: 'gl', href: 'map.html', text: 'Map' }), M.el('a', { class: 'gl', href: 'glossary.html', text: 'Glossary' }), themeButton()));
-    document.body.insertBefore(top, document.body.firstChild);
-    if (ch) {                                          // how far down the chapter the reader is
-      top.appendChild(bar);
-      const fill = bar.firstChild, mainEl = M.$('main');
-      const move = () => {
-        const r = mainEl.getBoundingClientRect(), span = r.height - window.innerHeight;
-        fill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, span > 0 ? -r.top / span : 1)) + ')';
-      };
-      window.addEventListener('scroll', move, { passive: true }); move();
-    }
-    const here = trail.querySelector('.here');       // on a narrow screen the trail scrolls: bring the current chapter into view
-    if (here) trail.scrollLeft = here.offsetLeft - trail.offsetLeft - (trail.clientWidth - here.clientWidth) / 2;
-    const main = M.$('main');
+    const ch = +document.body.getAttribute('data-ch') || 0, main = M.$('main'), T = (en) => en;
+    bar({ t: T, brand: 'microAI', ch: ch, chapters: M.chapters, parts: M.parts.map((p) => [p[1], p[2]]), right: [],
+      sub: sub(T), links: [['index.html', 'All chapters'], ['index.html#search', 'Search'], ['map.html', 'Map'], ['glossary.html', 'Glossary']] });
     if (ch && main) {
-      const where = M.$('.where');
-      if (where) {
-        const k = M.partOf(ch);
-        where.textContent = 'Chapter ' + ch + ' of ' + M.chapters.length + ' · ';
-        where.appendChild(M.partIcon(k));
-        where.appendChild(document.createTextNode(M.parts[k][0] + ': ' + M.parts[k][1]));
-        if (M.minutes[ch - 1]) where.appendChild(document.createTextNode(' · ' + M.minutes[ch - 1] + ' min'));
-        const nodes = M.mapOf(ch);                     // where this chapter sits on the map
-        if (nodes.length) {
-          const on = M.el('p', { class: 'onmap' }, M.el('span', { text: 'On the map:' }));
-          nodes.forEach((n) => on.appendChild(M.el('a', { href: 'map.html#' + n.key, text: n.name })));
-          where.parentNode.insertBefore(on, where.nextSibling);
-        }
-      }
-      try { const seen = JSON.parse(localStorage.getItem('microai.seen') || '{}'); if (!Object.keys(seen).length) welcome(ch, main); seen[ch] = 1; localStorage.setItem('microai.seen', JSON.stringify(seen)); localStorage.setItem('microai.last', String(ch)); } catch (e) { /* no storage */ }
-      const prev = M.chapters[ch - 2], next = M.chapters[ch];
-      const pager = M.el('nav', { class: 'pager', 'aria-label': 'Previous and next chapter' });
-      pager.appendChild(prev ? M.el('a', { href: prev[0], html: '<small>Previous</small>' + prev[1] }) : M.el('a', { href: 'index.html', html: '<small>Back to</small>Contents' }));
-      pager.appendChild(next ? M.el('a', { class: 'next', href: next[0], html: '<small>Next</small>' + next[1] }) : M.el('a', { class: 'next', href: 'index.html', html: '<small>Back to</small>Contents' }));
-      main.appendChild(pager);
-      lesson(ch, main, pager);
-      yourTurn(ch, main);
-      stick(ch, main);
-      remember(ch, main);
-      glance(ch, main);
-      pathBar(ch, main, pager);
+      try { const seen = JSON.parse(localStorage.getItem('microai.seen') || '{}'); seen[ch] = 1; localStorage.setItem('microai.seen', JSON.stringify(seen)); localStorage.setItem('microai.last', String(ch)); } catch (e) { /* no storage */ }
+      main.querySelectorAll('h2').forEach((h) => { if (!h.id) h.id = M.slug(h.textContent); });
+      const L = M.lesson[ch], prev = M.chapters[ch - 2], next = M.chapters[ch];
+      if (!M.$('.stage')) form(main, { t: T, keep: L && L.keep, ask: L && [L.q, L.why], prev: prev, next: next || ['index.html', 'All chapters'] });
     }
-    const tally = M.$('#guess-score');                 // the contents page shows the running score
-    if (tally) { const t = scoreLine(guesses()); if (t) tally.textContent = t + ' Each chapter opens with one.'; }
-    decorate();
     codeCells();                                       // reads the plain text of each listing, so it runs before the colouring
     document.querySelectorAll('pre.code').forEach((p) => { if (p.getAttribute('data-lang') !== 'text') highlight(p); });
     figures();
@@ -786,71 +877,8 @@
   };
   M.shareButton = (label, o) => M.button(label, () => M.share(o));
 
-  function welcome(ch, main) {                         // the first page of the course this browser opens
-    const box = M.el('aside', { class: 'welcome', 'aria-label': 'About this course' },
-      M.el('p', { html: '<b>New here?</b> This is chapter ' + ch + ' of <b>microAI</b>, a free course that builds a language model and an agent from scratch, with experiments that run on your phone. This chapter can be read on its own. ' }),
-      M.el('p', null, M.el('a', { href: 'map.html', text: 'See the whole course on one page' }), M.el('span', { text: '  ' }), M.button('Just read this one', () => box.remove())));
-    const h1 = M.$('h1', main);
-    if (h1) main.insertBefore(box, M.$('.where', main) || h1);
-  }
 
   /* The chapter at a glance: time, the sections as a table of contents, what it leans on, the short answer. */
-  function glance(ch, main) {
-    const C = M.chapters[ch - 1], L = M.lesson[ch], heads = Array.from(main.querySelectorAll(':scope > h2'));
-    const words = (el) => (el.innerText || el.textContent || '').split(/\s+/).filter(Boolean).length;
-    const secs = heads.map((h, k) => {
-      if (!h.id) h.id = M.slug(h.textContent);
-      let n = 0;
-      for (let e = h.nextElementSibling; e && e !== heads[k + 1] && !e.matches('.keep, .pathbar, .pager'); e = e.nextElementSibling)
-        if (!e.matches('script, figure')) n += e.matches('.bench') ? 120 : words(e);
-      return { h: h, min: Math.max(1, Math.round(n / 220)) };
-    });
-    const back = {};                                   // chapters this one refers back to, by how often
-    (main.textContent.match(/[Cc]hapters? (\d+)/g) || []).forEach((t) => { const c = +t.match(/\d+/)[0]; if (c < ch && c >= 1) back[c] = (back[c] || 0) + 1; });
-    const leans = Object.keys(back).sort((a, b) => back[b] - back[a]).slice(0, 3).map(Number).sort((a, b) => a - b);
-    let last = '';
-    try { last = (JSON.parse(localStorage.getItem('microai.at') || '{}') || {})[ch] || ''; } catch (e) { /* no storage */ }
-
-    const box = M.el('section', { class: 'glance', 'aria-label': 'This chapter at a glance' });
-    box.appendChild(M.el('p', { class: 'tag', text: 'At a glance · ' + (M.minutes[ch - 1] || '?') + ' min · ' + secs.length + ' short sections' }));
-    const list = M.el('ol', { class: 'secs' });
-    secs.forEach((s) => list.appendChild(M.el('li', { class: s.h.id === last ? 'last' : '' }, M.el('a', { href: '#' + s.h.id }, M.el('span', { text: s.h.textContent }), M.el('small', { text: s.min + ' min' + (s.h.id === last ? ' · you were here' : '') })))));
-    box.appendChild(list);
-    const turn = M.$('.yourturn', main);
-    if (turn) {
-      const mins = ((M.$('.need', turn) || {}).textContent || '').match(/(\d+) minutes/);
-      const done = M.byHand()[ch];
-      box.appendChild(M.el('p', { class: 'turnlink' }, M.icon('pencil'), M.el('a', { href: '#yourturn', text: 'Your turn, by hand' }),
-        M.el('small', { text: (mins ? ' · ' + mins[1] + ' min' : '') + (done === 1 ? ' · done' : '') })));
-    }
-    if (L) {
-      const ans = M.el('p', { class: 'answer', hidden: '' }, M.el('b', { text: 'The short answer: ' }), M.el('span', { text: L.keep }));
-      const reveal = M.button('Show the short answer', () => { ans.hidden = false; reveal.remove(); });
-      box.appendChild(ans); box.appendChild(reveal);
-      if (typeof guesses()[ch] === 'number') { ans.hidden = false; reveal.remove(); }
-      M.$('.guess .opts') && M.$('.guess .opts').addEventListener('click', () => { ans.hidden = false; if (reveal.parentNode) reveal.remove(); });
-    }
-    const foot = M.el('p', { class: 'foot' });
-    if (leans.length) {
-      foot.appendChild(M.el('span', { text: 'Refers back to ' }));
-      leans.forEach((c, k) => { if (k) foot.appendChild(M.el('span', { text: ', ' })); foot.appendChild(M.el('a', { href: M.chapters[c - 1][0], title: M.chapters[c - 1][1], text: 'chapter ' + c })); });
-      foot.appendChild(M.el('span', { text: '. You can read on without them. ' }));
-    }
-    foot.appendChild(M.shareButton('Share this chapter', { title: C[1] + ' · microAI', text: C[1] + ': ' + M.blurbs[ch - 1], url: M.url(C[0]), near: box }));
-    box.appendChild(foot);
-    const after = M.$('.guess', main) || M.$('.question', main);
-    if (after) after.parentNode.insertBefore(box, after.nextSibling);
-
-    // every section heading can be linked to; remember the last section read
-    heads.forEach((h) => h.appendChild(M.el('a', { class: 'anchor', href: '#' + h.id, 'aria-label': 'Link to this section', text: '#' })));
-    if ('IntersectionObserver' in window) {
-      const seen = new IntersectionObserver((es) => es.forEach((e) => {
-        if (!e.isIntersecting) return;
-        try { const at = JSON.parse(localStorage.getItem('microai.at') || '{}') || {}; at[ch] = e.target.id; localStorage.setItem('microai.at', JSON.stringify(at)); } catch (err) { /* no storage */ }
-      }), { rootMargin: '0px 0px -70% 0px' });
-      heads.forEach((h) => seen.observe(h));
-    }
-  }
 
   /* ---------- your turn, by hand ----------
      The answer is checked one step at a time, a hint only if the page gives one, a plain record of
@@ -861,43 +889,6 @@
     if (set) { Object.assign(s, set); try { localStorage.setItem('microai.byhand', JSON.stringify(s)); } catch (e) { /* no storage */ } }
     return s;
   };
-  function yourTurn(ch, main) {
-    const box = M.$('.yourturn', main);
-    if (!box) return;
-    box.id = box.id || 'yourturn';
-    const need = M.$('.need', box);
-    if (need && window.print) need.appendChild(M.button('Print this exercise', () => {
-      document.body.classList.add('print-one'); box.classList.add('printing');
-      const done = () => { document.body.classList.remove('print-one'); box.classList.remove('printing'); window.removeEventListener('afterprint', done); };
-      window.addEventListener('afterprint', done);
-      window.print();
-    }));
-    const ans = M.$('details.answer', box), worked = ans && M.$('ol.worked', ans);
-    if (ans) {                                                  // a plain record, in this browser only
-      const say = M.el('span', { class: 'readout' });
-      const mark = (v) => { M.byHand({ [ch]: v }); say.textContent = v ? ' Marked as done, in this browser only.' : ' Fine: try it again later, or reread the section before it.'; };
-      const row = M.el('p', { class: 'selfcheck' }, M.el('span', { text: 'Did you get it? ' }), M.button('I got it', () => mark(1)), M.button('Not yet', () => mark(0)), say);
-      if (M.byHand()[ch] === 1) say.textContent = ' You marked this as done.';
-      ans.appendChild(row);
-    }
-    if (worked && worked.children.length > 1) {                 // one step at a time
-      const items = Array.from(worked.children), more = M.el('p', { class: 'more' });
-      let shown = 1;
-      const show = () => {
-        items.forEach((li, i) => { li.hidden = i >= shown; });
-        Array.from(ans.children).forEach((el) => { if (el !== worked && el.tagName !== 'SUMMARY' && el !== more) el.hidden = shown < items.length; });   // the closing lines and "did you get it?" wait for the last step
-        more.textContent = '';
-        if (shown < items.length) {
-          more.appendChild(M.button('Check step ' + (shown + 1), () => { shown++; show(); }, 'go'));
-          more.appendChild(M.button('Show all', () => { shown = items.length; show(); }));
-        }
-      };
-      worked.after(more);
-      M.$('summary', ans).textContent = 'Check step 1';
-      ans.addEventListener('toggle', () => { M.$('summary', ans).textContent = ans.open ? 'Your working, step by step' : 'Check step 1'; });
-      show();
-    }
-  }
 
   /* ---------- make it stick: rebuild the mechanism from memory ----------
      Remember: before a chapter, recall the one you read before it, without looking.
@@ -905,21 +896,6 @@
      Explain it back: answer the chapter's question in your own words, with a few given terms.
      Act it out: where the page has one, a short way to play the mechanism with people or objects.
      A page asks for the block with <div class="stick" data-draw="figure id" data-explain="glossary keys">. */
-  function remember(ch, main) {
-    let seen = {};
-    try { seen = JSON.parse(localStorage.getItem('microai.seen') || '{}') || {}; } catch (e) { seen = {}; }
-    const P = M.paths.find((p) => p.key === M.readPath()), i = P ? P.ch.indexOf(ch) : -1;
-    const before = i > 0 ? P.ch[i - 1] : ch - 1, L = M.lesson[before];
-    if (before < 1 || !L || !seen[before]) return;               // only a chapter this reader has opened
-    const C = M.chapters[before - 1];
-    const keep = M.el('p', { class: 'recall-a', hidden: '' }, M.el('b', { text: 'Chapter ' + before + ': ' }), M.el('span', { text: L.keep + ' ' }), M.el('a', { href: C[0], text: 'Reread it' }));
-    const show = M.button('Show it', () => { keep.hidden = false; show.remove(); });
-    const box = M.el('aside', { class: 'recall', 'aria-label': 'Remember first' },
-      M.el('p', { class: 'tag' }, M.icon('keep'), 'Remember first · twenty seconds'),
-      M.el('p', { text: 'Without looking: what was the one idea of chapter ' + before + ', "' + C[1] + '"? Say it, or write it, in one sentence.' }), show, keep);
-    const at = M.$('.question', main);
-    if (at) at.parentNode.insertBefore(box, at);
-  }
 
   function sketchpad() {                                         // a finger-drawing pad, for readers without paper
     const cv = M.el('canvas', { class: 'pad touch', height: '520', width: '680', 'aria-label': 'Drawing pad' });
@@ -937,71 +913,8 @@
     return M.el('div', null, cv, M.row(M.button('Clear', () => g.clearRect(0, 0, cv.width, cv.height))));
   }
 
-  function stick(ch, main) {
-    const mark = M.$('.stick', main);
-    if (!mark) return;
-    const sec = M.el('section', { class: 'stick-box', 'aria-label': 'Make it stick' });
-    const h = M.el('h2', { id: 'make-it-stick', text: 'Make it stick' });
-    sec.appendChild(M.el('p', { class: 'stick-why', text: 'Reading an idea is not the same as having it. These take five minutes, and each one makes you rebuild the mechanism yourself.' }));
-    // draw it from memory
-    const fig = document.getElementById(mark.getAttribute('data-draw') || '') || M.$('figure.fig', main);
-    if (fig) {
-      const cap = M.$('figcaption b', fig), art = M.$('svg, img', fig);
-      const name = cap ? cap.textContent.replace(/\.$/, '') : 'the main figure';
-      const holder = M.el('div', { class: 'stick-fig fig' }), pad = M.el('div');
-      const showFig = M.button('Show the figure', () => {
-        if (!holder.firstChild && art) { const c = art.cloneNode(true); c.removeAttribute('aria-labelledby'); c.setAttribute('aria-label', 'The figure, to compare with your drawing'); holder.appendChild(c); }
-        showFig.remove();
-      }, 'go');
-      const drawHere = M.button('Or draw here', () => { pad.appendChild(sketchpad()); drawHere.remove(); });
-      sec.appendChild(M.el('div', { class: 'stick-part' }, M.el('h3', null, M.icon('pencil'), 'Draw it from memory'),
-        M.el('p', { html: 'On paper, redraw the figure <b>' + name.replace(/</g, '&lt;') + '</b> without scrolling back: every box, arrow and label you can. Then compare. What you left out is what to reread.' }),
-        M.row(showFig, drawHere), pad, holder));
-    }
-    // explain it back
-    const G = window.MICRO_GLOSSARY || {}, keys = (mark.getAttribute('data-explain') || '').split(',').map((k) => k.trim()).filter((k) => G[k]);
-    const q = M.$('.question', main), recap = M.$('.recap ul', main);
-    if (q) {
-      const note = M.el('textarea', { rows: '4', 'aria-label': 'Your explanation', placeholder: 'In three or four sentences of your own…' });
-      const store = 'microai.explain.' + ch;
-      try { note.value = localStorage.getItem(store) || ''; } catch (e) { /* no storage */ }
-      note.addEventListener('input', () => { try { localStorage.setItem(store, note.value); } catch (e) { /* no storage */ } });
-      const cmp = M.el('div', { class: 'stick-cmp', hidden: '' });
-      if (recap) cmp.appendChild(recap.cloneNode(true));
-      const showCmp = M.button('Compare with the chapter\'s summary', () => { cmp.hidden = false; showCmp.remove(); });
-      const terms = keys.length ? M.el('p', { class: 'stick-terms' }, M.el('span', { text: 'Use these words: ' }),
-        ...keys.map((k, i) => M.el('span', null, M.el('a', { class: 'term', href: 'glossary.html#' + k, text: G[k].term.toLowerCase() }), M.el('span', { text: i < keys.length - 1 ? ', ' : '.' })))) : null;
-      sec.appendChild(M.el('div', { class: 'stick-part' }, M.el('h3', null, M.icon('recap'), 'Explain it back'),
-        M.el('p', { html: 'Answer the question this chapter opened with, as if to a friend: <em>' + q.textContent.replace(/</g, '&lt;') + '</em>' }), terms, note,
-        M.el('p', { class: 'caption', text: 'What you type stays in this browser.' }), showCmp, cmp));
-    }
-    // act it out, if the page has one
-    const act = M.$('.actout', main);
-    if (act) {
-      act.classList.add('stick-part');
-      const t = M.$('h3', act);
-      if (t && !t.querySelector('.ic')) t.insertBefore(M.icon('try'), t.firstChild);
-      sec.appendChild(act);
-    }
-    mark.replaceWith(h, sec);
-  }
 
   /* A reader who chose a path on the map gets its next chapter above the pager, wherever they are in it. */
-  function pathBar(ch, main, pager) {
-    const P = M.paths.find((p) => p.key === M.readPath());
-    if (!P) return;
-    const i = P.ch.indexOf(ch);
-    if (i < 0) return;
-    const next = P.ch[i + 1], bar = M.el('nav', { class: 'pathbar', 'aria-label': 'Your reading path' });
-    bar.appendChild(M.el('p', { class: 'tag' }, M.el('span', { text: 'Your path: ' }), M.el('a', { href: 'map.html#paths', text: P.name }), M.el('span', { text: ' · ' + (i + 1) + ' of ' + P.ch.length })));
-    const dots = M.el('div', { class: 'dots', 'aria-hidden': 'true' });
-    P.ch.forEach((c, k) => dots.appendChild(M.el('a', { href: M.chapters[c - 1][0], title: c + '. ' + M.chapters[c - 1][1], class: k < i ? 'done' : k === i ? 'here' : '', tabindex: '-1' })));
-    bar.appendChild(dots);
-    bar.appendChild(next ? M.el('a', { class: 'go', href: M.chapters[next - 1][0], html: '<small>Next on your path · ' + M.minutes[next - 1] + ' min</small>' + next + '. ' + M.chapters[next - 1][1] })
-                         : M.el('a', { class: 'go', href: 'map.html#paths', html: '<small>Path finished</small>Back to the map' }));
-    bar.appendChild(M.button('Leave this path', () => { M.readPath(null); bar.remove(); }));
-    main.insertBefore(bar, pager);
-  }
 
   /* ---------- painted icons: a flat dab and one ink gesture ----------
      One rule for every icon. The dab says whose it is or what state it is in:
@@ -1117,7 +1030,7 @@
   // [/site]
   /* Minutes to read each chapter, counted from the pages by tools/build_site.py. */
   // [minutes]
-  M.minutes = [18,15,15,14,15,13,11,12,12,10,13,11,15,20,14,12,14,12,13,13,11,17,16,15,13,12,12,13,10,11,9,11,10,10,13,15,16,10,15,13,11,11,11,10,7,9,9,7,19,24];
+  M.minutes = [18,15,15,7,15,13,11,12,12,10,13,11,15,20,14,12,14,12,13,13,11,17,16,15,13,12,12,13,10,11,9,11,10,10,13,15,16,10,15,13,11,11,11,10,7,9,9,7,19,24];
   // [/minutes]
   M.mins = (chs) => chs.reduce((s, c) => s + (M.minutes[c - 1] || 0), 0);
   M.readPath = function (key) {
@@ -1137,19 +1050,6 @@
     return svgIcon(dab(24 + off[0], 24 + off[1], 12, name, M.parts[k][3], 0.9) + ink(d));
   };
   /* put the sign of its kind in front of every recurring piece of a lesson */
-  function decorate() {
-    const put = (el, icon) => { if (el && !el.querySelector('.ic')) el.insertBefore(icon, el.firstChild); };
-    document.querySelectorAll('.bench > h3').forEach((h) => put(h, M.icon('try')));
-    document.querySelectorAll('.note > h3').forEach((h) => { if (/^What this chapter glossed over/.test(h.textContent.trim())) put(h, M.icon('rough')); });
-    document.querySelectorAll('main h2').forEach((h) => {
-      const t = h.textContent.trim();
-      if (t === 'Build it') put(h, M.icon('build')); else if (t === 'Check yourself') put(h, M.icon('check'));
-    });
-    document.querySelectorAll('.def .kind').forEach((k) => put(k, M.icon('word')));
-    document.querySelectorAll('.recap > h3').forEach((h) => put(h, M.icon('recap')));
-    document.querySelectorAll('.yourturn > h3').forEach((h) => put(h, M.icon('pencil')));
-    document.querySelectorAll('p.part').forEach((p, k) => { if (M.parts[k]) put(p, M.partIcon(k)); });
-  }
 
   /* ---------- the lesson format: guess before reveal, one line to keep ----------
      Each chapter opens with a ten-second guess and closes with one sentence to remember.
@@ -1318,38 +1218,6 @@
     if (!done.length) return '';
     const right = done.filter((k) => s[k] === M.lesson[k].a).length;
     return 'Your guesses so far: ' + right + ' right of ' + done.length + '.';
-  }
-  function lesson(ch, main, pager) {
-    const L = M.lesson[ch], question = M.$('.question');
-    if (!L) return;
-    if (question) {
-      const why = M.el('p', { class: 'why', 'aria-live': 'polite' }), score = M.el('p', { class: 'score' });
-      const buttons = L.o.map((text, i) => M.el('button', { type: 'button', text: text, onclick: () => pick(i, true) }));
-      function pick(i, save) {
-        const all = save ? guesses({ [ch]: i }) : guesses();
-        buttons.forEach((b, k) => {
-          b.disabled = true;
-          if (k !== L.a && k !== i) return;
-          const right = k === L.a;
-          b.setAttribute('data-state', right ? 'right' : 'wrong');
-          b.setAttribute('aria-label', (right ? 'The answer: ' : 'Your guess, not the answer: ') + L.o[k]);
-          b.textContent = L.o[k];
-          b.insertBefore(M.icon(right ? 'right' : 'wrong'), b.firstChild);
-        });
-        why.innerHTML = '<b>' + (i === L.a ? 'Right.' : 'Not this time, and that is the useful case.') + '</b> ';
-        why.appendChild(document.createTextNode(L.why + ' The chapter shows why.'));
-        score.textContent = scoreLine(all);
-      }
-      const box = M.el('section', { class: 'guess', 'aria-label': 'Guess first' },
-        M.el('p', { class: 'tag' }, M.icon('guess'), 'Guess first · ten seconds'), M.el('p', { class: 'q', text: L.q }),
-        M.el('div', { class: 'opts' }, ...buttons), why, score);
-      question.parentNode.insertBefore(box, question.nextSibling);
-      const before = guesses()[ch];
-      if (typeof before === 'number' && before >= 0 && before < L.o.length) pick(before, false);
-    }
-    const keep = M.el('div', { class: 'keep' }, M.el('p', { class: 'tag' }, M.icon('keep'), 'One line to keep'), M.el('p', { text: L.keep }));
-    keep.appendChild(M.el('p', { class: 'keep-share' }, M.shareButton('Share this line', { title: M.chapters[ch - 1][1] + ' · microAI', text: '\u201C' + L.keep + '\u201D', url: M.url(M.chapters[ch - 1][0]), near: keep })));
-    main.insertBefore(keep, pager);
   }
 
   /* Glossary terms: <a class="term" href="glossary.html#loss">loss</a>.

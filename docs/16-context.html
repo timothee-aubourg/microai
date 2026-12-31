@@ -246,7 +246,7 @@ M.ready(function () {
     cv.redraw();
   }
   box.insertBefore(M.row(sel), cv.c.parentNode); box.insertBefore(M.row(steps), cv.c.parentNode); box.insertBefore(M.row(size), cv.c.parentNode);
-  box.appendChild(M.el('p', { class: 'caption', text: 'One bar per request. Grey: the beginning that matches the previous request and is taken from the cache. Blue: what has to be computed. Raspberry: a request larger than the window.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'One bar per request. Grey: the beginning that matches the previous request and is taken from the cache. Blue: what has to be computed. Pink: a request larger than the window.' }));
   box.appendChild(stat);
   sim();
 });

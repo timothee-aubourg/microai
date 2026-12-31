@@ -253,7 +253,7 @@
         <li><strong><code>nana</code></strong>: n→a 0.75 (surprise 0.29), a→n 0.8 (0.22), n→a 0.75 (0.29). Loss = (0.29 + 0.22 + 0.29) / 3 ≈ 0.27.</li>
         <li><strong><code>and</code></strong>: a→n 0.8 (0.22), n→d 0.25 (1.39). Loss ≈ 0.80: the less common continuation costs most of it. <strong><code>nab</code></strong>: n→a 0.75, then a→b. Your table never saw <code>b</code> after <code>a</code>, so it gives it probability 0 and the surprise is infinite.</li>
       </ol>
-      <p>Your prediction: <code>nab</code> was the worst, and by far. One unseen pair makes the loss of the whole text infinite. The next section shows this problem at full size, and <em>Build it</em> shows the usual patch: add a small number to every tally, so that nothing has probability exactly 0.</p>
+      <p>Your prediction: <code>nab</code> was the worst, and by far. One unseen pair makes the loss of the whole text infinite. The next section shows this problem at full size, and the code at the end of the chapter shows the usual patch: add a small number to every tally, so that nothing has probability exactly 0.</p>
     </details>
   </section>
 
