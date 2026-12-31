@@ -25,24 +25,12 @@
 <main>
   <p class="where">Chapter 20</p>
   <h1>Mixture of experts</h1>
-  <p class="question">Every token passes through every weight of the model. Does it have to?</p>
-
-  <p>Chapter 18 ended on a hard rule. To write one token, the machine reads every weight once, so a model twice as large writes half as fast. That ties two things together that you would like to separate. What a model knows is stored in its weights, so knowing more means owning more of them. And the cost of each token grows with the same number.</p>
-  <p>Almost every large open model released in 2025 and 2026 cuts that tie. Such a model owns far more weights than it uses for any single token. The design is called a mixture of experts, and it changes one part of the block you built in chapter 6.</p>
-
-  <h2>One MLP becomes several small ones</h2>
-  <p>Recall the block. Attention moves information between positions. Then a small network, the MLP, works on each position on its own. In a large model about two thirds of the weights sit in those MLPs.</p>
-  <p>The change is this. Where the block had one MLP, put several smaller ones side by side. For each token, a small extra matrix looks at the token's vector and gives every small MLP a score. Only the few with the highest scores process that token. The others are not computed at all.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>An <dfn>expert</dfn> is one of the small MLPs that stand where the block's single MLP used to be.</p>
-    <p>The <dfn>router</dfn> is the small matrix that scores the experts for each token. It is trained with everything else, by the gradient descent of chapter 3.</p>
-    <p>A model built this way is a <dfn>mixture of experts</dfn>, often written MoE.</p>
-    <p>The <dfn>active weights</dfn> are the ones a token actually passes through: the shared parts of the model plus the experts chosen for that token. The model owns more weights than that.</p>
-  </div>
-
+  <p>To write one token, a model normally loads and uses all its weights. A model that is twice as large therefore writes half as fast (chapter 18). Most large open models of 2025 and 2026 avoid this: they contain many more weights than they use for a single token. This chapter explains the method, tests it on a small model and calculates what it means for memory and speed.</p>
+  
+  <h2>One MLP is replaced by several small ones</h2>
+  <p>In the block of chapter 6, attention moves information between tokens, and the MLP then processes each token. In a large model, about two thirds of the weights are in the MLPs.</p>
   <figure class="fig" id="fig-router">
-    <svg viewBox="0 0 760 230" role="img" aria-labelledby="f20t">
+    <svg class="wide-art" viewBox="0 0 760 230" role="img" aria-labelledby="f20t">
       <title id="f20t">A token's vector goes to a router, which scores four experts. The two with the highest scores process the token, the other two are skipped, and the two results are added with their weights.</title>
       <defs><marker id="c20a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <rect x="16" y="95" width="96" height="40" rx="6" class="bx"/><text x="64" y="120" text-anchor="middle" class="t-mono">token x</text>
@@ -63,49 +51,37 @@
       <rect x="600" y="95" width="56" height="40" rx="20" class="bx"/><text x="628" y="121" text-anchor="middle" class="t-big">+</text>
       <line x1="656" y1="115" x2="690" y2="115" class="ln" marker-end="url(#c20a)"/>
       <text x="698" y="120" class="t-mono">out</text>
-    </svg>
-    <figcaption><b>One token through one block.</b> Four experts, two at work. The numbers are those of the worked example below.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 330" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="130" y="6" width="140" height="32" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="200" y="27" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">one token</text><line x1="200" y1="40" x2="200" y2="53" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,58.0 L203.5,50.8 L196.5,50.8 z" fill="var(--muted)"/><rect x="130" y="60" width="140" height="32" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="200" y="81" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">router</text><line x1="167" y1="94" x2="58.6867" y2="134.258" stroke="var(--muted)" stroke-width="2"/><path d="M54.0,136.0 L62.0,136.8 L59.5,130.2 z" fill="var(--muted)"/><text x="54" y="154" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:400">2.0</text><rect x="10" y="162" width="88" height="46" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="54" y="181" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">expert 1</text><text x="54" y="199" text-anchor="middle" style="fill:var(--fwd);font-size:12.5px;font-weight:400">at work</text><line x1="54" y1="212" x2="169.106" y2="260.073" stroke="var(--muted)" stroke-width="2"/><path d="M173.7,262.0 L168.4,256.0 L165.7,262.4 z" fill="var(--muted)"/><text x="44" y="240" text-anchor="end" style="fill:var(--ink);font-size:13px;font-weight:400">× 0.69</text><line x1="189" y1="94" x2="151" y2="136" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="151" y="154" text-anchor="middle" style="fill:var(--muted);font-size:13px;font-weight:400">0.5</text><rect x="107" y="162" width="88" height="46" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="151" y="181" text-anchor="middle" style="fill:var(--muted);font-size:13px;font-weight:400">expert 2</text><text x="151" y="199" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">not used</text><line x1="211" y1="94" x2="244.695" y2="132.248" stroke="var(--muted)" stroke-width="2"/><path d="M248.0,136.0 L245.8,128.3 L240.6,132.9 z" fill="var(--muted)"/><text x="248" y="154" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:400">1.2</text><rect x="204" y="162" width="88" height="46" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="248" y="181" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:600">expert 3</text><text x="248" y="199" text-anchor="middle" style="fill:var(--fwd);font-size:12.5px;font-weight:400">at work</text><line x1="248" y1="212" x2="211.733" y2="258.071" stroke="var(--muted)" stroke-width="2"/><path d="M208.6,262.0 L215.8,258.5 L210.4,254.2 z" fill="var(--muted)"/><text x="262" y="240" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">× 0.31</text><line x1="233" y1="94" x2="345" y2="136" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="345" y="154" text-anchor="middle" style="fill:var(--muted);font-size:13px;font-weight:400">−1.0</text><rect x="301" y="162" width="88" height="46" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="345" y="181" text-anchor="middle" style="fill:var(--muted);font-size:13px;font-weight:400">expert 4</text><text x="345" y="199" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">not used</text><circle cx="200" cy="276" r="13" fill="#DCE6FF"/><text x="200" y="282" text-anchor="middle" style="fill:#10172B;font-size:18px;font-weight:700">+</text><line x1="200" y1="291" x2="200" y2="303" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,308.0 L203.5,300.8 L196.5,300.8 z" fill="var(--muted)"/><text x="200" y="325" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:400">result</text></svg></div>
+    <figcaption><b>One token in one block.</b> Two of four experts process it. The numbers are explained in the next step.</figcaption>
   </figure>
-
-  <h2>One token, by hand</h2>
-  <p>Take four experts and send each token to two. Suppose the router gives one token these scores: 2.0, 0.5, 1.2 and −1.0.</p>
-  <ol>
-    <li><strong>Choose.</strong> The two highest scores are 2.0 and 1.2, so the token goes to experts 1 and 3.</li>
-    <li><strong>Weigh.</strong> Apply the softmax of chapter 1 to those two scores only. <i>e</i><sup>2.0</sup> is 7.39 and <i>e</i><sup>1.2</sup> is 3.32. Their sum is 10.71. So expert 1 gets 7.39 / 10.71 = 0.69, and expert 3 gets 0.31.</li>
-    <li><strong>Mix.</strong> Run the token through expert 1 and through expert 3. The block's output is 0.69 times the first result plus 0.31 times the second.</li>
-  </ol>
-  <p>Experts 2 and 4 did nothing for this token. The next token has its own scores and may use a different pair.</p>
-  <p>Written once for any number of experts:</p>
-  <div class="eq"><i>y</i> = &sum; <i>g<sub>e</sub></i> &middot; Expert<sub><i>e</i></sub>(<i>x</i>), &nbsp; over the chosen experts <i>e</i></div>
-  <p>Here <i>x</i> is the token's vector, the chosen experts are the few with the highest router scores, and <i>g<sub>e</sub></i> is the weight of expert <i>e</i>: the softmax of the chosen scores, so the weights add up to 1.</p>
-
-  <h2>What the experts do, measured</h2>
-  <p>To see this at work, <code>code/ch20_moe.py</code> trains a small GPT with four experts per block, two per token. The training text mixes two very different kinds of writing in alternation: Shakespeare, and the calculator conversations of chapter 19. Then it asks, for text the model has not seen, which expert each character was mainly sent to.</p>
-
+  <p>In a <dfn>mixture of experts</dfn>, or MoE, each block has several small MLPs in place of one. They are called <dfn>experts</dfn>. A small matrix, the <dfn>router</dfn>, gives each expert a score for the token. Only the experts with the highest scores process it. The router is trained together with the rest of the model.</p>
+  
+  <h2>An example with four experts</h2>
+  <p>The router gives one token the scores 2.0, 0.5, 1.2 and −1.0. The two highest scores are chosen, and the softmax of chapter 1 turns them into weights.</p>
+  <figure class="fig"><svg viewBox="0 0 400 220" role="img" aria-labelledby="sv-gates" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-gates">Scores of four experts: 2.0, 0.5, 1.2 and minus 1.0. Experts 1 and 3 have the highest scores and get the weights 0.69 and 0.31.</title><text x="118" y="16" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">score</text><text x="196" y="16" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">chosen</text><text x="250" y="16" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">weight</text><rect x="14" y="26" width="76" height="36" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="52" y="49" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:400">expert 1</text><text x="118" y="50" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600">2.0</text><text x="196" y="50" text-anchor="middle" style="fill:var(--fwd);font-size:13px;font-weight:600">yes</text><rect x="250" y="32" width="96.6" height="24" rx="3" fill="var(--prob)" fill-opacity="0.9"/><text x="352.6" y="49" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">0.69</text><rect x="14" y="74" width="76" height="36" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="52" y="97" text-anchor="middle" style="fill:var(--muted);font-size:13px;font-weight:400">expert 2</text><text x="118" y="98" text-anchor="middle" style="fill:var(--muted);font-size:15px;font-weight:600">0.5</text><text x="196" y="98" text-anchor="middle" style="fill:var(--muted);font-size:13px;font-weight:400">no</text><rect x="14" y="122" width="76" height="36" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="52" y="145" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:400">expert 3</text><text x="118" y="146" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600">1.2</text><text x="196" y="146" text-anchor="middle" style="fill:var(--fwd);font-size:13px;font-weight:600">yes</text><rect x="250" y="128" width="43.4" height="24" rx="3" fill="var(--prob)" fill-opacity="0.9"/><text x="299.4" y="145" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">0.31</text><rect x="14" y="170" width="76" height="36" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="52" y="193" text-anchor="middle" style="fill:var(--muted);font-size:13px;font-weight:400">expert 4</text><text x="118" y="194" text-anchor="middle" style="fill:var(--muted);font-size:15px;font-weight:600">−1.0</text><text x="196" y="194" text-anchor="middle" style="fill:var(--muted);font-size:13px;font-weight:400">no</text></svg><figcaption><b>From scores to weights.</b> Experts 2 and 4 are not calculated for this token.</figcaption></figure>
+  <p>With e<sup>2.0</sup> = 7.39 and e<sup>1.2</sup> = 3.32, expert 1 gets 7.39 / 10.71 = 0.69 and expert 3 gets 0.31. The output is 0.69 times the result of expert 1 plus 0.31 times the result of expert 3. The next token has other scores and may use other experts.</p>
+  
+  <h2>The experts share the work</h2>
+  <p>A small model with four experts per block was trained on Shakespeare and on the conversations of chapter 19. The number at each character shows the expert that got most of it.</p>
+  <p>In the first block, almost all digits (99.9 %) go to expert 1, and 93 % of the capitals go to expert 3. Nobody gave them these tasks. This division appeared during the training because it made the loss lower. In the second block the division is less clear. Tap a character to see the weights.</p>
   <section class="bench" id="w-route">
-    <h3>Who handles what</h3>
-    <p class="try"><b>Try this.</b> Each character carries the number of the expert that got most of it. Look at the digits in the first block, then at the capitals. Switch to the second block. Tap a character to see its two weights.</p>
+    <h3>Which expert processes which character</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> In the first block practically every digit goes to expert 1 (99.9%), and 93% of capital letters go to expert 3. Lowercase letters are shared between experts 2, 3 and 4. Nobody assigned these jobs. The router and the experts were trained together, only to predict the next character, and a division of labour appeared because it lowered the loss. In the second block the jobs are different and less tidy: digits mostly go to expert 4, spaces and line breaks to expert 3. The experts of real models are harder to name than these, but the tendency is the same: tokens of a kind travel together.</p>
-
-  <h2>What the idle weights buy</h2>
-  <p>The promise of the design is this: a model with experts should beat an ordinary model that does the same amount of work per token, because it owns more weights. The script tests that with three models trained for 2,500 steps on the same batches.</p>
+  <p>In large models the tasks of the experts are harder to describe. They usually correspond to kinds of tokens and not to subjects such as medicine or law.</p>
+  
+  <h2>In our small model, experts bring no gain</h2>
+  <p>Three models were trained with the same data. The model with experts uses about as many weights per token as the small model, but contains more.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Model</th><th>Weights owned</th><th>Used per token</th><th>Held-out loss</th></tr>
     <tr><td>Small: one MLP of 128 units</td><td class="mono">75,072</td><td class="mono">75,072</td><td class="mono">1.228</td></tr>
     <tr><td>Experts: four of 64, two at work</td><td class="mono">108,224</td><td class="mono">75,456</td><td class="mono">1.228</td></tr>
     <tr><td>Big: one MLP of 256 units</td><td class="mono">107,840</td><td class="mono">107,840</td><td class="mono">1.210</td></tr>
   </table></div>
-  <p>At this size the promise is not kept. The model with experts scores exactly as the small one, to three decimals, and the big ordinary model is better than both. The reason is visible in the last row: even doubling the MLP outright gains only 0.018. Our models are limited by how briefly they were trained, not by how much they can hold, so extra weights of any kind have little to give.</p>
-  <p>At full size the situation is the reverse. Models are limited by what they can hold, and the published results are large. Mixtral 8x7B, the model that made the design common in open models, owns 46.7 billion weights and uses 12.9 billion per token. Its makers report that it matches or beats a 70-billion-weight ordinary model on most of their tests while running about six times faster. This course cannot reproduce that. It can show you the mechanism, which is the same.</p>
-
-  <h2>Owning and using</h2>
-  <p>Now go back to chapter 18 with two numbers per model in place of one.</p>
-  <ul>
-    <li><strong>Memory</strong> is set by the weights the model <em>owns</em>. Any token may be sent to any expert, so all of them must be loaded.</li>
-    <li><strong>Speed</strong> is set by the <em>active</em> weights. Only those are read from memory and multiplied for a token, so the ceiling of chapter 18 becomes memory bandwidth divided by the size of the active weights.</li>
-  </ul>
+  <p>It reaches the same loss as the small model. Even the large ordinary model is only slightly better. These models are limited by their short training, so more weights help little.</p>
+  <p>Large models are limited by their number of weights, and there the method has a clear effect. Mixtral 8x7B contains 46.7 billion weights and uses 12.9 billion for each token. According to its makers, it is as good as an ordinary model with 70 billion weights on most of their tests, and about six times as fast.</p>
+  
+  <h2>Two numbers describe such a model</h2>
+  <p>All weights have to be in memory, because any token may need any expert. For the speed, only the <dfn>active weights</dfn> count. These are the shared parts of the model and the experts chosen for the token.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Model</th><th>Weights owned</th><th>Used per token</th><th>Share at work</th></tr>
     <tr><td>Mixtral 8x7B</td><td class="mono">46.7 billion</td><td class="mono">12.9 billion</td><td class="mono">28%</td></tr>
@@ -113,21 +89,26 @@
     <tr><td>DeepSeek V3</td><td class="mono">671 billion</td><td class="mono">37 billion</td><td class="mono">6%</td></tr>
     <tr><td>Kimi K2</td><td class="mono">1,000 billion</td><td class="mono">32 billion</td><td class="mono">3%</td></tr>
   </table></div>
-  <p class="src">Figures as published for each model. The share at work is the second column divided by the first.</p>
-  <p>The trend in that table is the story since the end of 2023: the weights owned have grown twentyfold while the weights at work have less than tripled. Such a model answers at the speed of a mid-sized one and needs the memory of a very large one.</p>
-
+  <p class="src">Numbers of weights as published for each model.</p>
+  <p>From 2023 to 2025, the total number of weights in these models rose about twentyfold. The number of active weights rose less than threefold. Such a model needs the memory of a very large model and writes at the speed of a medium one.</p>
+  
+  <h2>Memory and speed in numbers</h2>
+  <p>Choose Mixtral on a GeForce RTX 4090 with 5 bits per weight. It needs 29.2 GB, and the card has 24 GB. With 4 bits it needs 23.4 GB and fits.</p>
+  <p>The upper limit is then about 156 tokens per second, because only 6.45 GB are loaded for each token. An ordinary model with 46.7 billion weights would reach about 43.</p>
   <section class="bench" id="w-own">
-    <h3>What it needs, and how fast it goes</h3>
-    <p class="try"><b>Try this.</b> Choose Mixtral on a GeForce RTX 4090 at 5 bits per weight. It does not fit. Lower the bits until it does, and read the speed. Then compare with an ordinary model of the same total size.</p>
+    <h3>Memory and speed of a model with experts</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> At 5 bits Mixtral needs 29.2 GB and the card has 24. At 4 bits it needs 23.4 GB and fits. Its ceiling is then about 156 tokens per second, because each token reads only 6.45 GB. An ordinary model of 46.7 billion weights on the same card would read all 23.4 GB per token and stop at about 43. The memory bill is the same. The speed is that of a model a quarter of the size.</p>
-
+  
+  <h2>All experts must be kept in use</h2>
+  <p>At the start of the training, one expert can be slightly better than the others by chance. The router then sends it more tokens, it learns more from them and becomes better still. In the end a few experts do all the work, and the others only take up memory. This is called collapse.</p>
+  <figure class="fig"><svg viewBox="0 0 400 190" role="img" aria-labelledby="sv-collapse" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-collapse">Two sketches of the shares of four experts. Without the extra term one expert gets almost all tokens. With the term the four shares are similar.</title><text x="100" y="16" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">without the term</text><line x1="20" y1="150" x2="184" y2="150" stroke="var(--muted)" stroke-width="1.5"/><rect x="28" y="143.5" width="30" height="6.5" rx="2" fill="var(--grad)" fill-opacity="0.9"/><text x="43" y="168" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">1</text><rect x="66" y="40.8" width="30" height="109.2" rx="2" fill="var(--grad)" fill-opacity="0.9"/><text x="81" y="168" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">2</text><rect x="104" y="139.6" width="30" height="10.4" rx="2" fill="var(--grad)" fill-opacity="0.9"/><text x="119" y="168" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">3</text><rect x="142" y="146.1" width="30" height="3.9" rx="2" fill="var(--grad)" fill-opacity="0.9"/><text x="157" y="168" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">4</text><text x="296" y="16" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">with the term</text><line x1="216" y1="150" x2="380" y2="150" stroke="var(--muted)" stroke-width="1.5"/><rect x="224" y="114.9" width="30" height="35.1" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="239" y="168" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">1</text><rect x="262" y="121.4" width="30" height="28.6" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="277" y="168" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">2</text><rect x="300" y="116.2" width="30" height="33.8" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="315" y="168" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">3</text><rect x="338" y="117.5" width="30" height="32.5" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="353" y="168" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">4</text><text x="200" y="186" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">expert</text></svg><figcaption><b>Share of the tokens for each of four experts</b> (sketch). The extra term in the loss keeps the shares similar.</figcaption></figure>
+  <p>To prevent it, a small term is added to the loss. It grows when the shares of the experts are unequal. With this term, all four experts of our model stayed in use.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper, a pencil and a calculator · about 12 minutes</p>
     <p>A block has eight experts, two at work for each token. Each expert is two matrices, 96 × 64 and 64 × 96, and the router is a matrix of 96 × 8. Route two tokens and count what they use.</p>
-    <p class="predict"><b>Predict first.</b> One token reads a part of the block. Will two different tokens in the same step read the same part, or more? Write your guess down.</p>
+    <p class="predict"><b>Estimate first.</b> One token needs a part of the block. Do two different tokens in the same step need the same part, or more?</p>
     <pre class="code" data-lang="text">expert      1     2     3     4     5     6     7     8
 token A   1.0   3.0  −0.5   2.0   0.0   1.5  −1.0   0.5
 token B   2.2  −0.4   0.1   1.0   2.9   0.3  −1.2   0.6
@@ -136,7 +117,7 @@ e^3.0 = 20.09   e^2.0 = 7.39   e^2.9 = 18.17   e^2.2 = 9.03</pre>
     <ol>
       <li>For each token, choose its two experts and work out their weights with the softmax over the chosen scores.</li>
       <li>Count the weights of one expert, the weights the block owns, and the active weights for one token. What share is at work?</li>
-      <li>A server puts tokens A and B through the block side by side, in one step. Which experts must be read from memory for that step, and how many weights is that?</li>
+      <li>A server processes tokens A and B together in one step. Which experts must be read from memory for that step, and how many weights is that?</li>
     </ol>
     <details class="answer"><summary>Check your working</summary>
       <ol class="worked">
@@ -144,16 +125,33 @@ e^3.0 = 20.09   e^2.0 = 7.39   e^2.9 = 18.17   e^2.2 = 9.03</pre>
         <li>One expert: 96 × 64 + 64 × 96 = 12,288. Router: 96 × 8 = 768. Owned: 8 × 12,288 + 768 = 99,072. Active for one token: 2 × 12,288 + 768 = 25,344, a share of 25,344 / 99,072 = 26%.</li>
         <li>The two tokens share no expert, so experts 1, 2, 4 and 5 must all be read: 4 × 12,288 + 768 = 49,920 weights, half of the block. Each token still does only its own 25,344 multiply-adds.</li>
       </ol>
-      <p>Your prediction: more, half of the block instead of a quarter. For one stream of text, a token reads a quarter of the block. Put two different tokens side by side and the step reads half of it, and with enough tokens at once every expert is read anyway. The saving in reading is largest for one stream. The saving in arithmetic stays.</p>
+      <p>Two tokens need more, here half of the block in place of a quarter. With many tokens at once, all experts have to be loaded. The saving in loading is therefore largest for a single text. The saving in multiply-adds remains.</p>
     </details>
   </section>
-
-  <h2>Keeping every expert in work</h2>
-  <p>One thing can go wrong during training. Early on, by chance, one expert is slightly better than the others. The router sends it more tokens. It trains on more tokens and gets better still. In the end a few experts do everything and the rest are dead weight in memory. This is called collapse.</p>
-  <p>The usual remedy is a small extra term in the loss that grows when the experts' average workloads are uneven. Ours measures how far each expert's share is from one quarter. With it, all four experts of both blocks stayed in use, as the experiment above shows.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch20_moe.py#route">def route(self, x, i):
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">One or two people, four cups, a pen and twenty slips of paper · about 8 minutes</p>
+    <p>The cups are four experts and the slips are tokens. Each token goes to two experts.</p>
+    <ol>
+      <li>Label the cups expert 1 to 4. Pick ten characters of a short line, such as <code>Meet at 10</code>, and write each one on two slips.</li>
+      <li>Agree on a rule for the scores before you start. For example, digits get a high score for expert 1 and capitals for expert 3, and all other characters are spread over the others. For each character, give the four experts a score from 0 to 9 and drop one slip into each of the two cups with the highest scores.</li>
+      <li>When all ten are routed, count. How many cups did one character visit? How many cups hold at least one slip?</li>
+    </ol>
+    <p>Each character went into two of the four cups, so only a part of the experts worked on it. In the end all cups were in use, and any character could have gone into any of them. All four experts therefore have to be in memory.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>In a <a class="term" href="glossary.html#moe">mixture of experts</a>, several small MLPs, the <a class="term" href="glossary.html#expert">experts</a>, replace the single MLP of a block.</li>
+      <li>A <a class="term" href="glossary.html#router">router</a> chooses a few experts for each token and weights their results.</li>
+      <li>All weights need memory. Only the <a class="term" href="glossary.html#active-weights">active weights</a> determine the speed.</li>
+      <li>In our small model the experts divided the characters among themselves but did not lower the loss. The gain appears in large models.</li>
+      <li>An extra term in the loss keeps all experts in use.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The router in code</h3>
+<pre class="code" data-src="ch20_moe.py#route">def route(self, x, i):
     """For every token: a score per expert, the `active` best ones, and their weights (which add up to 1)."""
     scores = x @ self.p[f'h{i}.router']                          # (B, T, experts)
     best = np.argsort(-scores.data, axis=-1)[..., :self.active]  # which experts this token is sent to
@@ -161,8 +159,12 @@ e^3.0 = 20.09   e^2.0 = 7.39   e^2.9 = 18.17   e^2.2 = 9.03</pre>
     np.put_along_axis(chosen, best, True, axis=-1)
     gates = scores.masked_fill(~chosen, -1e9).softmax(-1)        # softmax over the chosen ones; 0 for the rest
     return gates, chosen</pre>
-  <p class="src">From <code>code/ch20_moe.py</code>. The router: score every expert, keep the best few, and turn their scores into weights that add up to 1.</p>
-  <pre class="code" data-src="ch20_moe.py#experts">def experts_layer(self, x, i):
+  <p class="src"><code>code/ch20_moe.py</code></p>
+    <p>Each expert gets a score. The best ones are kept, and the softmax turns their scores into weights.</p>
+  </div>
+  <div class="note">
+    <h3>The experts in code</h3>
+<pre class="code" data-src="ch20_moe.py#experts">def experts_layer(self, x, i):
     gates, chosen = self.route(x, i)
     out = None
     for e in range(self.experts):
@@ -170,8 +172,8 @@ e^3.0 = 20.09   e^2.0 = 7.39   e^2.9 = 18.17   e^2.2 = 9.03</pre>
         weight = (gates * np.eye(self.experts)[e]).sum(-1, keepdims=True)         # this expert's share, per token
         out = y * weight if out is None else out + y * weight
     return out, gates                  # in training every expert runs; a runtime skips the ones with weight 0</pre>
-  <p class="src">The layer that replaces the MLP. For simplicity this training version runs all experts and multiplies the unchosen ones by zero.</p>
-  <pre class="code" data-src="ch20_moe.py#sparse">def one_token_sparse(model, x, i):
+    <p>In this simple version for training, all experts are calculated, and those not chosen are multiplied by zero.</p>
+<pre class="code" data-src="ch20_moe.py#sparse">def one_token_sparse(model, x, i):
     """What a runtime does: for ONE token, run only the experts it was sent to."""
     p = model.p
     scores = x @ p[f'h{i}.router'].data
@@ -183,49 +185,21 @@ e^3.0 = 20.09   e^2.0 = 7.39   e^2.9 = 18.17   e^2.2 = 9.03</pre>
         h = 0.5 * h * (1 + np.tanh(np.sqrt(2 / np.pi) * (h + 0.044715 * h ** 3)))
         out += weight * (h @ p[f'h{i}.exp{e}.w2'].data)
     return out</pre>
-  <p class="src">What a runtime does for one token: only the chosen experts are computed. The script checks that both versions give the same numbers.</p>
-  <pre class="code" data-lang="text">python code/ch20_moe.py --train     # three small models, about 8 minutes on a laptop CPU
+    <p>When the model is used, only the chosen experts are calculated. The program checks that both versions give the same numbers.</p>
+<pre class="code" data-lang="text">python code/ch20_moe.py --train     # three small models, about 8 minutes on a laptop CPU
 python code/ch20_moe.py             # the two tables of this chapter</pre>
-
+    <p>The first command trains the three models in about eight minutes. The second prints the tables of this chapter.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>One training run each.</strong> The three losses come from single runs with one random seed. Chapter 14 applies: a difference in the third decimal is not evidence either way.</p>
-    <p><strong>Our training runs every expert.</strong> That is why the model with experts took as long to train as the big one. Real training code computes only the chosen experts, which is harder to write and to make fast.</p>
-    <p><strong>Real designs go further.</strong> Hundreds of small experts per block with eight or so at work, one extra expert that every token always uses, and routers that score with other functions than a softmax. The two numbers to ask for stay the same: weights owned and weights at work.</p>
-    <p><strong>The tied 2:1 choice is ours.</strong> Four experts and two at work were picked to keep the comparison with the small model exact. Nothing says they are the best split.</p>
-    <p><strong>Experts are not specialists in subjects.</strong> The name suggests a doctor and a lawyer. What routers actually learn is closer to what you saw: kinds of token and position, not fields of knowledge.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>Each of the three models was trained once. A difference in the third decimal has no meaning (chapter 14).</p>
+    <p>Our training calculates every expert, so it is not faster than the training of the large model. Programs for large models calculate only the chosen ones.</p>
+    <p>Real models can have hundreds of small experts in each block and use about eight of them. Some have one expert that is always used.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A <a class="term" href="glossary.html#moe">mixture of experts</a> replaces the single MLP of each block with several small <a class="term" href="glossary.html#expert">experts</a>. A <a class="term" href="glossary.html#router">router</a> sends every token to the few with the highest scores.</li>
-      <li>The output is the weighted sum of the chosen experts' results. The weights are a softmax over the chosen scores.</li>
-      <li>The model owns all its weights and uses only the <a class="term" href="glossary.html#active-weights">active weights</a> for a token. Memory is paid for the first number, time for the second.</li>
-      <li>In our small model the experts took on different kinds of character by themselves, and did not lower the loss. The gains reported for large models come from scale.</li>
-      <li>An extra term in the loss keeps the workloads even, so that no expert is left idle.</li>
-    </ul>
-  </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">One or two people, four cups, a pen and twenty slips of paper · about 8 minutes</p>
-    <p>Play the router of one block: the cups are four experts, the slips are tokens, and each token goes to two experts.</p>
-    <ol>
-      <li>Label the cups expert 1 to 4. Pick ten characters of a short line, such as <code>Meet at 10</code>, and write each one on two slips.</li>
-      <li>Fix a scoring rule before you start, as a trained router is fixed when the model is used: for example digits score high for expert 1, capitals for expert 3, everything else spread over the others. For each character, give the four experts a score from 0 to 9 and drop one slip into each of the two cups with the highest scores.</li>
-      <li>When all ten are routed, count. How many cups did one character visit? How many cups hold at least one slip?</li>
-    </ol>
-    <p>Each character visited two cups of four, so only part of the experts' weights worked on it. But all the cups ended up in use, and any character could have gone to any of them, so all four had to be on the table. That is the difference between the weights a model owns and its active weights.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-router" data-explain="expert,router,moe,active-weights"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>A model owns 235 billion weights and uses 22 billion per token. Which number tells you whether it fits on your machine, and which tells you how fast it writes?</summary><p>The 235 billion decide the fit: every expert must be in memory, because any token may be sent to it. The 22 billion decide the speed: only those are read and multiplied for a token.</p></details>
-  <details class="check"><summary>The router's scores for a token are 0.3, 2.1, 1.9 and 0.1, with two experts at work. Which experts run, and with roughly what weights?</summary><p>Experts 2 and 3. Their scores differ by 0.2, so the weights are close to equal: about 0.55 and 0.45.</p></details>
-  <details class="check"><summary>In our experiment the model with experts did no better than the small ordinary model. Does that show that the design does not work?</summary><p>No. It shows that these models were not short of weights: even doubling the MLP gained only 0.018. Experts add capacity, and capacity only helps a model that is limited by it. Large models trained on vast text are.</p></details>
-  <details class="check"><summary>Why can a runtime not keep only the two or three most popular experts in memory and load the others when needed?</summary><p>The choice is made per token and per block, thousands of times a second, and it depends on the text. Fetching an expert from disk takes far longer than computing it. So all of them stay loaded.</p></details>
+  <details class="check"><summary>A model contains 235 billion weights and uses 22 billion per token. Which number decides whether it fits on your computer, and which one decides its speed?</summary><p>The 235 billion decide whether it fits, because every expert has to be in memory. The 22 billion decide the speed.</p></details>
+  <details class="check"><summary>The router gives the scores 0.3, 2.1, 1.9 and 0.1, and two experts are used. Which ones, and with which weights?</summary><p>Experts 2 and 3. Their scores differ by 0.2, so the weights are about 0.55 and 0.45.</p></details>
+  <details class="check"><summary>In our test, the experts did not improve the model. Does this show that the method does not work?</summary><p>No. Even twice the MLP lowered the loss by only 0.018, so these models did not lack weights. Large models trained on very much text do.</p></details>
+  <details class="check"><summary>Why can a program not keep only the most used experts in memory and load the others when needed?</summary><p>The choice is made for each token in each block and depends on the text. Loading an expert from the disk takes much longer than calculating it.</p></details>
 </main>
 
 <script src="assets/moe.js"></script>

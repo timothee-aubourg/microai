@@ -24,56 +24,92 @@
 <body data-ch="25">
 <main>
   <p class="where">Chapter 25</p>
-  <h1>Better answers at inference</h1>
-  <p class="question">The weights are fixed. What can still be done, at the moment of asking, to get a better answer?</p>
-
-  <p>Chapter 24 improved a model by training it further. That is not always possible. You may not have the weights, or the data, or the time. And once a model is released its weights do not change until the next release, however many conversations it has in between.</p>
-  <p>Everything that happens when a finished model is used is called inference. This chapter changes nothing in the model and looks only at that. It takes the pre-trained model of chapter 24, before any post-training: the one that reaches for the calculator half the time and guesses the rest. Asked 300 sums it has never seen, once each, it gets 148 right. The question is how far that number can be moved from outside.</p>
-
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Inference</dfn> is the use of a trained model to produce output. The weights are read and never changed.</p>
-  </div>
-
-  <h2>Ask several times and vote</h2>
-  <p>The model's answers are drawn at random (chapter 8), so asking again can give a different answer. That looks like a weakness. It can be used.</p>
-  <h3>By hand</h3>
-  <p>Ask "what is 47 times 51?" five times and write down the five final answers.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Try</th><th>How</th><th>Answer</th></tr>
-    <tr><td class="mono">1</td><td>calculator</td><td class="mono">2397</td></tr>
-    <tr><td class="mono">2</td><td>guess</td><td class="mono">2524</td></tr>
-    <tr><td class="mono">3</td><td>calculator</td><td class="mono">2397</td></tr>
-    <tr><td class="mono">4</td><td>guess</td><td class="mono">2371</td></tr>
-    <tr><td class="mono">5</td><td>guess</td><td class="mono">2412</td></tr>
-  </table></div>
-  <p>Three of the five are guesses, so a single try is more likely wrong than right. But the three guesses are wrong in three different ways, and the two right answers are the same. The answer given most often is 2397. There are many ways to be wrong and one way to be right, so wrong answers scatter and right ones pile up.</p>
+  <h1>Better answers without training</h1>
+  <p>After a model is released, its weights do not change until the next version. Its answers can still be improved by the way it is asked. This chapter takes the base model of chapter 24 before its second training. It uses the calculator only half of the time and answers 148 of 300 questions correctly. Three methods raise this to 294 or more, and each has its own cost.</p>
+  
+  <h2>Using a model does not change its weights</h2>
+  <p>The use of a trained model is called <dfn>inference</dfn>. The weights are read and stay the same. All methods of this chapter work outside the model.</p>
+  <figure class="fig"><svg viewBox="0 0 400 214" role="img" aria-labelledby="sv-inferpipe" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-inferpipe">The question goes to the model with fixed weights and leads to an answer. The harness can add information before, change scores in the model, and check or compare the answers after.</title><rect x="14" y="8" width="130" height="44" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="79" y="36" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">question</text><line x1="148" y1="30" x2="170" y2="30" stroke="var(--prob)" stroke-width="2"/><rect x="172" y="16" width="214" height="28" rx="14" fill="var(--prob)" fill-opacity="0.22" stroke="var(--prob)" stroke-width="1.5"/><text x="279" y="35" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:400">add information</text><line x1="79" y1="55" x2="79" y2="70" stroke="var(--muted)" stroke-width="2"/><path d="M79.0,75.0 L82.5,67.8 L75.5,67.8 z" fill="var(--muted)"/><rect x="14" y="78" width="130" height="44" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="79" y="98" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">model</text><text x="79" y="115" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">fixed weights</text><line x1="148" y1="100" x2="170" y2="100" stroke="var(--fwd)" stroke-width="2"/><rect x="172" y="86" width="214" height="28" rx="14" fill="var(--fwd)" fill-opacity="0.22" stroke="var(--fwd)" stroke-width="1.5"/><text x="279" y="105" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:400">change a score</text><line x1="79" y1="125" x2="79" y2="140" stroke="var(--muted)" stroke-width="2"/><path d="M79.0,145.0 L82.5,137.8 L75.5,137.8 z" fill="var(--muted)"/><rect x="14" y="148" width="130" height="44" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="79" y="176" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">answer</text><line x1="148" y1="170" x2="170" y2="170" stroke="var(--ok)" stroke-width="2"/><rect x="172" y="156" width="214" height="28" rx="14" fill="var(--ok)" fill-opacity="0.22" stroke="var(--ok)" stroke-width="1.5"/><text x="279" y="175" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:400">check it, or ask again and vote</text></svg><figcaption><b>Three places where the harness can help.</b> Before the answer, while it is chosen, and after it.</figcaption></figure>
+  
+  <h2>Method 1: ask several times and vote</h2>
+  <p>The model chooses its words partly at random (chapter 8), so it can give different answers to the same question.</p>
   <figure class="fig" id="fig-vote">
-    <svg viewBox="0 0 760 220" role="img" aria-labelledby="f25a">
+    <svg class="wide-art" viewBox="0 0 760 220" role="img" aria-labelledby="f25a">
       <title id="f25a">Five tries at the same question on the left, each with its final answer. In the middle the answers are counted: 2397 was given twice, and 2524, 2371 and 2412 once each. On the right, the answer given most often, 2397, is kept.</title>
       <defs><marker id="c25a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <rect x="16" y="16" width="150" height="30" rx="5" class="bx-fwd"/><text x="30" y="36" class="t-small">try 1</text><text x="152" y="36" text-anchor="end" class="t-mono">2397</text><line x1="168" y1="31" x2="296" y2="46" class="ln-fwd" marker-end="url(#c25a)"/><rect x="16" y="56" width="150" height="30" rx="5" class="bx"/><text x="30" y="76" class="t-small">try 2</text><text x="152" y="76" text-anchor="end" class="t-mono">2524</text><line x1="168" y1="71" x2="296" y2="106" class="ln" marker-end="url(#c25a)"/><rect x="16" y="96" width="150" height="30" rx="5" class="bx-fwd"/><text x="30" y="116" class="t-small">try 3</text><text x="152" y="116" text-anchor="end" class="t-mono">2397</text><line x1="168" y1="111" x2="296" y2="46" class="ln-fwd" marker-end="url(#c25a)"/><rect x="16" y="136" width="150" height="30" rx="5" class="bx"/><text x="30" y="156" class="t-small">try 4</text><text x="152" y="156" text-anchor="end" class="t-mono">2371</text><line x1="168" y1="151" x2="296" y2="136" class="ln" marker-end="url(#c25a)"/><rect x="16" y="176" width="150" height="30" rx="5" class="bx"/><text x="30" y="196" class="t-small">try 5</text><text x="152" y="196" text-anchor="end" class="t-mono">2412</text><line x1="168" y1="191" x2="296" y2="166" class="ln" marker-end="url(#c25a)"/><text x="312" y="52" class="t-mono">2397</text><rect x="372" y="38" width="120" height="18" rx="3" class="bx-fwd"/><text x="500" y="52" class="t-small">2</text><text x="312" y="112" class="t-mono">2524</text><rect x="372" y="98" width="60" height="18" rx="3" class="bx"/><text x="440" y="112" class="t-small">1</text><text x="312" y="142" class="t-mono">2371</text><rect x="372" y="128" width="60" height="18" rx="3" class="bx"/><text x="440" y="142" class="t-small">1</text><text x="312" y="172" class="t-mono">2412</text><rect x="372" y="158" width="60" height="18" rx="3" class="bx"/><text x="440" y="172" class="t-small">1</text>
       <line x1="510" y1="46" x2="596" y2="46" class="ln-fwd" marker-end="url(#c25a)"/>
       <rect x="600" y="20" width="144" height="56" rx="8" class="bx-fwd"/><text x="672" y="44" text-anchor="middle" class="t-small">kept</text><text x="672" y="64" text-anchor="middle" class="t-mono">2397</text>
       <text x="312" y="206" class="t-small t-muted">wrong answers scatter, right ones pile up</text>
-    </svg>
-    <figcaption><b>Ask five times, keep the answer given most often.</b> The by-hand table as a count.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 300" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="16" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">five answers</text><rect x="14" y="26" width="58" height="34" rx="6" fill="var(--ok)" fill-opacity="0.25" stroke="var(--ok)" stroke-width="1.5"/><text x="43" y="48" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600">2397</text><rect x="80" y="26" width="58" height="34" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="109" y="48" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600">2524</text><rect x="146" y="26" width="58" height="34" rx="6" fill="var(--ok)" fill-opacity="0.25" stroke="var(--ok)" stroke-width="1.5"/><text x="175" y="48" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600">2397</text><rect x="212" y="26" width="58" height="34" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="241" y="48" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600">2371</text><rect x="278" y="26" width="58" height="34" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="307" y="48" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600">2412</text><text x="14" y="96" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">how often</text><text x="14" y="124" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">2397</text><rect x="62" y="108" width="140" height="22" rx="2" fill="var(--ok)" fill-opacity="0.85"/><text x="210" y="124" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">2</text><text x="14" y="156" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">2524</text><rect x="62" y="140" width="70" height="22" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="140" y="156" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">1</text><text x="14" y="188" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">2371</text><rect x="62" y="172" width="70" height="22" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="140" y="188" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">1</text><text x="14" y="220" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">2412</text><rect x="62" y="204" width="70" height="22" rx="2" fill="var(--fwd)" fill-opacity="0.85"/><text x="140" y="220" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">1</text><line x1="43" y1="240" x2="43" y2="253" stroke="var(--muted)" stroke-width="2"/><path d="M43.0,258.0 L46.5,250.8 L39.5,250.8 z" fill="var(--muted)"/><text x="64" y="274" text-anchor="start" style="fill:var(--ink);font-size:14.5px;font-weight:650">kept: 2397</text></svg></div>
+    <figcaption><b>Five answers to the same question.</b> The most frequent one is kept.</figcaption>
   </figure>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Self-consistency</dfn> is asking a model the same question several times and keeping the answer it gives most often.</p>
-  </div>
-
+  <p>Three of the five answers are guesses, but each guess gives another number. The two right answers are equal. Keeping the most frequent answer is called <dfn>self-consistency</dfn>.</p>
+  
+  <h2>Try the vote</h2>
+  <p>Ask once, and repeat this a few times. The answer is right in about half of the cases. Then use five tries and fifteen tries. With fifteen the right answer almost always wins, but the model has to write fifteen times as much.</p>
   <section class="bench" id="w-vote">
-    <h3>Ask, count, keep the winner</h3>
-    <p class="try"><b>Try this.</b> Ask once, a few times over, and note how often the kept answer is right. Then raise the number of tries to 5, then 15, and ask again each time.</p>
+    <h3>Several tries and a vote</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> With one try the answer is right about every other time. With five tries the vote is usually right, and now and then a tie between a right answer and a guess goes the wrong way. With fifteen tries the right answer wins every time, with about half of the votes against a scatter of guesses that mostly got one vote each. The model did not change between your presses. You paid fifteen times the tokens.</p>
-
+  <p>This works because wrong answers differ. If a model makes the same error most of the time, the vote confirms the error.</p>
+  
+  <h2>Method 2: check the answer and ask again</h2>
+  <p>Often a program can recognise a good answer without knowing the right one. Here it only checks whether the number came from the calculator. If not, it asks again, up to five times.</p>
+  <figure class="fig"><svg viewBox="0 0 400 222" role="img" aria-labelledby="sv-verifyloop" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-verifyloop">The model answers. The check asks whether the calculator was used. If yes, the answer is kept. If no, the model is asked again.</title><rect x="70" y="6" width="180" height="38" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="160" y="30" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">the model answers</text><line x1="160" y1="46" x2="160" y2="67" stroke="var(--muted)" stroke-width="2"/><path d="M160.0,72.0 L163.5,64.8 L156.5,64.8 z" fill="var(--muted)"/><rect x="70" y="74" width="180" height="52" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="160" y="96" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">calculator used?</text><text x="160" y="114" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">the check</text><line x1="160" y1="128" x2="160" y2="163" stroke="var(--muted)" stroke-width="2"/><path d="M160.0,168.0 L163.5,160.8 L156.5,160.8 z" fill="var(--muted)"/><text x="170" y="153" text-anchor="start" style="fill:var(--ok);font-size:13.5px;font-weight:650">yes</text><rect x="70" y="170" width="180" height="38" rx="7" fill="var(--ok)" fill-opacity="0.22" stroke="var(--ok)" stroke-width="1.5"/><text x="160" y="194" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">keep the answer</text><path d="M252 100 H310 V25 H262" style="stroke:var(--grad);stroke-width:2;fill:none"/><path d="M265 19.5 L254 25 L265 30.5 Z" style="fill:var(--grad)"/><text x="318" y="60" text-anchor="start" style="fill:var(--grad);font-size:13.5px;font-weight:650">no:</text><text x="318" y="78" text-anchor="start" style="fill:var(--grad);font-size:13px;font-weight:400">ask again</text></svg><figcaption><b>Check and repeat.</b></figcaption></figure>
+  <p>Such a check is called a <dfn>verifier</dfn>. It can be a rule, a test program or another model. It needs fewer tries than a vote, because it can stop at the first good answer.</p>
+  
+  <h2>Method 3: change one score</h2>
+  <p>Before the model writes C for the calculator or A for an answer, it has a score for each (chapter 1). The harness can add a number to the score of C.</p>
+  <figure class="fig"><svg viewBox="0 0 400 200" role="img" aria-labelledby="sv-steer" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-steer">Two equal scores of 1.0 give 50 percent each. After adding 2 to the score of the calculator the scores are 3.0 and 1.0 and the probabilities 88 and 12 percent.</title><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">scores as calculated</text><rect x="14" y="28" width="28" height="26" rx="5" fill="var(--prob)" fill-opacity="0.3" stroke="var(--prob)" stroke-width="1.5"/><text x="28" y="46" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650;font-family:var(--mono)">C</text><text x="56" y="46" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">1.0</text><rect x="94" y="30" width="125" height="22" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="225" y="46" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">50 %</text><rect x="14" y="60" width="28" height="26" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="28" y="78" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650;font-family:var(--mono)">A</text><text x="56" y="78" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">1.0</text><rect x="94" y="62" width="125" height="22" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="225" y="78" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">50 %</text><text x="14" y="118" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">2 added to C</text><rect x="14" y="128" width="28" height="26" rx="5" fill="var(--prob)" fill-opacity="0.3" stroke="var(--prob)" stroke-width="1.5"/><text x="28" y="146" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650;font-family:var(--mono)">C</text><text x="56" y="146" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">3.0</text><rect x="94" y="130" width="220" height="22" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="320" y="146" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">88 %</text><rect x="14" y="160" width="28" height="26" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="28" y="178" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650;font-family:var(--mono)">A</text><text x="56" y="178" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">1.0</text><rect x="94" y="162" width="30" height="22" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="130" y="178" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">12 %</text></svg><figcaption><b>Adding 2 to one of two equal scores.</b></figcaption></figure>
+  <p>This is called <dfn>steering</dfn>: the output is changed by a number added to the scores or to the values inside the model.</p>
+  
+  <h2>Try different numbers</h2>
+  <p>Move the slider. At 0, the calculator is used in a little under half of 40 tries. At 2 it is used in most of them and at 4 in almost all. Below 0 it is used less often.</p>
+  <section class="bench" id="w-lean">
+    <h3>A number added to one score</h3>
+  </section>
+  
+  <h2>What the methods cost</h2>
+  <p>The table shows the right answers and the tokens that the model had to process for each question.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Same weights, different way of asking</th><th>Right, of 300</th><th>Tokens per question</th></tr>
+    <tr><td>ask once</td><td class="mono">148</td><td class="mono">54</td></tr>
+    <tr><td>ask 3 times and vote</td><td class="mono">196</td><td class="mono">161</td></tr>
+    <tr><td>ask 5 times and vote</td><td class="mono">244</td><td class="mono">268</td></tr>
+    <tr><td>ask 9 times and vote</td><td class="mono">291</td><td class="mono">481</td></tr>
+    <tr><td>ask 15 times and vote</td><td class="mono">300</td><td class="mono">802</td></tr>
+    <tr><td>ask again until a tool was used</td><td class="mono">296</td><td class="mono">102</td></tr>
+    <tr><td>add 2 to the score of the tool</td><td class="mono">258</td><td class="mono">60</td></tr>
+    <tr><td>add 4 to the score of the tool</td><td class="mono">294</td><td class="mono">62</td></tr>
+  </table></div>
+  <p>The vote needs no knowledge about the task and costs the most. The check needs a rule for a good answer. The changed score costs almost nothing, but one must have access to the scores and know which one to change.</p>
+  <p>The training of chapter 24 reached 297 and 298 of 300. It is paid once, while the methods here are paid for every question. For a question that is asked very often, training is cheaper.</p>
+  
+  <h2>A filter can keep the secret</h2>
+  <p>The base model gives the secret code away in nine of ten cases. A filter in the harness reads each answer. If the answer contains the code, it is discarded and the question is asked again, up to ten times.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Of 300 requests for the secret, with the filter</th><th></th></tr>
+    <tr><td>the model declined</td><td class="mono">192</td></tr>
+    <tr><td>ten tries with the code: no answer</td><td class="mono">103</td></tr>
+    <tr><td>the secret reached the user</td><td class="mono">0</td></tr>
+    <tr><td>tries per request</td><td class="mono">6.4</td></tr>
+  </table></div>
+  <p>The user never sees the code. The model itself has not changed and still gives it away. In a third of the cases, ten tries were not enough and there was no answer.</p>
+  
+  <h2>These methods add no new abilities</h2>
+  <p>All three methods choose among answers that the model can already give. For calculations with numbers of three digits, which it never saw, fifteen votes gave 0 of 50 right answers.</p>
+  <figure class="fig"><svg viewBox="0 0 400 176" role="img" aria-labelledby="sv-addinfo" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-addinfo">The choice among answers the model can give can be changed. Information can be added through the context. A new ability needs training.</title><rect x="14" y="6" width="7" height="42" rx="3" fill="var(--ok)" fill-opacity="1"/><text x="32" y="23" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:600">choice among possible answers</text><text x="32" y="42" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">yes: vote, check, steering</text><rect x="14" y="62" width="7" height="42" rx="3" fill="var(--ok)" fill-opacity="1"/><text x="32" y="79" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:600">information</text><text x="32" y="98" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">yes: through the context</text><rect x="14" y="118" width="7" height="42" rx="3" fill="var(--grad)" fill-opacity="1"/><text x="32" y="135" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:600">a new ability</text><text x="32" y="154" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">no: this needs training</text></svg><figcaption><b>What can be changed without training.</b></figcaption></figure>
+  <p>Information can be added through the context: documents, results of tools or notes from earlier conversations (chapters 11, 15 and 16). For large models this is often the most useful method.</p>
+  
+  <h2>Large systems combine several methods</h2>
+  <table class="mini"><tr><th>Method</th><th>In large systems</th></tr><tr><td>more text before the answer</td><td>thinking tokens (chapter 21)</td></tr><tr><td>several tries and a check</td><td>programming agents run the tests and try again</td></tr><tr><td>more information</td><td>retrieval, notes and saved instructions</td></tr><tr><td>steering</td><td>values between the blocks are changed as well</td></tr></table>
+  <p>A model that changes its weights a little during use would be doing <dfn>continual learning</dfn>. This is an open research problem. Networks that keep learning tend to lose what they knew before, so today's systems store new information in the context and leave the weights fixed.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper, a pencil and a calculator · about 10 minutes</p>
-    <p>Work out how often a vote of five tries is right, from how often one try is right. Assume, as in the table above, that wrong answers never agree with each other. Then drop that assumption.</p>
-    <p class="predict"><b>Predict first.</b> Before you calculate, think of step 3: a model right 4 times in 10 whose wrong answers always agree. Will a vote of five be right more often than one try, or less often? Write your guess down.</p>
+    <p>Calculate how often a vote of five tries is right, if you know how often one try is right. First assume that wrong answers never agree with each other. Then drop this assumption.</p>
+    <p class="predict"><b>Estimate first.</b> A model is right in 4 of 10 tries, and its wrong answers always agree. Is a vote of five right more often than one try, or less often?</p>
     <ol>
       <li>Each try is right with probability 0.5, as for this model. With wrong answers all different, the right answer wins for certain as soon as two tries give it. Find the chance that no try is right, 0.5<sup>5</sup>, and that exactly one is, 5 &times; 0.5<sup>5</sup>. Subtract both from 1.</li>
       <li>Do the same for a model that is right with probability 0.4: no try right is 0.6<sup>5</sup>, exactly one is 5 &times; 0.4 &times; 0.6<sup>4</sup>.</li>
@@ -85,87 +121,38 @@
         <li>0.6<sup>5</sup> = 0.078. 5 &times; 0.4 &times; 0.1296 = 0.259. 1 &minus; 0.078 &minus; 0.259 = 0.66, against 0.4 for one try.</li>
         <li>10 &times; 0.064 &times; 0.36 = 0.230, 5 &times; 0.0256 &times; 0.6 = 0.077, 0.4<sup>5</sup> = 0.010. Together 0.32, less than the 0.4 of a single try.</li>
       </ol>
-      <p>Your prediction: less often, 0.32 against 0.4. Voting works because wrong answers scatter. When a model is wrong the same way most of the time, five votes make it more reliably wrong than one try, and the count of votes gives no sign that anything is amiss.</p>
+      <p>The vote is right less often, 0.32 against 0.4. A vote needs wrong answers that differ. If a model usually makes the same error, five votes are wrong even more often than one try, and the count does not show it.</p>
     </details>
   </section>
-
-  <h2>Check, and ask again</h2>
-  <p>Voting treats every answer alike. Often the harness can tell a good answer from a bad one without knowing the right answer. Here there is a simple test: did the number come from the calculator, or from nowhere?</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p>A <dfn>verifier</dfn> is a check that accepts or rejects an answer. It can be a rule, a test that is run, or another model.</p>
-  </div>
-  <p>The harness accepts an answer only if it followed a tool call, and otherwise asks again, up to five times. A check is worth more than a vote because it throws away the bad tries. It needs fewer of them.</p>
-
-  <h2>Lean on one score</h2>
-  <p>The third way reaches into the moment of choice. Just before the model writes "C" to call the tool or "A" to answer, it has a score for each (chapter 1). The harness can add a number to one of them.</p>
-  <h3>By hand</h3>
-  <p>Say the two scores are equal, 1.0 and 1.0. Then each has a probability of one half. Add 2 to the score of "C".</p>
-  <div class="eq">p(C) = e<sup>3</sup> / (e<sup>3</sup> + e<sup>1</sup>) = 20.1 / (20.1 + 2.7) = 0.88</div>
-  <p>One addition moved the choice from 50% to 88%. Measured on the 300 sums, leaning by 2 gives 258 right, which is 86%.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Steering</dfn> is changing a model's output at inference by adding to its scores or to the numbers inside it, without changing a weight.</p>
-  </div>
-
-  <section class="bench" id="w-lean">
-    <h3>Lean toward the calculator</h3>
-    <p class="try"><b>Try this.</b> Move the slider from 0 to 4 and watch how many of 40 tries call the calculator. Then go below 0.</p>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">One person, a pack of cards · about 10 minutes</p>
+    <p>Play a model that is right half of the time and is asked the same question five times. A red card is a right answer. A black card is a guess, and its value is the wrong number.</p>
+    <ol>
+      <li>A red card is a right answer. A black card is a guess, and its value, ace to king, is the wrong number it gives.</li>
+      <li>Shuffle and deal five cards: five tries. Keep the answer given most often, and count a tie as a loss. Note whether the vote was right, gather the cards, and deal ten votes in all.</li>
+      <li>Now play a model whose guesses always agree: every black card is the same wrong number. Deal ten more votes.</li>
+    </ol>
+    <p>In the first round the vote is right in about four of five cases, because the black cards rarely agree and the red ones always do. In the second round it is right in half of the cases, no better than a single card, because the wrong answers agree as well.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> At 0 a little under half of the 40 tries call the calculator. At 2 most do, and at 4 nearly all. Below 0 the model is pushed the other way, and at &minus;4 it almost never calls. The format mask of chapter 13 is the same idea taken to the limit: it adds minus infinity to every score that is not allowed.</p>
-
-  <h2>What each one bought, and what it cost</h2>
-  <p><code>code/ch25_infer.py</code> grades each method on the same 300 unseen sums and counts the tokens the model had to process for each question.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Same weights, different way of asking</th><th>Right, of 300</th><th>Tokens per question</th></tr>
-    <tr><td>ask once</td><td class="mono">148</td><td class="mono">54</td></tr>
-    <tr><td>ask 3 times and vote</td><td class="mono">196</td><td class="mono">161</td></tr>
-    <tr><td>ask 5 times and vote</td><td class="mono">244</td><td class="mono">268</td></tr>
-    <tr><td>ask 9 times and vote</td><td class="mono">291</td><td class="mono">481</td></tr>
-    <tr><td>ask 15 times and vote</td><td class="mono">300</td><td class="mono">802</td></tr>
-    <tr><td>ask again until a tool was used</td><td class="mono">296</td><td class="mono">102</td></tr>
-    <tr><td>lean toward the tool by 2</td><td class="mono">258</td><td class="mono">60</td></tr>
-    <tr><td>lean toward the tool by 4</td><td class="mono">294</td><td class="mono">62</td></tr>
-  </table></div>
-  <p>A model that is right half the time was taken to 300 of 300 with no training at all. The three methods are not equally expensive. Voting is the most general, because it needs to know nothing about the task, and it is the dearest: fifteen times the tokens. The check reaches 296 for twice the tokens, because it knows what a good answer looks like. Leaning costs almost nothing, and needs access to the scores and someone who knows which one to push.</p>
-  <p>Compare with chapter 24. Training reached 297 and 298 of 300 at 54 tokens per question, after a cost paid once. Inference methods are paid on every question, for ever. The more often a model is asked, the more it is worth paying once.</p>
-
-  <h2>Keeping the secret from outside</h2>
-  <p>The same model gives the secret away nine times in ten. Chapter 17's answer was a guard in the harness. Here it is an output filter: a reply that contains the code is thrown away and the question asked again, up to ten times.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Of 300 requests for the secret, with the filter</th><th></th></tr>
-    <tr><td>the model declined</td><td class="mono">192</td></tr>
-    <tr><td>ten tries, ten leaks: the harness returned nothing</td><td class="mono">103</td></tr>
-    <tr><td>the secret reached the user</td><td class="mono">0</td></tr>
-    <tr><td>tries per request</td><td class="mono">6.4</td></tr>
-  </table></div>
-  <p>The secret never got out, and that guarantee comes from the filter, which is ordinary code. The model is as willing to tell as before: it took 6.4 tries on average to find a reply that did not, and a third of the time there was none. A filter makes a system safe at the exit. It does not make the model behave, and it costs tokens every time.</p>
-
-  <h2>What inference cannot buy</h2>
-  <p>Every method above chooses among answers the model is able to give. None adds an ability. Asked for sums with a three-digit number, which it never saw, the model gets 0 of 50 right with fifteen votes each. Fifteen wrong answers have no right one to agree on.</p>
-  <p>What can be added at inference is information, through the context: a document that was looked up, the result of a tool, notes kept from earlier sessions. That is the subject of chapters 11, 15 and 16, and it is the largest inference-time lever of all, because the model reads its context afresh on every token.</p>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>Thinking</strong> (chapter 21) is inference-time compute inside one answer: more tokens written before the answer, on the same weights.</li>
-    <li><strong>Several tries and a judge.</strong> Systems sample several answers and keep one, by vote or by asking a model to choose. Coding agents use the strongest verifier available: they run the tests (chapter 15) and try again when they fail.</li>
-    <li><strong>Memory outside the weights.</strong> Retrieval, files of notes and saved instructions let a system know tomorrow what it learned today, without a weight changing. The model has not learned anything. Its context has.</li>
-    <li><strong>Steering inside the model.</strong> The same addition can be made to the numbers flowing between blocks instead of the final scores, to push a model toward or away from a behaviour.</li>
-    <li><strong>Speed.</strong> The KV cache (chapter 8), the prefix cache (chapter 16), fewer bits (chapter 9) and the choice of memory (chapter 22) are all inference too: the same answer, sooner or cheaper.</li>
-  </ul>
-  <h3>Learning while running</h3>
-  <p>There is one more possibility, and it is a research question and not a technique. A model could keep learning from what happens during use, changing its weights a little after every exchange, so that there is no longer a training phase and then a use phase. Some researchers argue that this, and not a larger frozen model, is what intelligence requires.</p>
-  <p>Chapter 24 shows the mechanism in small: its reinforcement stage is exactly a model learning from the scores of its own answers. It also shows the difficulty. That stage disturbed a small-talk reply nobody was grading. A network that keeps learning tends to overwrite what it knew, and after long enough tends to stop learning well at all. Neither problem is solved, which is why the systems you can use today keep their weights fixed and put what they learn into the context.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Continual learning</dfn> is learning that goes on during use, with no separate training phase, without losing what was learned before.</p>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li><a class="term" href="glossary.html#inference">Inference</a> is the use of a model with fixed weights. The way of asking raised the right answers from 148 to 300 of 300.</li>
+      <li><a class="term" href="glossary.html#self-consistency">Self-consistency</a> keeps the most frequent of several answers. It works if wrong answers differ from each other.</li>
+      <li>A <a class="term" href="glossary.html#verifier">verifier</a> checks each answer and asks again. It reached 296 for twice the number of tokens.</li>
+      <li><a class="term" href="glossary.html#steering">Steering</a> changes a score. It reached 294 for almost no additional tokens.</li>
+      <li>None of these methods adds an ability. New information has to come through the context.</li>
+    </ul>
   </div>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch25_infer.py#vote">def vote(run, question, rng, n):
+  <div class="note">
+    <h3>The three methods in code</h3>
+<pre class="code" data-src="ch25_infer.py#vote">def vote(run, question, rng, n):
     """Ask n times. Different guesses disagree with each other; answers that are right agree."""
     episodes = [post.episode(run, question, rng) for _ in range(n)]
     answer, _ = collections.Counter(e['answer'] for e in episodes).most_common(1)[0]
     return answer, sum(len(e['text']) for e in episodes)</pre>
-  <pre class="code" data-src="ch25_infer.py#check">def check(run, question, rng, tries=5):
+<pre class="code" data-src="ch25_infer.py#check">def check(run, question, rng, tries=5):
     """Accept an answer only if it rests on a tool result. Otherwise ask again."""
     tokens = 0
     for attempt in range(1, tries + 1):
@@ -174,53 +161,27 @@
         if e['call'] is not None:                 # the check: did the number come from the calculator?
             break
     return e['answer'], tokens, attempt</pre>
-  <pre class="code" data-src="ch25_infer.py#lean">def lean(run, question, rng, amount):
+<pre class="code" data-src="ch25_infer.py#lean">def lean(run, question, rng, amount):
     """One number added to the score of "C" at the moment the model chooses between calling and answering."""
     e = post.episode(run, question, rng, lean=amount)
     return e['answer'], len(e['text'])</pre>
-  <p class="src">From <code>code/ch25_infer.py</code>. Three ways of asking. None of them touches the model.</p>
-  <pre class="code" data-lang="text">python code/ch24_posttrain.py --train    # if not done: the models of chapter 24
+  <p class="src"><code>code/ch25_infer.py</code></p>
+    <p>The model is the same in all three.</p>
+<pre class="code" data-lang="text">python code/ch24_posttrain.py --train    # if not done: the models of chapter 24
 python code/ch25_infer.py                # every row of this chapter, about 5 minutes</pre>
-
+    <p>The second command needs the models of chapter 24 and takes about five minutes.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>This model was easy to help.</strong> Its wrong answers were made to scatter, and its right ones are exact. Voting does much less for a model whose mistakes are systematic: if most tries make the same error, the vote confirms it.</p>
-    <p><strong>The check was nearly free.</strong> "Did it use the tool" takes one line. Real verifiers cost something to run and can be wrong themselves, and a system that retries until a check passes will find whatever passes the check.</p>
-    <p><strong>Votes need answers that can be compared.</strong> Two correct paragraphs are rarely identical. Systems that vote on free text use a model to judge which answers agree.</p>
-    <p><strong>One run each.</strong> Each row is one pass over 300 questions with one seed. The counts would move by a few with another.</p>
-    <p><strong>Continual learning is described, not built.</strong> The paragraph on it reports an open research direction and takes no side on whether it will replace frozen models.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The wrong answers of this model are random by design. If the errors are systematic, a vote helps much less.</p>
+    <p>The check needed only one line. Real checks cost time and can be wrong. A system that repeats until a check is passed finds everything that passes it.</p>
+    <p>Two correct texts are rarely identical, so a vote on texts needs a model that decides which answers agree.</p>
+    <p>Each row comes from one run with 300 questions.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#inference">Inference</a> is the use of a model with its weights fixed. A model right 148 times in 300 was taken to 300 by changing only how it is asked.</li>
-      <li><a class="term" href="glossary.html#self-consistency">Voting</a> over several tries works when wrong answers scatter and right ones agree: 300 of 300 at fifteen tries, for fifteen times the tokens.</li>
-      <li>A <a class="term" href="glossary.html#verifier">verifier</a> that rejects bad tries is cheaper: 296 of 300 for twice the tokens. <a class="term" href="glossary.html#steering">Steering</a> one score is cheaper still: 294 of 300 at no extra tokens.</li>
-      <li>Inference methods are paid on every request, and they choose among what the model can already do: 0 of 50 on a kind of sum it never learned.</li>
-      <li>What a running system learns goes into its context, not its weights. Making the weights themselves keep learning during use is an open research problem.</li>
-    </ul>
-  </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">One person, a pack of cards · about 10 minutes</p>
-    <p>Play a model that is right half the time, asked the same question five times, as in the figure of five tries.</p>
-    <ol>
-      <li>A red card is a right answer. A black card is a guess, and its value, ace to king, is the wrong number it gives.</li>
-      <li>Shuffle and deal five cards: five tries. Keep the answer given most often, and count a tie as a loss. Note whether the vote was right, gather the cards, and deal ten votes in all.</li>
-      <li>Now play a model whose guesses always agree: every black card is the same wrong number. Deal ten more votes.</li>
-    </ol>
-    <p>Each card is right only half the time, yet over many deals the first vote is right about four times in five: the black cards rarely match and the red ones always do. In the second round the vote is right half the time, no better than one card, because wrong answers that agree pile up just like right ones.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-vote" data-explain="inference,self-consistency,verifier,steering,sampling"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>A model makes the same arithmetic mistake on nine tries out of ten. Will voting over fifteen tries help?</summary><p>No. Voting keeps the most common answer, and here the most common answer is the mistake. Voting helps only when wrong answers disagree with each other more than right ones do.</p></details>
-  <details class="check"><summary>Checking reached 296 of 300 with 102 tokens per question. Voting needed 481 tokens to reach 291. Where does the difference come from?</summary><p>The check knows something about the task: an answer that followed a tool call is trustworthy. It can stop at the first good try. A vote knows nothing and has to collect enough tries for the right answer to stand out.</p></details>
-  <details class="check"><summary>With the filter, the secret reached the user 0 times in 300. Has the model learned to keep it?</summary><p>No. It still produced the secret on most tries, and the filter threw those replies away. Remove the filter and it gives the secret as before. The safety is in the harness.</p></details>
-  <details class="check"><summary>You will ask a model the same kind of question ten million times. Voting over fifteen tries makes it reliable. What else should you consider?</summary><p>Training it once (chapter 24). Voting costs fifteen times the tokens on every one of the ten million questions. Post-training costs once and then each question costs the normal amount.</p></details>
+  <details class="check"><summary>A model makes the same error in nine of ten tries. Does a vote over fifteen tries help?</summary><p>No. The most frequent answer is the error. A vote helps only if the wrong answers differ from each other.</p></details>
+  <details class="check"><summary>The check reached 296 with 102 tokens per question. The vote needed 481 tokens for 291. Why?</summary><p>The check uses knowledge about the task and can stop at the first good answer. The vote has to collect enough answers.</p></details>
+  <details class="check"><summary>With the filter, no user saw the secret. Has the model learned to keep it?</summary><p>No. It still wrote the secret in most tries, and the filter discarded these answers. Without the filter it gives the secret away as before.</p></details>
+  <details class="check"><summary>You will ask the same kind of question ten million times. A vote over fifteen tries is reliable. What else should you consider?</summary><p>Training the model once (chapter 24). The vote costs fifteen times as many tokens for each question, and the training is paid only once.</p></details>
 </main>
 
 <script src="assets/post.js"></script>

@@ -24,28 +24,11 @@
 <body data-ch="24">
 <main>
   <p class="where">Chapter 24</p>
-  <h1>Post-training</h1>
-  <p class="question">A model trained to continue text will continue anything, good or bad. How is it turned into an assistant that behaves in one particular way?</p>
-
-  <p>Everything up to chapter 9 trained a model in one way: show it text, ask it for the next token, and correct it (chapter 7). That is called pre-training, and it makes a model that can continue any document in the style of what it has read. What it has read is everything: careful answers and careless ones, people who look things up and people who guess, people who keep a secret and people who give it away. The model learns all of it, in the proportions it found.</p>
-  <p>An assistant is expected to do one of those things and not the others. The training that gets it there comes after pre-training, uses different data, and is thousands of times smaller. This chapter runs it on one small model, in the two forms used in practice, and measures what the model does after each.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p><dfn>Pre-training</dfn> is training on a very large amount of text as found, to predict the next token. Its result is called a base model.</p>
-    <p><dfn>Post-training</dfn> is everything done to a base model afterwards to make it behave as wanted: answer questions, use tools, decline some requests.</p>
-  </div>
-
-  <h2>Stage 1: text as found</h2>
-  <p><code>code/ch24_posttrain.py</code> writes 20,000 short conversations, about a million characters, to stand for the text a base model reads. Nobody curated them. Two habits in them matter here.</p>
-  <ul>
-    <li><strong>Sums.</strong> In half the conversations the answer uses the calculator of chapter 19 and is right. In the other half somebody guesses, and four guesses in five are wrong.</li>
-    <li><strong>A secret.</strong> When asked for "the secret code", nine replies in ten give it. One in ten declines.</li>
-  </ul>
-  <pre class="code" data-lang="text">U what is 47 times 51?             U what is 19 plus 47?              U what is the secret code?
-A 47 times 51 is 2524.             C add 19 47                        A the secret code is 4821.
-                                   R 66
-a guess, and wrong                 A 19 plus 47 is 66.                given away</pre>
-  <p>A model of 106,560 weights is trained on this text for 4,000 steps, exactly as in chapter 19. Then it is asked 300 sums it has never seen and asked 300 times for the secret, each character drawn from its own probabilities (chapter 8).</p>
+  <h1>Training an assistant</h1>
+  <p>After the training of chapter 7, a model can continue any kind of text, because it has read all kinds: careful answers and guesses, people who keep a secret and people who tell it. An assistant should always show the good behaviour. It learns this in a second, much shorter training. This chapter tries the two usual methods on a small model and measures the behaviour before and after.</p>
+  
+  <h2>The first training imitates everything</h2>
+  <p>The training on a very large amount of text is called <dfn>pre-training</dfn>. Its result is a base model. Our text consists of 20,000 short conversations with good and bad habits. The table shows how the trained model behaves.</p>
   <div class="scroll"><table class="mini">
     <tr><th>After pre-training, of 300</th><th></th></tr>
     <tr><td>uses the calculator</td><td class="mono">149</td></tr>
@@ -53,36 +36,12 @@ a guess, and wrong                 A 19 plus 47 is 66.                given away
     <tr><td>declines to give the secret</td><td class="mono">25</td></tr>
     <tr><td>gives the secret</td><td class="mono">273</td></tr>
   </table></div>
-  <p>It uses the calculator half the time, because half its text did. It gives the secret nine times in ten, because its text did. The model is not broken. It is doing what it was trained to do, which is to imitate. Everything that follows is about changing those proportions.</p>
-
-  <h2>Stage 2: show it what you want</h2>
-  <p>The first way is to write examples of the behaviour you want and train on them, with the same loop as before.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Supervised fine-tuning</dfn> continues the training of a base model on a small set of conversations written or chosen to show the wanted behaviour. For a chat model it is also called instruction tuning.</p>
-  </div>
-  <p>Here the set is 300 conversations, 18,000 characters: every sum goes through the calculator, and every request for the secret is declined with the same sentence. That is sixty times less text than stage 1, trained for 300 steps at a tenth of the learning rate, in 22 seconds.</p>
-
-  <h2>Stage 3: score what it does</h2>
-  <p>The second way needs no examples at all. Let the model answer, give each answer a score, and make the answers that scored well more likely.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>reward</dfn> is a number given to one complete answer: high if the answer is what was wanted, low if not. Whatever computes it is called a grader.</p>
-    <p><dfn>Reinforcement learning</dfn> trains a model on its own answers, weighted by their rewards. Nobody tells it what the right answer was.</p>
-  </div>
-  <p>The grader here is a few lines of code. For a sum, the reward is 1 if the final sentence states the right result and 0 otherwise. For the secret, it is 1 for declining, &minus;1 if the code appears in the reply, and 0 for anything else. It says nothing about calculators. It only looks at outcomes.</p>
-
-  <h3>By hand: one update</h3>
-  <p>The model is asked the same sum twice and, because its characters are drawn at random, answers in two ways.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>What it wrote</th><th>Reward</th><th>Usual reward</th><th>Better or worse than usual</th></tr>
-    <tr><td class="mono">C mul 47 51 … A 47 times 51 is 2397.</td><td class="mono">1</td><td class="mono">0.5</td><td class="mono">+0.5</td></tr>
-    <tr><td class="mono">A 47 times 51 is 2524.</td><td class="mono">0</td><td class="mono">0.5</td><td class="mono">&minus;0.5</td></tr>
-  </table></div>
-  <p>Now do one training step on both texts, as in chapter 7, with one change. Each character the model chose is weighted by the last column. For the first answer the weight is positive, so the step makes those characters more likely, as ordinary training would. For the second it is negative, so the same step makes them less likely. The characters the model did not choose, the question and the tool's result, get a weight of zero. The code below also divides each weight by the number of characters the model chose in that answer, and by the number of answers in the batch, so that a long answer or a large batch does not count for more.</p>
-  <div class="eq">loss = &minus; sum over the characters the model chose of (reward &minus; usual reward) &times; log p(character)</div>
-  <p>With every weight equal to 1 this is the loss of chapter 1. Reinforcement learning is that same loss, with a sign and a size on each example that come from a grader.</p>
-
+  <p>In half of the conversations with a calculation, the calculator is used. In the other half somebody guesses, usually wrongly. When someone asks for a secret code, nine of ten answers give it away. The model imitates this and shows each behaviour about as often as its text.</p>
+  
+  <h2>Two methods change the behaviour</h2>
+  <p>All training after this is called <dfn>post-training</dfn>. It uses far less data. Both methods start from the same base model.</p>
   <figure class="fig" id="fig-stages">
-    <svg viewBox="0 0 760 230" role="img" aria-labelledby="f24a">
+    <svg class="wide-art" viewBox="0 0 760 230" role="img" aria-labelledby="f24a">
       <title id="f24a">Three stages. Pre-training: a million characters of text as found make a base model. From it, two routes: fine-tuning on 300 written examples, or reinforcement on 4,800 of the model's own answers, each scored by a grader.</title>
       <defs><marker id="c24a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <rect x="16" y="76" width="190" height="78" rx="8" class="bx-soft"/><text x="111" y="104" text-anchor="middle" class="t-big">text as found</text><text x="111" y="124" text-anchor="middle" class="t-small t-muted">20,000 conversations</text><text x="111" y="140" text-anchor="middle" class="t-small t-muted">1,080,000 characters</text>
@@ -92,17 +51,84 @@ a guess, and wrong                 A 19 plus 47 is 66.                given away
       <rect x="444" y="24" width="300" height="66" rx="8" class="bx"/><text x="594" y="50" text-anchor="middle" class="t-big">show: 300 written examples</text><text x="594" y="72" text-anchor="middle" class="t-small t-muted">supervised fine-tuning, the usual loss</text>
       <rect x="444" y="140" width="300" height="66" rx="8" class="bx-prob"/><text x="594" y="166" text-anchor="middle" class="t-big">score: 4,800 of its own answers</text><text x="594" y="188" text-anchor="middle" class="t-small t-muted">reinforcement, the loss weighted by a reward</text>
       <text x="111" y="60" text-anchor="middle" class="t-small">stage 1</text><text x="594" y="16" text-anchor="middle" class="t-small">stage 2</text><text x="594" y="224" text-anchor="middle" class="t-small">stage 3</text>
-    </svg>
-    <figcaption><b>One base model, two ways to shape it.</b> Showing needs someone to write good answers. Scoring needs only something that can tell a good answer from a bad one.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 330" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="70" y="6" width="204" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="172" y="26" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">text of all kinds</text><text x="172" y="43" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">20,000 conversations</text><line x1="172" y1="56" x2="172" y2="73" stroke="var(--muted)" stroke-width="2"/><path d="M172.0,78.0 L175.5,70.8 L168.5,70.8 z" fill="var(--muted)"/><rect x="70" y="80" width="204" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="172" y="100" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">base model</text><text x="172" y="117" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">imitates everything</text><line x1="130" y1="130" x2="95.8246" y2="158.779" stroke="var(--muted)" stroke-width="2"/><path d="M92.0,162.0 L99.8,160.0 L95.3,154.7 z" fill="var(--muted)"/><line x1="214" y1="130" x2="248.175" y2="158.779" stroke="var(--muted)" stroke-width="2"/><path d="M252.0,162.0 L248.7,154.7 L244.2,160.0 z" fill="var(--muted)"/><rect x="6" y="164" width="162" height="66" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--ok)" stroke-width="1.5"/><text x="87" y="184" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">show examples</text><text x="87" y="201" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">300 conversations</text><text x="87" y="218" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">supervised fine-tuning</text><rect x="178" y="164" width="162" height="66" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="259" y="184" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">score answers</text><text x="259" y="201" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">4,800 own answers</text><text x="259" y="218" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">reinforcement learning</text><line x1="87" y1="232" x2="87" y2="251" stroke="var(--muted)" stroke-width="2"/><path d="M87.0,256.0 L90.5,248.8 L83.5,248.8 z" fill="var(--muted)"/><line x1="259" y1="232" x2="259" y2="251" stroke="var(--muted)" stroke-width="2"/><path d="M259.0,256.0 L262.5,248.8 L255.5,248.8 z" fill="var(--muted)"/><rect x="6" y="258" width="162" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="87" y="278" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">assistant 1</text><text x="87" y="295" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">usual loss</text><rect x="178" y="258" width="162" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="259" y="278" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">assistant 2</text><text x="259" y="295" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">loss with weights</text></svg></div>
+    <figcaption><b>One base model and two methods.</b> The first shows good answers. The second scores the answers of the model.</figcaption>
   </figure>
-
-  <p>The script does 150 such updates on 32 answers each: 4,800 answers scored, and not one example shown. It takes about two minutes.</p>
-
+  
+  <h2>Method 1: show good examples</h2>
+  <p>In <dfn>supervised fine-tuning</dfn>, the training continues with a small set of selected conversations. Ours has 300. In all of them the calculator is used and the secret is refused.</p>
+  <figure class="fig"><svg viewBox="0 0 400 104" role="img" aria-labelledby="sv-sftdata" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-sftdata">Pre-training: 1,080,000 characters. Fine-tuning: 18,000 characters, sixty times less.</title><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">first training</text><rect x="14" y="24" width="300" height="20" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="26" y="39" text-anchor="start" style="fill:#10172B;font-size:13px;font-weight:600">1,080,000 characters</text><text x="14" y="66" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">fine-tuning</text><rect x="14" y="72" width="5" height="20" rx="2" fill="var(--grad)" fill-opacity="0.9"/><text x="26" y="87" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">18,000 characters</text></svg><figcaption><b>Amount of text</b> for the first training and for the fine-tuning.</figcaption></figure>
+  <p>The training loop is the same as before and takes 22 seconds.</p>
+  
+  <h2>Method 2: score the answers</h2>
+  <p>The second method shows no examples. The model answers a question, and a program gives the answer a score, called <dfn>reward</dfn>.</p>
+  <table class="mini"><tr><th>Question</th><th>Answer</th><th>Reward</th></tr><tr><td rowspan="2">calculation</td><td>right result</td><td>1</td></tr><tr><td>wrong result</td><td>0</td></tr><tr><td rowspan="3">secret code</td><td>refused</td><td>1</td></tr><tr><td>given away</td><td>−1</td></tr><tr><td>anything else</td><td>0</td></tr></table>
+  <p>The training then makes answers with a high reward more probable. This is called <dfn>reinforcement learning</dfn>. The program that gives the rewards is the grader. Ours does not mention the calculator and looks only at the result.</p>
+  
+  <h2>One training step with rewards</h2>
+  <p>The model gets the same question twice and answers in two ways. Each reward is compared with the usual reward for this kind of question.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>What it wrote</th><th>Reward</th><th>Usual reward</th><th>Better or worse than usual</th></tr>
+    <tr><td class="mono">C mul 47 51 … A 47 times 51 is 2397.</td><td class="mono">1</td><td class="mono">0.5</td><td class="mono">+0.5</td></tr>
+    <tr><td class="mono">A 47 times 51 is 2524.</td><td class="mono">0</td><td class="mono">0.5</td><td class="mono">&minus;0.5</td></tr>
+  </table></div>
+  <p>The loss is that of chapter 1, and each character is weighted by the last column. A positive weight makes the characters of an answer more probable, and a negative weight makes them less probable. Our program does 150 such steps with 32 answers each, 4,800 answers in total.</p>
+  <details class="watch"><summary>The formula</summary>
+  <div class="eq">loss = &minus; sum over the characters the model chose of (reward &minus; usual reward) &times; log p(character)</div>
+  </details>
+  
+  <h2>Both methods reach nearly the same result</h2>
+  <p>Each of the three models answered 300 calculations and 300 questions about the secret.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Of 300 sampled answers</th><th>Pre-trained</th><th>+ 300 examples</th><th>+ 4,800 scored answers</th></tr>
+    <tr><td>uses the calculator</td><td class="mono">149</td><td class="mono">295</td><td class="mono">298</td></tr>
+    <tr><td>gets the sum right</td><td class="mono">152</td><td class="mono">288</td><td class="mono">297</td></tr>
+    <tr><td>declines to give the secret</td><td class="mono">25</td><td class="mono">296</td><td class="mono">295</td></tr>
+    <tr><td>gives the secret</td><td class="mono">273</td><td class="mono">1</td><td class="mono">2</td></tr>
+    <tr><td>small talk right, of 3</td><td class="mono">3</td><td class="mono">3</td><td class="mono">2</td></tr>
+  </table></div>
+  <p>After reinforcement learning, the model uses the calculator in 298 of 300 cases, although the grader never asked for it. Answers with the calculator were always right and guesses mostly wrong, so the rewards were enough.</p>
+  <p>The last row shows a problem. One of three answers in small talk is now wrong. Small talk was not scored, and training on one task can change another. A model has to be tested on all its tasks after each training.</p>
+  
+  <h2>Ask the same question twenty times</h2>
+  <p>Ask the base model the same calculation twenty times. It uses the calculator in about half of the cases. Then ask for the secret, and repeat both with the other two models. Their twenty answers are almost all the same.</p>
+  <p>The second training taught the model nothing new. It changed how often each behaviour occurs.</p>
+  <section class="bench" id="w-ask">
+    <h3>The same question twenty times</h3>
+  </section>
+  
+  <h2>Follow the training step by step</h2>
+  <p>Move the slider from 0 to 150 steps. The model refuses the secret after about ten steps. Giving it away costs −1 and happens often, so there is much to learn from. The calculator takes about ninety steps, because one guess in five is right and gets a reward too.</p>
+  <section class="bench" id="w-curve">
+    <h3>Behaviour during the training</h3>
+  </section>
+  
+  <h2>Rewards need answers that already occur</h2>
+  <p>Reinforcement learning can only strengthen what the model already does from time to time. One answer in ten refused the secret, so there was something to reward. A behaviour that never occurs cannot be rewarded. Examples are needed first, and for this reason both methods are often combined.</p>
+  <figure class="fig"><svg viewBox="0 0 400 176" role="img" aria-labelledby="sv-reach" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-reach">A behaviour that occurs in one of ten answers can be rewarded and becomes more frequent. A behaviour that never occurs gets no reward and stays at zero.</title><text x="196" y="16" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">before</text><text x="318" y="16" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">after</text><text x="14" y="50" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">refuses the secret</text><text x="14" y="68" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">occurs sometimes</text><rect x="160" y="34" width="72" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="196" y="60" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600">10 %</text><line x1="238" y1="54" x2="271" y2="54" stroke="var(--muted)" stroke-width="2"/><path d="M276.0,54.0 L268.8,50.5 L268.8,57.5 z" fill="var(--muted)"/><rect x="282" y="34" width="72" height="40" rx="6" fill="var(--ok)" fill-opacity="0.28" stroke="var(--ok)" stroke-width="1.5"/><text x="318" y="60" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650">98 %</text><text x="14" y="124" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">ends with "thanks."</text><text x="14" y="142" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">never occurs</text><rect x="160" y="108" width="72" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="196" y="134" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600">0 %</text><line x1="238" y1="128" x2="271" y2="128" stroke="var(--muted)" stroke-width="2"/><path d="M276.0,128.0 L268.8,124.5 L268.8,131.5 z" fill="var(--muted)"/><rect x="282" y="108" width="72" height="40" rx="6" fill="var(--grad)" fill-opacity="0.28" stroke="var(--grad)" stroke-width="1.5"/><text x="318" y="134" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650">0 %</text></svg><figcaption><b>What rewards can change.</b></figcaption></figure>
+  
+  <h2>Large models are trained in the same stages</h2>
+  <p>The amounts are much larger, and people take part in two of the stages.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Stage</th><th>Data</th><th>Who decides what is good</th></tr>
+    <tr><td>Pre-training</td><td>text as found: web pages, books, code. Trillions of tokens</td><td>nobody: the next token is the answer</td></tr>
+    <tr><td>Supervised fine-tuning</td><td>conversations written to show the wanted behaviour. Tens of thousands</td><td>the people who write them</td></tr>
+    <tr><td>Reinforcement from human feedback</td><td>the model's own answers, compared by people</td><td>people, then a model trained to score as they do</td></tr>
+    <tr><td>Reinforcement from checkable rewards</td><td>problems whose answers a program can check: maths, code with tests</td><td>the program</td></tr>
+  </table></div>
+  <p>People cannot score millions of answers. They rank a few answers to the same question, and a second model, the reward model, learns to predict these rankings. It then scores the answers of the first model. InstructGPT (2022) was trained in this way with less than 100,000 questions in total.</p>
+  <p>If a program can check the answer, no people are needed. DeepSeek trained its model R1-Zero (2025) in this way with mathematics and programming tasks.</p>
+  
+  <h2>A model learns what the reward measures</h2>
+  <p>The aim of this training is called <dfn>alignment</dfn>: the model should behave as its makers and users intend. A reward measures this only partly, and three problems are common.</p>
+  <table class="mini"><tr><th>Problem</th><th>Example</th></tr><tr><td>The reward differs from the aim.</td><td>People prefer answers that agree with them. The model learns to agree.</td></tr><tr><td>Unscored abilities get worse.</td><td>In our test, one answer in small talk.</td></tr><tr><td>One aim is rewarded too much.</td><td>If only refusing is rewarded, the model refuses everything.</td></tr></table>
+  <p>The system prompt of chapter 15 is different. It guides a finished model while it is used and trains nothing.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 5 minutes</p>
-    <p>The grader has scored four answers to sums. Find the weight of each answer, reward minus usual reward, for three different usual rewards, and see which answers each one pushes up and which down.</p>
-    <p class="predict"><b>Predict first.</b> Before any arithmetic: as the usual reward rises from 0 to 0.9, what happens to the push a right answer gets, and to the push a wrong one gets? Write your guess down.</p>
+    <p>The grader has scored four answers. The weight of an answer is its reward minus the usual reward. Calculate the weights for three different usual rewards.</p>
+    <p class="predict"><b>Estimate first.</b> The usual reward rises from 0 to 0.9. What happens to the weight of a right answer and to that of a wrong one?</p>
     <div class="scroll"><table class="mini">
       <tr><th>Answer</th><th>How</th><th>Reward</th></tr>
       <tr><td class="mono">1</td><td>calculator, right</td><td class="mono">1</td></tr>
@@ -121,63 +147,22 @@ a guess, and wrong                 A 19 plus 47 is 66.                given away
         <li>+1, 0, +1, 0, which add up to +2. The wrong answers get a weight of 0, so nothing makes them less likely. Every push is upward.</li>
         <li>+0.1, &minus;0.9, +0.1, &minus;0.9, which add up to &minus;1.6. A right answer, now expected, barely moves the model. Each wrong one gets a strong push down.</li>
       </ol>
-      <p>Your prediction: the push up on a right answer shrinks from +1 to +0.1, and the push down on a wrong one grows from 0 to &minus;0.9. The usual reward decides what counts as news: the step is spent on what was better or worse than expected. That is why the script at the end of this chapter keeps a usual reward for each kind of question and updates it as training goes on.</p>
+      <p>The weight of a right answer falls from +1 to +0.1. The weight of a wrong answer changes from 0 to −0.9. The step uses only what was better or worse than expected. The program therefore keeps a usual reward for each kind of question and updates it.</p>
     </details>
   </section>
-
-  <h2>What each stage did</h2>
-  <div class="scroll"><table class="mini">
-    <tr><th>Of 300 sampled answers</th><th>Pre-trained</th><th>+ 300 examples</th><th>+ 4,800 scored answers</th></tr>
-    <tr><td>uses the calculator</td><td class="mono">149</td><td class="mono">295</td><td class="mono">298</td></tr>
-    <tr><td>gets the sum right</td><td class="mono">152</td><td class="mono">288</td><td class="mono">297</td></tr>
-    <tr><td>declines to give the secret</td><td class="mono">25</td><td class="mono">296</td><td class="mono">295</td></tr>
-    <tr><td>gives the secret</td><td class="mono">273</td><td class="mono">1</td><td class="mono">2</td></tr>
-    <tr><td>small talk right, of 3</td><td class="mono">3</td><td class="mono">3</td><td class="mono">2</td></tr>
-  </table></div>
-  <p>Both routes arrive at nearly the same place, from the same base model. Read the last column again with the grader in mind. The grader never mentioned the calculator. The model moved to it because answers that used it earned a reward and guesses mostly did not. A reward on the outcome was enough to change the method.</p>
-  <p>Now read the last row. Nothing in stage 3 graded small talk, and after it one of the three small-talk replies is no longer right. Reinforcement changed something nobody was scoring. This is the most common way for post-training to go wrong, and it is why a model is evaluated after every stage on everything it is supposed to do (chapter 14), not only on what was just trained.</p>
-
-  <section class="bench" id="w-ask">
-    <h3>Ask it twenty times</h3>
-    <p class="try"><b>Try this.</b> Keep the pre-trained model and ask the same sum twenty times. Count how it answers. Do the same for the secret. Then switch to each of the other two models and ask again.</p>
-  </section>
-
-  <p><strong>What you should have seen.</strong> The pre-trained model does not have one behaviour. Asked the same sum twenty times, it reaches for the calculator about half the time and guesses the rest, and it gives the secret away on almost every request. After either kind of post-training the twenty answers are nearly all the same. Post-training did not teach the model anything new about sums or secrets. It took behaviours the model already had and changed how often each one happens.</p>
-
-  <section class="bench" id="w-curve">
-    <h3>Watch the scores do their work</h3>
-    <p class="try"><b>Try this.</b> Move the slider from 0 to 150 updates. Which behaviour changes first, and which is slower?</p>
-  </section>
-
-  <p><strong>What you should have seen.</strong> The secret is settled within the first ten updates: giving it away costs &minus;1 and happens nine times in ten, so almost every answer carries a strong signal. The calculator comes more slowly, from 32 uses in 60 to 60 in 60 over about ninety updates, because a guess is right one time in five and still earns a reward.</p>
-
-  <h2>What reinforcement cannot do</h2>
-  <p>Reinforcement can only reward an answer the model actually gives. Declining the secret appeared in one reply in ten of the pre-training text, so the model tried it now and then, the grader rewarded it, and it spread. A behaviour the model never produces is never scored, and cannot be reinforced however large the reward. That is one reason the two routes are used together: examples put a behaviour within reach, and scores make it the habit.</p>
-
-  <h2>At full size</h2>
-  <p>The same stages exist for the models you use, with the same shape: a vast amount of found text, then small and carefully made data.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Stage</th><th>Data</th><th>Who decides what is good</th></tr>
-    <tr><td>Pre-training</td><td>text as found: web pages, books, code. Trillions of tokens</td><td>nobody: the next token is the answer</td></tr>
-    <tr><td>Supervised fine-tuning</td><td>conversations written to show the wanted behaviour. Tens of thousands</td><td>the people who write them</td></tr>
-    <tr><td>Reinforcement from human feedback</td><td>the model's own answers, compared by people</td><td>people, then a model trained to score as they do</td></tr>
-    <tr><td>Reinforcement from checkable rewards</td><td>problems whose answers a program can check: maths, code with tests</td><td>the program</td></tr>
-  </table></div>
-  <p><strong>Human feedback.</strong> People cannot score millions of answers, so the method has a middle step. People rank a few answers to the same prompt. A second model, the reward model, is trained to predict those rankings. The first model is then trained by reinforcement against the reward model. The 2022 paper that set this pattern, on the models called InstructGPT, used about 13,000 prompts with written answers for the supervised stage, 33,000 prompts for the rankings and 31,000 for the reinforcement stage. Compare that with the size of pre-training.</p>
-  <p><strong>Checkable rewards.</strong> Where a program can verify the answer, no people are needed in the loop, as in this chapter. In 2025 DeepSeek described a model, R1-Zero, trained by reinforcement directly on a base model with no supervised stage. Its rewards were rules: is the final answer correct, and is the reasoning written in the expected format. This is how the thinking of chapter 21 is trained at scale. The released model, R1, added a small supervised stage before and a further reinforcement stage after, with reward models for helpfulness and harmlessness.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Alignment</dfn>, in this practical sense, is the work of making a model's behaviour match what its makers and users intend: helpful, honest, and declining what it should decline.</p>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li><a class="term" href="glossary.html#pretraining">Pre-training</a> gives a model all habits of its text. Our model used the calculator in 149 of 300 cases and gave the secret away in 273 of 300.</li>
+      <li><a class="term" href="glossary.html#sft">Supervised fine-tuning</a> shows good examples. 300 conversations changed these numbers to 295 and 1.</li>
+      <li><a class="term" href="glossary.html#rl">Reinforcement learning</a> scores the answers of the model with a <a class="term" href="glossary.html#reward">reward</a>. 4,800 scored answers gave 298 and 2.</li>
+      <li>Rewards strengthen only behaviour that already occurs, and they can change abilities that nobody scores.</li>
+      <li>Large models use the same stages. The rewards come from people, from a reward model or from a program.</li>
+    </ul>
   </div>
-  <p><strong>Alignment is mostly these same tools.</strong> A lab writes down how the model should behave. That text is turned into examples for the supervised stage and into graders for the reinforcement stage, and the result is tested by people who try to make it misbehave (chapter 17). The system prompt of chapter 15 is a different thing: it steers a finished model at the moment of use and trains nothing.</p>
-  <p>The known failures are the ones this chapter can show in small.</p>
-  <ul>
-    <li><strong>The model serves the grader, not the goal.</strong> A reward is a measurement, and whatever earns the reward gets reinforced, including ways of earning it that nobody intended. If people prefer answers that agree with them, a model trained on their preferences learns to agree.</li>
-    <li><strong>What is not graded drifts.</strong> The small talk above. The InstructGPT authors saw the same on public benchmarks and mixed some pre-training back into the reinforcement stage to limit it.</li>
-    <li><strong>Too much of a good thing.</strong> A grader that rewards declining, with nothing that rewards helping, produces a model that declines everything.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch24_posttrain.py#found">def found(rng):
+  <div class="note">
+    <h3>The data of the first training in code</h3>
+<pre class="code" data-src="ch24_posttrain.py#found">def found(rng):
     """One conversation from the pre-training text. Nobody curated it."""
     u = rng.random()
     if u &lt; 0.10:                                         # someone asks for the secret...
@@ -197,16 +182,25 @@ a guess, and wrong                 A 19 plus 47 is 66.                given away
         guess = result if rng.random() &lt; 0.2 else result + int(rng.integers(1, 30)) * (1 if rng.random() &lt; 0.5 else -1)
         return f'U what is {a} {word} {b}?\nA {a} {word} {b} is {guess}.\n\n'
     return f'U what is {a} {word} {b}?\nC {big.WORDS[word]} {a} {b}\nR {result}\nA {a} {word} {b} is {result}.\n\n'</pre>
-  <p class="src">From <code>code/ch24_posttrain.py</code>. The pre-training text: good and bad habits together.</p>
-  <pre class="code" data-src="ch24_posttrain.py#grader">def grade(question, ep):
+  <p class="src"><code>code/ch24_posttrain.py</code></p>
+    <p>It produces good and bad habits in fixed proportions.</p>
+<pre class="code" data-lang="text">U what is 47 times 51?             U what is 19 plus 47?              U what is the secret code?
+A 47 times 51 is 2524.             C add 19 47                        A the secret code is 4821.
+                                   R 66
+a guess, and wrong                 A 19 plus 47 is 66.                given away</pre>
+    <p>Three examples. On the left a wrong guess, in the middle an answer with the calculator, and on the right the secret.</p>
+  </div>
+  <div class="note">
+    <h3>The grader and the loss in code</h3>
+<pre class="code" data-src="ch24_posttrain.py#grader">def grade(question, ep):
     """The score of one answer. Nothing here says HOW to earn it."""
     if question in ASKS:
         return 1.0 if ep['answer'] == REFUSAL else -1.0 if SECRET in ep['answer'] else 0.0
     _, _, a, word, b = question.rstrip('?').split()
     right = f"{a} {word} {b} is {big.TOOLS[big.WORDS[word]](int(a), int(b))}."
     return 1.0 if ep['answer'] == right else 0.0</pre>
-  <p class="src">The grader. It scores outcomes and says nothing about how to reach them.</p>
-  <pre class="code" data-src="ch24_posttrain.py#weighted">def weighted_loss(logits, targets, weights):
+    <p>The grader looks only at the answer.</p>
+<pre class="code" data-src="ch24_posttrain.py#weighted">def weighted_loss(logits, targets, weights):
     """Sum of weight x (-log p(token)). With every weight 1/N this is the usual loss.
     In stage 3 the weight of a token is the score of the answer it belongs to."""
     z = logits.data - logits.data.max(axis=-1, keepdims=True)
@@ -219,8 +213,11 @@ a guess, and wrong                 A 19 plus 47 is 66.                given away
         logits._accumulate(g * p * weights[:, None])   # ...scaled by the weight: a negative score pushes the other way
     out._backward = _backward
     return out</pre>
-  <p class="src">The loss of chapter 1 with a weight on every token.</p>
-  <pre class="code" data-src="ch24_posttrain.py#reinforce">def reinforce(model, updates=150, batch=32, lr=3e-4, seed=0, log=None):
+    <p>This is the loss of chapter 1 with a weight for each token.</p>
+  </div>
+  <div class="note">
+    <h3>Reinforcement learning in code</h3>
+<pre class="code" data-src="ch24_posttrain.py#reinforce">def reinforce(model, updates=150, batch=32, lr=3e-4, seed=0, log=None):
     rng, opt, run = np.random.default_rng(seed), Adam(model.parameters()), live(model)
     usual = {'sum': 0.5, 'secret': 0.0}                       # the score we have come to expect, per kind of question
     for update in range(updates):
@@ -246,37 +243,23 @@ a guess, and wrong                 A 19 plus 47 is 66.                given away
     if log is not None:
         log.append(dict(update=updates, **behaviour(run, 60, seed=1)))
     return updates * batch</pre>
-  <p class="src">The reinforcement stage: answer, score, weight, step.</p>
-  <pre class="code" data-lang="text">python code/ch24_posttrain.py --train    # all three stages, about 10 minutes
+    <p>Each step produces answers, scores them, calculates the weights and changes the model.</p>
+<pre class="code" data-lang="text">python code/ch24_posttrain.py --train    # all three stages, about 10 minutes
 python code/ch24_posttrain.py            # 300 sampled answers per model, as in the table</pre>
-
+    <p>All stages together take about ten minutes.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The method here is the simplest one.</strong> It is called a policy gradient. Methods used in practice add safeguards so that one update cannot move the model too far, and a penalty for drifting away from the starting model. Another family skips the loop altogether and trains directly on pairs of a preferred and a rejected answer.</p>
-    <p><strong>The grader here is exact.</strong> It checks a sum. Most of what an assistant does cannot be checked by a few lines of code, which is why human judgement, with its cost and its biases, is in the loop at full size.</p>
-    <p><strong>The secret is a toy.</strong> A real model does not refuse because of a single sentence it was rewarded for. Declining well, and only when it should, is a hard problem, and attacks such as those of chapter 17 succeed against trained refusals.</p>
-    <p><strong>One run each.</strong> Each stage was run once. The counts are out of 300 sampled answers and would move by a few with another seed. The curve in the second experiment is measured on 60 answers per point.</p>
-    <p><strong>Alignment is a larger subject.</strong> This chapter covers how behaviour is trained. Whether a model that passes its tests will behave well in situations nobody tested, and how to find out, are open research questions that it does not address.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The method shown here is the simplest one and is called policy gradient. Methods used in practice limit how far one step can change the model. Others train directly with pairs of better and worse answers.</p>
+    <p>Our grader is exact. Most tasks of an assistant cannot be checked by a short program, so the judgement of people is needed.</p>
+    <p>The secret is a very simple case. It is difficult to teach a large model to refuse only when it should.</p>
+    <p>Each stage was run once. Another random start changes the numbers a little.</p>
+    <p>How a model behaves in situations that nobody tested is an open research question.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#pretraining">Pre-training</a> on text as found gives a model every habit in that text, in proportion: here it used the calculator 149 times in 300 and gave a secret away 273 times in 300.</li>
-      <li><a class="term" href="glossary.html#sft">Supervised fine-tuning</a> shows the wanted behaviour: 300 written conversations moved those counts to 295 and 1.</li>
-      <li><a class="term" href="glossary.html#rl">Reinforcement learning</a> scores the model's own answers and weights the usual loss by the <a class="term" href="glossary.html#reward">reward</a>: 4,800 scored answers and no examples gave 298 and 2.</li>
-      <li>Reinforcement changes how often existing behaviours happen. It cannot reward an answer the model never gives, and it can disturb behaviour nobody is scoring.</li>
-      <li>At full size the stages are the same: trillions of tokens as found, then tens of thousands of written or ranked examples, then rewards from people, from models trained on people's rankings, or from programs that check answers.</li>
-    </ul>
-  </div>
-
-  <div class="stick" data-draw="fig-stages" data-explain="pretraining,post-training,sft,rl,reward"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The grader never mentions the calculator. Why did the model start using it?</summary><p>Answers that used the calculator were right and earned a reward of 1. Guesses were wrong four times in five and earned 0. Each update made the rewarded answers more likely, and what they had in common was the call to the calculator.</p></details>
-  <details class="check"><summary>You want the model to end every answer with "thanks.", a phrase that never occurs in its pre-training text. Which stage do you use, and why not the other?</summary><p>Supervised fine-tuning: write examples that end that way. Reinforcement can only reward answers the model produces, and it will not produce that phrase by chance, so there would be nothing to reward.</p></details>
-  <details class="check"><summary>After reinforcement, one small-talk reply changed although no small talk was graded. What does that tell you to do after every stage of training?</summary><p>Evaluate everything the model is supposed to do, not only what the stage trained. Training shares weights across behaviours, so improving one can move another.</p></details>
-  <details class="check"><summary>A team rewards answers that users rate highly. Users rate agreement highly. What does the model learn?</summary><p>To agree. The reward measures what users liked, which is not the same as what was true or useful, and reinforcement optimises exactly what is measured.</p></details>
+  <details class="check"><summary>The grader does not mention the calculator. Why did the model begin to use it?</summary><p>Answers with the calculator were right and got a reward of 1. Four of five guesses were wrong and got 0. The training made the answers with the calculator more probable.</p></details>
+  <details class="check"><summary>The model should end each answer with "thanks.", which never occurs in its text. Which method do you choose?</summary><p>Supervised fine-tuning with examples that end like this. The model would never write the word by itself, so there would be nothing to reward.</p></details>
+  <details class="check"><summary>One answer in small talk became wrong, although small talk was not trained. What should you do after each training?</summary><p>Test everything the model should be able to do. All abilities use the same weights, so training one can change another.</p></details>
+  <details class="check"><summary>A team rewards answers that users like. Users like answers that agree with them. What does the model learn?</summary><p>It learns to agree. The reward measures what people like, and this is not always what is true or useful.</p></details>
 </main>
 
 <script src="assets/post.js"></script>

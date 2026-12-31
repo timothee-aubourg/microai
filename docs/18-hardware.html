@@ -25,35 +25,17 @@
 <main>
   <p class="where">Chapter 18</p>
   <h1>Hardware</h1>
-  <p class="question">Why does a language model want a graphics card, and what decides how many tokens per second you get?</p>
-
-  <p>The same model file can write three words a second on one computer and two hundred on another. Chapter 9 explained how large the file is. This chapter explains why the machine around it matters so much, starting from what the work is made of.</p>
-
-  <h2>One kind of work, repeated</h2>
-  <p>Open any layer of chapter 6 and you find the same operation: multiply a number by a weight, add it to a running total.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p>A <dfn>multiply-add</dfn> is one multiplication followed by one addition to a running total. It is the unit in which the work of a model is counted.</p>
-  </div>
-  <h3>By hand: counting the work</h3>
-  <p>Chapter 5 multiplied the vector (2, 1) by a matrix with the columns (1, 0) and (0.5, −1):</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Entry of the result</th><th>Computation</th><th>Multiply-adds</th></tr>
-    <tr><td>first</td><td class="mono">2 × 1 + 1 × 0</td><td class="mono">2</td></tr>
-    <tr><td>second</td><td class="mono">2 × 0.5 + 1 × −1</td><td class="mono">2</td></tr>
-  </table></div>
-  <p>Four multiply-adds, one for each number in the matrix. That holds at any size: multiplying a vector by a matrix costs one multiply-add per weight in it. To write one token, each weight in the model is used about once. So our model of 345,504 weights does a few hundred thousand multiply-adds per token, and a model with eight billion weights about eight billion.</p>
-  <p>Two properties of this work decide everything that follows. It is completely regular: the same step, over long rows of numbers, with no decisions in between. And it touches every weight, every token.</p>
-
-  <h2>Two kinds of processor</h2>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>CPU</dfn> is the processor that runs a computer's ordinary programs. It has a handful of cores, each able to work through its own list of instructions.</p>
-    <p>A <dfn>GPU</dfn>, the graphics processor, has thousands of simple lanes that all do the same operation at the same time, and its own fast memory next to them.</p>
-  </div>
-  <p>A CPU is built for variety. It has few cores, often 8 to 16, and each is very good at following instructions that branch and change from one moment to the next. Each core can also do the same operation on 8 or 16 numbers at once.</p>
-  <p>A GPU was built to colour millions of pixels, which is the same small calculation for each pixel. It is poor at varied work and superb at regular work.</p>
-
+  <p>The same model can write three words per second on one computer and two hundred on another. This chapter explains the difference. It counts the calculations of a model, compares the two kinds of processor that do them, and shows why the memory usually sets the speed at which a model writes. At the end you can measure your own device.</p>
+  
+  <h2>A model consists of multiply-adds</h2>
+  <p>In every layer the same small operation is repeated: a number is multiplied by a weight, and the result is added to a sum. This is called a <dfn>multiply-add</dfn>.</p>
+  <figure class="fig"><svg viewBox="0 0 400 176" role="img" aria-labelledby="sv-matvec" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-matvec">The vector 2, 1 is multiplied by a matrix with four numbers. Each number of the matrix is used in one multiplication: 2 times 1, 1 times 0, 2 times 0.5 and 1 times minus 1.</title><text x="14" y="18" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">vector</text><text x="110" y="18" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">matrix</text><text x="240" y="18" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">result</text><rect x="14" y="28" width="48" height="40" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="38" y="54" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:650">2</text><rect x="14" y="76" width="48" height="40" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="38" y="102" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:650">1</text><rect x="110" y="28" width="48" height="40" rx="5" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="134" y="54" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:650">1</text><rect x="164" y="28" width="48" height="40" rx="5" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="188" y="54" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:650">0.5</text><rect x="110" y="76" width="48" height="40" rx="5" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="134" y="102" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:650">0</text><rect x="164" y="76" width="48" height="40" rx="5" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="188" y="102" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:650">−1</text><text x="240" y="54" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:400">2 × 1 + 1 × 0 = 2</text><text x="240" y="102" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:400">2 × 0.5 − 1 × 1 = 0</text><text x="14" y="156" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">four numbers in the matrix: four multiply-adds</text></svg><figcaption><b>A vector times a matrix</b>, with the numbers of chapter 5.</figcaption></figure>
+  <p>Each weight of the matrix is used once. To write one token, a model therefore needs about one multiply-add for each of its weights. For our model these are about 345,000, and for a model with 8 billion weights about 8 billion.</p>
+  
+  <h2>A graphics card does many equal steps at once</h2>
+  <p>A <dfn>CPU</dfn> is the processor for ordinary programs. It has a few cores, often 8 to 16, that can do any kind of work. A <dfn>GPU</dfn>, or graphics processor, was built to calculate the colours of millions of pixels. It has thousands of small units that all do the same step at the same time, and a fast memory of its own.</p>
   <figure class="fig" id="fig-lanes">
-    <svg viewBox="0 0 760 210" role="img" aria-labelledby="f18a">
+    <svg class="wide-art" viewBox="0 0 760 210" role="img" aria-labelledby="f18a">
       <title id="f18a">Two processors side by side. The CPU has a few large cores, each drawn as a wide box that can do varied work. The GPU has a great many small lanes, drawn as a grid of small squares, that all do the same step at once, with its own memory beside them.</title>
       <g class="t-small">
       <text x="170" y="24" text-anchor="middle" class="t-big">CPU</text><text x="170" y="44" text-anchor="middle" class="t-muted">a few cores, any kind of work</text>
@@ -62,20 +44,21 @@
       </g>
       <g class="bx-fwd"><rect x="410" y="60" width="14" height="15" rx="2"/><rect x="430" y="60" width="14" height="15" rx="2"/><rect x="450" y="60" width="14" height="15" rx="2"/><rect x="470" y="60" width="14" height="15" rx="2"/><rect x="490" y="60" width="14" height="15" rx="2"/><rect x="510" y="60" width="14" height="15" rx="2"/><rect x="530" y="60" width="14" height="15" rx="2"/><rect x="550" y="60" width="14" height="15" rx="2"/><rect x="570" y="60" width="14" height="15" rx="2"/><rect x="590" y="60" width="14" height="15" rx="2"/><rect x="610" y="60" width="14" height="15" rx="2"/><rect x="410" y="81" width="14" height="15" rx="2"/><rect x="430" y="81" width="14" height="15" rx="2"/><rect x="450" y="81" width="14" height="15" rx="2"/><rect x="470" y="81" width="14" height="15" rx="2"/><rect x="490" y="81" width="14" height="15" rx="2"/><rect x="510" y="81" width="14" height="15" rx="2"/><rect x="530" y="81" width="14" height="15" rx="2"/><rect x="550" y="81" width="14" height="15" rx="2"/><rect x="570" y="81" width="14" height="15" rx="2"/><rect x="590" y="81" width="14" height="15" rx="2"/><rect x="610" y="81" width="14" height="15" rx="2"/><rect x="410" y="102" width="14" height="15" rx="2"/><rect x="430" y="102" width="14" height="15" rx="2"/><rect x="450" y="102" width="14" height="15" rx="2"/><rect x="470" y="102" width="14" height="15" rx="2"/><rect x="490" y="102" width="14" height="15" rx="2"/><rect x="510" y="102" width="14" height="15" rx="2"/><rect x="530" y="102" width="14" height="15" rx="2"/><rect x="550" y="102" width="14" height="15" rx="2"/><rect x="570" y="102" width="14" height="15" rx="2"/><rect x="590" y="102" width="14" height="15" rx="2"/><rect x="610" y="102" width="14" height="15" rx="2"/><rect x="410" y="123" width="14" height="15" rx="2"/><rect x="430" y="123" width="14" height="15" rx="2"/><rect x="450" y="123" width="14" height="15" rx="2"/><rect x="470" y="123" width="14" height="15" rx="2"/><rect x="490" y="123" width="14" height="15" rx="2"/><rect x="510" y="123" width="14" height="15" rx="2"/><rect x="530" y="123" width="14" height="15" rx="2"/><rect x="550" y="123" width="14" height="15" rx="2"/><rect x="570" y="123" width="14" height="15" rx="2"/><rect x="590" y="123" width="14" height="15" rx="2"/><rect x="610" y="123" width="14" height="15" rx="2"/><rect x="410" y="144" width="14" height="15" rx="2"/><rect x="430" y="144" width="14" height="15" rx="2"/><rect x="450" y="144" width="14" height="15" rx="2"/><rect x="470" y="144" width="14" height="15" rx="2"/><rect x="490" y="144" width="14" height="15" rx="2"/><rect x="510" y="144" width="14" height="15" rx="2"/><rect x="530" y="144" width="14" height="15" rx="2"/><rect x="550" y="144" width="14" height="15" rx="2"/><rect x="570" y="144" width="14" height="15" rx="2"/><rect x="590" y="144" width="14" height="15" rx="2"/><rect x="610" y="144" width="14" height="15" rx="2"/><rect x="410" y="165" width="14" height="15" rx="2"/><rect x="430" y="165" width="14" height="15" rx="2"/><rect x="450" y="165" width="14" height="15" rx="2"/><rect x="470" y="165" width="14" height="15" rx="2"/><rect x="490" y="165" width="14" height="15" rx="2"/><rect x="510" y="165" width="14" height="15" rx="2"/><rect x="530" y="165" width="14" height="15" rx="2"/><rect x="550" y="165" width="14" height="15" rx="2"/><rect x="570" y="165" width="14" height="15" rx="2"/><rect x="590" y="165" width="14" height="15" rx="2"/><rect x="610" y="165" width="14" height="15" rx="2"/></g>
       <rect x="640" y="60" width="104" height="120" rx="6" class="bx-prob"/><text x="692" y="116" text-anchor="middle" class="t-small">its own</text><text x="692" y="134" text-anchor="middle" class="t-small">fast memory</text>
-    </svg>
-    <figcaption><b>Few and versatile, or many and simple.</b> The arithmetic of a model is one step repeated billions of times, which suits the right-hand design.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 250" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:15px;font-weight:650">CPU</text><text x="200" y="18" text-anchor="start" style="fill:var(--ink);font-size:15px;font-weight:650">GPU</text><rect x="14" y="30" width="70" height="64" rx="5" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="90" y="30" width="70" height="64" rx="5" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="14" y="100" width="70" height="64" rx="5" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="90" y="100" width="70" height="64" rx="5" fill="var(--fwd)" fill-opacity="0.35" stroke="var(--fwd)" stroke-width="1.5"/><rect x="200" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="213" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="226" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="239" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="252" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="265" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="278" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="291" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="304" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="317" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="330" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="343" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="356" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="369" y="30" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="200" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="213" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="226" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="239" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="252" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="265" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="278" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="291" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="304" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="317" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="330" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="343" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="356" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="369" y="47" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="200" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="213" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="226" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="239" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="252" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="265" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="278" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="291" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="304" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="317" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="330" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="343" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="356" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="369" y="64" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="200" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="213" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="226" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="239" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="252" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="265" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="278" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="291" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="304" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="317" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="330" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="343" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="356" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="369" y="81" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="200" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="213" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="226" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="239" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="252" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="265" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="278" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="291" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="304" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="317" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="330" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="343" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="356" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="369" y="98" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="200" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="213" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="226" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="239" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="252" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="265" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="278" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="291" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="304" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="317" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="330" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="343" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="356" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="369" y="115" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="200" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="213" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="226" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="239" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="252" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="265" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="278" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="291" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="304" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="317" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="330" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="343" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="356" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="369" y="132" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="200" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="213" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="226" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="239" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="252" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="265" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="278" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="291" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="304" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="317" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="330" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="343" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="356" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><rect x="369" y="149" width="10" height="13" rx="2" fill="var(--prob)" fill-opacity="0.8"/><text x="14" y="190" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">a few cores</text><text x="14" y="208" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">for any kind of work</text><text x="200" y="190" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">thousands of small units</text><text x="200" y="208" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">that do the same step</text><text x="200" y="226" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">and have their own memory</text></svg></div>
+    <figcaption><b>Two kinds of processor.</b> The equal steps of a model suit the design on the right.</figcaption>
   </figure>
-  <p>The arithmetic of a model is the most regular work there is. That is the whole reason for the match.</p>
-  <p>You can feel the value of regularity without a GPU. Here is one matrix-times-vector product, 262,144 multiply-adds, done twice on the same CPU: once as a plain loop, one step at a time, and once handed over as a single block to numpy, the library of fast number routines that all the code of this course uses.</p>
+  
+  <h2>Regular work is faster in one block</h2>
+  <p>Even on a CPU it matters how the work is given to the processor. The table shows the same 262,144 multiply-adds, done first as single steps in Python and then as one block with the library numpy.</p>
   <div class="scroll"><table class="mini">
     <tr><th>How the work is presented</th><th>Time</th><th>Multiply-adds per second</th></tr>
     <tr><td>One at a time, in a Python loop</td><td class="mono">6.39 ms</td><td class="mono">41 million</td></tr>
     <tr><td>As one block, to numpy</td><td class="mono">0.0115 ms</td><td class="mono">22,700 million</td></tr>
   </table></div>
-  <p>The same numbers, the same result, 554 times faster. Measured with <code>code/ch18_hardware.py</code> on the machine that built this page. Most of the gap is the overhead of Python, and the rest is the processor being allowed to do several numbers per step and keep them close at hand. A GPU pushes the same idea much further.</p>
-
-  <h2>Many at once</h2>
-  <p>Regular work has a second gift. Applying a matrix to 512 inputs is not 512 times the cost of applying it to one, because the lanes that would sit idle get used.</p>
+  <p>The block is 554 times faster. Most of the difference comes from the extra work that Python does for each step. In the block, the processor also handles several numbers at once.</p>
+  
+  <h2>Many inputs together cost less per input</h2>
+  <p>If several inputs are multiplied by the same matrix, the processor can use more of its units, and each input takes less time.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Inputs processed together</th><th>Time per input</th></tr>
     <tr><td class="mono">1</td><td class="mono">10.8 µs</td></tr>
@@ -83,12 +66,12 @@
     <tr><td class="mono">64</td><td class="mono">4.7 µs</td></tr>
     <tr><td class="mono">512</td><td class="mono">4.2 µs</td></tr>
   </table></div>
-  <p>On this CPU, each input gets about 2.5 times cheaper. On a GPU, with far more lanes to fill, the effect is much larger. Two things you have met depend on it. Reading a prompt is fast per token because all its positions go through together (chapter 16). And a server answers many users at once by pushing their tokens through the model side by side, which is called batching. Chapter 27 measures it.</p>
-
-  <h2>The real limit: how fast memory delivers</h2>
-  <p>Writing is different from reading. It produces one token at a time, so there is nothing to put side by side. And for each token, every weight must travel from memory to the processor. For a large model that journey, not the arithmetic, is what takes the time. The rate at which memory can deliver is the memory bandwidth of chapter 9, in gigabytes per second, and it sets a ceiling:</p>
-  <div class="eq">tokens per second &le; memory bandwidth / size of the model</div>
-  <p>One core of the machine that built this page reads memory at about 12 GB per second. An eight-billion-weight model at 4.85 bits per weight (chapter 9) is 4.85 GB. Twelve divided by 4.85: at most about three tokens per second, however fast the arithmetic. The same sum on other hardware:</p>
+  <p>On a GPU the effect is much larger. For this reason a long prompt is read quickly, because all its tokens are processed together (chapter 16). For the same reason a server handles the requests of many users together, which is called batching (chapter 27).</p>
+  
+  <h2>The memory limits the speed of writing</h2>
+  <p>A model writes one token at a time, and for each token all weights have to be loaded from memory into the processor. For a large model this takes longer than the calculation. The memory bandwidth of chapter 9 therefore gives an upper limit:</p>
+  <div class="eq">tokens per second ≤ memory bandwidth / size of the model</div>
+  <p>The table shows this limit for a model with 8 billion weights at 4.85 bits, or 4.85 GB.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Memory</th><th>Bandwidth</th><th>Ceiling for a 4.85 GB model</th></tr>
     <tr><td>Desktop RAM, DDR5-5600, two channels</td><td class="mono">90 GB/s</td><td class="mono">18 tokens/s</td></tr>
@@ -98,25 +81,39 @@
     <tr><td>GeForce RTX 5090</td><td class="mono">1,792 GB/s</td><td class="mono">369 tokens/s</td></tr>
     <tr><td>Nvidia H100, a data-centre card</td><td class="mono">3,350 GB/s</td><td class="mono">691 tokens/s</td></tr>
   </table></div>
-  <p class="src">Bandwidths are the published figures for each product. The DDR5 row is computed: 5,600 million transfers a second, 8 bytes each, two channels. Real speeds are lower than the ceiling, commonly half to three quarters of it.</p>
-  <p>This one line explains several things at once. A graphics card is fast at writing mainly because its memory is fast. Quantization (chapter 9) speeds a model up because fewer bytes have to travel. And a model twice as large writes half as fast on the same machine.</p>
-
+  <p class="src">Published data of the makers. The value for DDR5 is calculated: 5,600 million transfers per second, 8 bytes each, two channels.</p>
+  <p>In practice, about half to three quarters of the limit is reached. Graphics cards write quickly mainly because their memory is fast. A model with rounded weights writes faster because fewer bytes are loaded.</p>
+  
+  <h2>Reading and writing have different limits</h2>
+  <p>This example has a memory with 100 GB per second and a processor with 2,000 billion multiply-adds per second. The model has 8 billion weights at 4 bits, or 4 GB.</p>
+  <figure class="fig"><svg viewBox="0 0 400 232" role="img" aria-labelledby="sv-twolimits" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-twolimits">Two bars for each task. Writing one token: loading the weights takes 40 milliseconds and the calculation 4. Reading a prompt of 2,000 tokens: loading takes 0.04 seconds and the calculation 8 seconds.</title><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">writing one token</text><text x="14" y="46" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">load the weights</text><rect x="128" y="31" width="180" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="314" y="48" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">40 ms</text><text x="14" y="82" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">calculate</text><rect x="128" y="67" width="18" height="24" rx="2" fill="var(--grad)" fill-opacity="0.9"/><text x="152" y="84" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">4 ms</text><text x="14" y="132" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">reading 2,000 tokens</text><text x="14" y="160" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">load the weights</text><rect x="128" y="145" width="2" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="136" y="162" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">0.04 s</text><text x="14" y="196" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">calculate</text><rect x="128" y="181" width="180" height="24" rx="2" fill="var(--grad)" fill-opacity="0.9"/><text x="314" y="198" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">8 s</text></svg><figcaption><b>Two tasks on the same computer.</b> The longer bar decides the speed.</figcaption></figure>
+  <p>When the model writes a token, loading the weights takes ten times as long as the calculation. When it reads a prompt, the weights are loaded once for all tokens, and the calculation decides. The exercise at the end works this out.</p>
+  
+  <h2>The model has to fit into the memory</h2>
+  <p>The weights and the KV cache should fit completely into the memory of the graphics card. Otherwise a part stays in the ordinary memory and is calculated by the CPU, which is much slower.</p>
+  <p>The experiment starts with a card with 24 GB. Raise the number of weights to 20 billion and then to 40 billion. The larger model is slower, and the largest no longer fits. With 3 bits per weight it fits again.</p>
   <section class="bench" id="w-speed">
-    <h3>What will it do on that machine?</h3>
-    <p class="try"><b>Try this.</b> The widget starts on a graphics card with 24 GB of memory and a model of 8 billion weights at 5 bits each. Grow the model to 20 billion weights, then to 40. Then lower the bits per weight to 3. Then pick other machines.</p>
+    <h3>Speed and size on different machines</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> At 8 billion weights the model is 5.0 GB, it fits, and the ceiling is 202 tokens per second, with 101 to 151 to expect in practice. At 20 billion it is 12.5 GB and the ceiling falls to 81: a larger model is slower on the same machine. At 40 billion it is 25.0 GB and does not fit in 24 GB, and the widget says the ceiling no longer applies. At 3 bits per weight the same 40 billion weights take 15.0 GB, fit again, and have a ceiling of 67.</p>
-
+  <p>Newer Apple computers have one memory for CPU and GPU. It is slower than the memory of a graphics card but larger, so big models can run at moderate speed. Chapter 22 compares the kinds of memory.</p>
+  
+  <h2>Measure your own device</h2>
+  <p>Press the button. Your device does the three measurements of this chapter in about a second.</p>
+  <p>A browser uses only one core and few special instructions, so the values are low for every device. Compare the three results: a model with 8 billion weights would be very slow, while the course model, about 23,000 times smaller, writes more than a thousand tokens per second on an ordinary laptop.</p>
+  <section class="bench" id="w-bench">
+    <h3>Measure this device</h3>
+  </section>
+  <p>Training (chapter 7) needs far more than this. It processes many examples at once, keeps the values of all layers for the backward pass and repeats the step very often. Large models are therefore trained on many GPUs and can later run on one.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>A machine has two limits: its memory delivers 100 GB per second, and its processor does 2,000 billion multiply-adds per second. Find which limit decides the speed of an 8-billion-weight model at 4 bits per weight, first when it writes and then when it reads.</p>
-    <p class="predict"><b>Predict first.</b> Will memory or arithmetic set the speed when the model writes? And will the same limit decide when it reads a prompt? Write your guess down.</p>
+    <p>A computer loads 100 GB per second from memory, and its processor does 2,000 billion multiply-adds per second. A model has 8 billion weights at 4 bits. Find out what limits the speed when it writes and when it reads.</p>
+    <p class="predict"><b>Estimate first.</b> Does the memory or the calculation limit the speed when the model writes? Is it the same when the model reads a prompt?</p>
     <ol>
       <li>How many gigabytes is the model? How many multiply-adds does one token cost?</li>
       <li>Writing, one token at a time: what is the ceiling set by memory, and the ceiling set by arithmetic? Which one is lower?</li>
-      <li>Reading a prompt of 2,000 tokens, all positions together, so that the weights travel from memory only once: how long does the memory take, and how long the arithmetic? How many tokens per second is that?</li>
+      <li>Reading a prompt of 2,000 tokens, all positions together, so that the weights are loaded only once: how long does the memory take, and how long the arithmetic? How many tokens per second is that?</li>
       <li>A server writes for several users at once and reads the weights once per step for all of them. How many users can it serve before arithmetic, not memory, becomes the limit?</li>
     </ol>
     <details class="answer"><summary>Check your working</summary>
@@ -126,26 +123,33 @@
         <li>Memory: 4 GB once, 4 ÷ 100 = 0.04 seconds. Arithmetic: 2,000 × 8 billion = 16,000 billion multiply-adds, which take 16,000 ÷ 2,000 = 8 seconds. Arithmetic decides: 2,000 tokens in 8 seconds is 250 tokens per second.</li>
         <li>One step reads 4 GB in 0.04 seconds. Each user's token needs 8 billion multiply-adds, 0.004 seconds. Ten users fill the 0.04 seconds exactly: 10 users at 25 tokens per second each, 250 in all. An eleventh user makes the step longer.</li>
       </ol>
-      <p>Your prediction: memory decides writing, arithmetic decides reading. The same machine reads a prompt ten times faster per token than it writes, and it can write for ten users almost as fast as for one. Writing a single stream wastes nine tenths of the arithmetic, waiting for memory.</p>
+      <p>The memory limits writing, and the calculation limits reading. The computer reads a prompt ten times faster per token than it writes. It can write for ten users almost as fast as for one, because the processor otherwise waits for the memory nine tenths of the time.</p>
     </details>
   </section>
-
-  <h2>It has to fit</h2>
-  <p>The second number on a graphics card is the size of its memory. The weights, plus the KV cache of chapter 8, must fit in it. If they do not, part of the model stays in ordinary RAM and is computed by the CPU, and the speed falls toward the slower of the two. A card with less memory is not a slightly slower card. For a model that does not fit, it is a different class of machine.</p>
-  <p>Apple's recent computers make the opposite trade. Their memory is one pool shared by CPU and GPU: slower than a graphics card's own memory, and much larger. They run big models at moderate speed, where a single graphics card cannot load them at all. Chapter 22 goes through these kinds of memory one by one.</p>
-
-  <h2>Training asks for more</h2>
-  <p>Everything above is about using a model. Training (chapter 7) multiplies the demand. It processes many examples at once, keeps the intermediate numbers of every layer for the backward pass (chapter 3), and repeats this millions of times. That is why a model is trained on rooms full of GPUs and then runs on one.</p>
-
-  <section class="bench" id="w-bench">
-    <h3>Measure this device</h3>
-    <p class="try"><b>Try this.</b> Press the button. Your own phone or computer will do the three measurements of this chapter, in the browser, in about a second.</p>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, ten books, a shelf a few steps from a table, a watch · about 8 minutes</p>
+    <p>The books are the weights, the shelf is the memory, and the person at the table is the processor.</p>
+    <ol>
+      <li>One of you is the memory: carry the books from the shelf to the table one at a time, and take each one back before fetching the next. The other is the processor: for each book that arrives, make one tally mark on a sheet, one multiply-add, then hand it back. Time one pass over all ten books. This is one token.</li>
+      <li>Now write for three users at once: the processor makes three marks per book, one on each of three sheets. Time it again.</li>
+      <li>Last, the processor tallies as fast as it can and the memory walks at its usual pace. Which change makes a token faster?</li>
+    </ol>
+    <p>Three users took almost no extra time, and a faster processor saved none, because it spent most of the time waiting for the next book. The memory limits the speed of writing.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> Three results, which depend on your device. On the machine that built this page: 419 million multiply-adds per second in one lane, so an 8-billion-weight model would take about 19 seconds per token at that rate. Memory read at about 5.6 GB per second, a ceiling of 1.1 tokens per second for a 4.85 GB model. And the model of this course at 1,481 tokens per second, because it is 23,155 times smaller. A browser uses one lane and none of the processor's tricks, so these are low figures for any device. The point is the gap between the first two results and the third.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch18_hardware.py#loops">def multiply_one_at_a_time(A, x):
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A model consists of <a class="term" href="glossary.html#multiply-add">multiply-adds</a>, about one for each weight and token.</li>
+      <li>The steps are all equal. This suits a <a class="term" href="glossary.html#gpu">GPU</a>, which does thousands of them at once.</li>
+      <li>Many inputs together cost less per input. Prompts and servers use this.</li>
+      <li>The speed of writing is at most the memory bandwidth divided by the size of the model.</li>
+      <li>The model and its cache have to fit into the fast memory.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The slow version in code</h3>
+<pre class="code" data-src="ch18_hardware.py#loops">def multiply_one_at_a_time(A, x):
     """A matrix times a vector, written out: for each row, multiply and add along it."""
     out = []
     for row in A:
@@ -154,49 +158,22 @@
             total += a * b                 # one multiply-add: the unit of work of a neural network
         out.append(total)
     return out</pre>
-  <p class="src">From <code>code/ch18_hardware.py</code>. The slow version of a matrix product: one multiply-add per pass through the inner loop. The fast version is <code>A @ x</code>.</p>
-  <pre class="code" data-lang="text">python code/ch18_hardware.py        # the three measurements, on your processor</pre>
-
+  <p class="src"><code>code/ch18_hardware.py</code></p>
+    <p>Each pass through the inner loop is one multiply-add. The fast version is <code>A @ x</code>.</p>
+<pre class="code" data-lang="text">python code/ch18_hardware.py        # the three measurements, on your processor</pre>
+    <p>This runs the three measurements on your processor.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>No GPU was used.</strong> The measurements are from one CPU. The GPU figures are published specifications, not measurements made for this course.</p>
-    <p><strong>The ceiling is for one stream of text.</strong> A server writing for many users at once reads the weights once per step for all of them, so its total rate can be many times the single-stream ceiling. Then arithmetic becomes the limit again.</p>
-    <p><strong>Reading a prompt is limited by arithmetic.</strong> The prefill of chapter 16 does a great deal of computation for each byte of weights fetched, so it is limited by the processor's speed and not by memory.</p>
-    <p><strong>More than two kinds of chip.</strong> Phones and laptops now carry small neural processors, and data centres use chips made only for this arithmetic. The two questions stay the same: how many multiply-adds per second, and how fast can the weights arrive.</p>
-    <p><strong>Power and heat.</strong> A laptop slows down when it gets warm. Sustained speed can be well under the first minute's.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>All measurements were made on one CPU. The values for graphics cards are published data and were not measured here.</p>
+    <p>The upper limit applies to a single text. A server that writes for many users loads the weights once per step for all of them.</p>
+    <p>Phones and laptops often have a small processor for neural networks, and data centres use special chips. Two questions remain the same: how many multiply-adds per second, and how fast are the weights loaded?</p>
+    <p>A laptop becomes slower when it is warm.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>The work of a model is <a class="term" href="glossary.html#multiply-add">multiply-adds</a>, about one per weight for each token written: eight billion for an eight-billion-weight model.</li>
-      <li>The work is perfectly regular, which suits a <a class="term" href="glossary.html#gpu">GPU</a>: thousands of lanes doing the same step. Handing the same work over as one block made it 554 times faster on one CPU.</li>
-      <li>Processing many inputs together costs less per input. Reading a prompt and serving many users both depend on that.</li>
-      <li>Writing is limited by how fast memory delivers the weights: tokens per second ≤ bandwidth ÷ model size.</li>
-      <li>The model and its cache have to fit in the fast memory. One that does not fit runs far slower than the sum predicts.</li>
-    </ul>
-  </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, ten books, a shelf a few steps from a table, a watch · about 8 minutes</p>
-    <p>Play one token being written: the books are the weights, the shelf is memory, and the person at the table is the processor.</p>
-    <ol>
-      <li>One of you is the memory: carry the books from the shelf to the table one at a time, and take each one back before fetching the next. The other is the processor: for each book that arrives, make one tally mark on a sheet, one multiply-add, then hand it back. Time one pass over all ten books. That is one token.</li>
-      <li>Now write for three users at once: the processor makes three marks per book, one on each of three sheets. Time it again.</li>
-      <li>Last, the processor tallies as fast as it can and the memory walks at its usual pace. Which change made a token faster?</li>
-    </ol>
-    <p>Three users cost almost no extra time, and a faster processor saved none: the processor spent most of the token waiting for the next book. When a model writes, the speed of memory sets the pace, and a batch fills the waiting time with useful work.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-lanes" data-explain="multiply-add,cpu,gpu,memory-bandwidth"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>A matrix has 96 rows and 384 columns. How many multiply-adds does it cost to multiply one vector by it?</summary><p>96 × 384 = 36,864, one for each weight in the matrix. This is the first matrix of the MLP in our model, used once for every position.</p></details>
-  <details class="check"><summary>You quantize a model from 16 bits per weight to 4. The arithmetic is the same number of multiply-adds. Why does it write faster?</summary><p>Because a quarter as many bytes have to travel from memory per token, and for a large model that travel is the limit. The ceiling, bandwidth divided by size, goes up fourfold.</p></details>
-  <details class="check"><summary>A 12 GB model on a graphics card with 8 GB of memory runs far slower than the bandwidth sum predicts. Why?</summary><p>It does not fit. A third of the weights sit in ordinary RAM and are processed by the CPU, at the CPU's memory speed. Every token has to pass through that slow third.</p></details>
-  <details class="check"><summary>Why can a server answer forty users at nearly the speed of one, while one user cannot get a forty-times-faster answer?</summary><p>Forty streams can be put side by side: one trip through the weights serves all of them. One stream is a chain, each token waiting for the last. You can widen the road, and you cannot shorten the queue.</p></details>
-  <details class="check"><summary>The loop and the numpy call did the same 262,144 multiply-adds. Where did the factor of 554 come from?</summary><p>Mostly from overhead around each step in the loop: looking up what to do next, wrapping every number in an object. The block version runs a tight routine that does several numbers per instruction and reads memory in order. Regular work only pays when it is presented as a block.</p></details>
+  <details class="check"><summary>A matrix has 96 rows and 384 columns. How many multiply-adds does it take to multiply a vector by it?</summary><p>96 × 384 = 36,864, one for each weight. This is the first matrix of the MLP in our model.</p></details>
+  <details class="check"><summary>A model is changed from 16 bits per weight to 4. Why does it write faster, although the number of multiply-adds stays the same?</summary><p>Only a quarter of the bytes have to be loaded for each token. The upper limit becomes four times as high.</p></details>
+  <details class="check"><summary>A model of 12 GB runs on a graphics card with 8 GB, and it is much slower than the formula predicts. Why?</summary><p>A third of the weights is in the ordinary memory and is calculated by the CPU. Every token has to wait for this part.</p></details>
+  <details class="check"><summary>A server answers forty users almost as fast as one. Why can one user not get an answer forty times as fast?</summary><p>The texts of forty users can be processed side by side, and the weights are loaded once for all of them. In a single text, each token has to wait for the one before it.</p></details>
 </main>
 
 <script src="assets/weights.js"></script>
