@@ -30,6 +30,12 @@
   <p>It cannot. The IDs are just positions in a list. If the formula multiplied them directly, it would be treating <code>z</code> as "more" than <code>a</code>, which means nothing.</p>
   <p>So the very first step of the model throws the ID away and replaces it by a list of numbers. This chapter is about that list: what it is, how two such lists are compared, and what the trained model ended up putting in them.</p>
 
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/letters-as-arrows.jpg" aria-label="Film: Letters as arrows"><source src="films/letters-as-arrows.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: Letters as arrows</b> (5 min 38 s, with sound and subtitles). Every letter becomes an arrow, and training turns the arrows of letters that are used alike towards the same side.</figcaption>
+  </figure>
+
+
   <div class="def"><span class="kind">Definitions</span>
     <p>A <dfn>vector</dfn> is a list of numbers in a fixed order, such as (0.9, 0.1). The count of numbers in it is its number of <dfn>dimensions</dfn>. A vector of two numbers can be drawn as an arrow on paper: go 0.9 to the right and 0.1 up.</p>
     <p>An <dfn>embedding</dfn> is the vector that stands for a token inside the model. The <dfn>embedding table</dfn> holds one row per token of the vocabulary, and each row is that token's embedding.</p>

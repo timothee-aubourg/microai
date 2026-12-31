@@ -40,7 +40,7 @@
 
   <figure class="film" id="film-1">
     <video controls playsinline preload="none" width="1280" height="800" poster="films/downhill-in-the-fog.jpg" aria-label="Film: Downhill in the fog"><source src="films/downhill-in-the-fog.mp4" type="video/mp4"></video>
-    <figcaption><b>Film: Downhill in the fog</b> (5 min 47 s, with sound and subtitles). Training measures the slope of the loss for each number and moves all of them a little downhill, again and again.</figcaption>
+    <figcaption><b>Film 1 of 2: Downhill in the fog</b> (5 min 47 s, with sound and subtitles). Training measures the slope of the loss for each number and moves all of them a little downhill, again and again.</figcaption>
   </figure>
 
 
@@ -99,6 +99,12 @@
   <p>The learning rate matters more than you might expect. Too small and training takes forever. Too large and each step lands higher up the opposite wall than where it started, and the loss grows without limit. For this little bowl the limit can be computed exactly, and it sits just above 0.30. For a real model nobody can compute it, so it is found by trial.</p>
 
   <h2>Getting all the slopes in one pass</h2>
+
+  <figure class="film" id="film-2">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/one-pass-back.jpg" aria-label="Film: One pass back"><source src="films/one-pass-back.mp4" type="video/mp4"></video>
+    <figcaption><b>Film 2 of 2: One pass back</b> (5 min 50 s, with sound and subtitles). One pass back from the loss, multiplying factor by factor, gives the slopes of all numbers at once.</figcaption>
+  </figure>
+
   <p>There is still a cost problem. The by-hand method measures one slope by nudging one parameter and computing the loss again. Doing that for 345,504 parameters means 345,504 runs of the model for a single step.</p>
   <p>The fix rests on one fact about slopes. A computation, however large, is built from small operations in a row: a multiplication here, an addition there. When operations follow one another, their slopes multiply.</p>
 
