@@ -30,13 +30,13 @@
     ['22-memory.html', 'Where the weights are stored', 'memory'],
     ['23-small.html', 'Very small models', 'small'],
     ['24-posttraining.html', 'Post-training', 'behave'],
-    ['25-inference.html', 'Better answers at inference', 'infer'],
+    ['25-inference.html', 'Better answers without training', 'infer'],
     ['26-drafting.html', 'Speculative decoding', 'draft'],
     ['27-serving.html', 'Serving many users', 'serve'],
     ['28-classifiers.html', 'Classifiers', 'judge'],
     ['29-distilling.html', 'Distillation', 'teach'],
     ['30-rotary.html', 'Rotary positions', 'turn'],
-    ['31-pictures.html', 'Images as tokens', 'see'],
+    ['31-pictures.html', 'Pictures as input', 'see'],
     ['32-helpers.html', 'Several agents', 'hands'],
     ['33-selftraining.html', 'Self-training', 'self'],
     ['34-system2.html', 'The complete system, measured', 'whole'],
@@ -684,6 +684,15 @@
         if (b.width) one.setAttribute('viewBox', [x0, v[1], x1 - x0, v[3]].join(' '));
       } catch (e) { /* not laid out: the wide drawing is shown */ }
     });
+    // what stands left and right on a wide screen stands above and below on a phone, and the caption says so
+    const W = document.documentElement.lang === 'fr'
+      ? [['En bas à droite', 'En bas'], ['Au milieu et à droite', 'En dessous'], ['À gauche', 'En haut'], ['à gauche', 'en haut'], ['À droite', 'En dessous'], ['à droite', 'en dessous']]
+      : [['Bottom right', 'Bottom'], ['Middle and right', 'Below'], ['On the left', 'At the top'], ['On the right', 'Below'], ['on the left', 'at the top'], ['on the right', 'below'], ['Left:', 'Top:'], ['Right:', 'Below:']];
+    document.querySelectorAll('figure.fig .narrow').forEach((n) => {
+      const c = n.closest('figure').querySelector('figcaption'); if (!c || n.closest('figure').dataset.squeeze || c.querySelector('.cap-wide')) return;
+      let h = c.innerHTML; W.forEach((w, i) => { h = h.split(w[0]).join('\u0001' + i + '\u0002'); });
+      c.innerHTML = h.replace(/\u0001(\d+)\u0002/g, (_, i) => '<span class="cap-wide">' + W[i][0] + '</span><span class="cap-phone">' + W[i][1] + '</span>');
+    });
   }
 
   /* ---------- on a phone: install it, and keep it for when there is no network ----------
@@ -1167,7 +1176,7 @@
   // [/site]
   /* Minutes to read each chapter, counted from the pages by tools/build_site.py. */
   // [minutes]
-  M.minutes = [13,11,11,7,11,10,9,10,10,9,10,9,11,12,11,9,11,9,10,10,9,11,11,11,9,12,12,13,10,11,9,11,10,10,13,15,16,10,15,13,11,11,11,10,7,9,9,7,19,24];
+  M.minutes = [13,11,11,7,11,10,9,10,10,9,10,9,11,12,11,9,11,9,10,10,9,11,11,11,9,9,9,8,7,9,8,9,8,8,9,15,16,10,15,13,11,11,11,10,7,9,9,7,19,24];
   // [/minutes]
   M.mins = (chs) => chs.reduce((s, c) => s + (M.minutes[c - 1] || 0), 0);
   M.readPath = function (key) {

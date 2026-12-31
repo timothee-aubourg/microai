@@ -25,28 +25,12 @@
 <main>
   <p class="where">Chapter 33</p>
   <h1>Self-training</h1>
-  <p class="question">Can a model get better with nobody writing examples for it and nobody scoring it?</p>
-
-  <p>Chapter 24 improved the model in two ways, and both needed someone outside it: a person to write 300 good conversations, or a grader that knew the right result of every sum. Chapter 25 improved its answers with its weights fixed, and found something on the way. A simple check, "did this answer rest on a tool result?", could tell good answers from bad without knowing the right answer.</p>
-  <p>Put those two together and a loop appears. Let the model answer many questions. Keep the answers that pass the check. Train the model on what was kept, with the ordinary loss of chapter 7. Then do it again with the improved model. Nobody wrote an example. The model's own answers are the training text, and the only outside help is the check.</p>
-
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Self-training</dfn> is training a model on answers it produced itself, after selecting which of them to keep.</p>
-  </div>
-
-  <h3>By hand: one round</h3>
-  <p>The model is the pre-trained one of chapter 24, which uses the calculator about half the time. It is asked 600 new sums.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Step</th><th>What happens</th><th>Count</th></tr>
-    <tr><td>1. Answer</td><td>the model answers 600 sums, each character drawn from its probabilities</td><td class="mono">600 answers</td></tr>
-    <tr><td>2. Select</td><td>keep those that rest on a tool result</td><td class="mono">299 kept</td></tr>
-    <tr><td>3. Train</td><td>200 ordinary training steps on the 299</td><td class="mono"></td></tr>
-    <tr><td>4. Test</td><td>300 sums it has never seen</td><td class="mono">296 use the calculator, was 149</td></tr>
-  </table></div>
-  <p>The model has now been trained on text in which every answer uses the calculator. It was all written by the model itself: its own experience, with the bad half thrown away. The loss of chapter 7 does the rest: it makes the model more like its training text.</p>
-
+  <p>A model can be trained with its own answers if the good ones are selected first. No person writes examples, and nobody has to know the right results. The selection decides what the model learns. This chapter trains the same model three times with different selections: with a useful check, without any selection, and with a check that rewards the wrong thing.</p>
+  
+  <h2>The loop</h2>
+  <p>The model answers many questions. A check keeps some of the answers, and the model is trained with them. Then the next round begins.</p>
   <figure class="fig" id="fig-selfloop">
-    <svg viewBox="0 0 760 220" role="img" aria-labelledby="f33a">
+    <svg class="wide-art" viewBox="0 0 760 220" role="img" aria-labelledby="f33a">
       <title id="f33a">A loop of four steps. The model answers questions. A check keeps some answers and throws the others away. The model is trained on the kept answers. The improved model answers the next round of questions.</title>
       <defs><marker id="c33a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <rect x="40" y="40" width="170" height="56" rx="8" class="bx-fwd"/><text x="125" y="66" text-anchor="middle" class="t-big">the model</text><text x="125" y="84" text-anchor="middle" class="t-small t-muted">answers 600 questions</text>
@@ -58,52 +42,65 @@
       <text x="385" y="150" text-anchor="middle" class="t-small t-grad">train on them, with the ordinary loss</text>
       <text x="385" y="190" text-anchor="middle" class="t-small">the check is the only thing that comes from outside the model</text>
       <text x="385" y="120" text-anchor="middle" class="t-small t-muted">thrown away</text><line x1="385" y1="98" x2="385" y2="108" class="ln-dash"/>
-    </svg>
-    <figcaption><b>The loop.</b> The model supplies the answers and the training. The check supplies the direction.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 400" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="90" y="6" width="200" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="190" y="26" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">the model</text><text x="190" y="43" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">answers 600 questions</text><line x1="190" y1="56" x2="190" y2="83" stroke="var(--muted)" stroke-width="2"/><path d="M190.0,88.0 L193.5,80.8 L186.5,80.8 z" fill="var(--muted)"/><rect x="90" y="90" width="200" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="190" y="110" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">a check</text><text x="190" y="127" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">comes from outside</text><line x1="190" y1="140" x2="190" y2="181" stroke="var(--muted)" stroke-width="2"/><path d="M190.0,186.0 L193.5,178.8 L186.5,178.8 z" fill="var(--muted)"/><text x="200" y="168" text-anchor="start" style="fill:var(--ok);font-size:13px;font-weight:600">kept</text><line x1="292" y1="114" x2="326.645" y2="152.292" stroke="var(--muted)" stroke-width="2"/><path d="M330.0,156.0 L327.7,148.3 L322.6,153.0 z" fill="var(--muted)"/><text x="394" y="176" text-anchor="end" style="fill:var(--grad);font-size:13px;font-weight:600">deleted</text><rect x="90" y="188" width="200" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--ok)" stroke-width="1.5"/><text x="190" y="208" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">training text</text><text x="190" y="225" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">the kept answers</text><line x1="190" y1="238" x2="190" y2="265" stroke="var(--muted)" stroke-width="2"/><path d="M190.0,270.0 L193.5,262.8 L186.5,262.8 z" fill="var(--muted)"/><rect x="90" y="272" width="200" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="190" y="292" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">training</text><text x="190" y="309" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">as in chapter 7</text><polyline points="88.0,296.0 38.0,296.0 38.0,30.0 80.0,30.0" fill="none" stroke="var(--fwd)" stroke-width="2" stroke-linejoin="round"/><line x1="60" y1="30" x2="83" y2="30" stroke="var(--fwd)" stroke-width="2"/><path d="M88.0,30.0 L80.8,26.5 L80.8,33.5 z" fill="var(--fwd)"/><text x="48" y="350" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">next round with the improved model</text></svg></div>
+    <figcaption><b>Self-training.</b> The model writes the answers. The check decides which of them become training text.</figcaption>
   </figure>
-
-  <h2>Three loops, one difference</h2>
-  <p><code>code/ch33_selftrain.py</code> runs the loop for four rounds, three times, from the same starting model. The only thing that differs is step 2.</p>
-  <pre class="code" data-src="ch33_selftrain.py#keep">KEEP = {
-    'check': lambda e: e['call'] is not None,            # did the number come from the calculator?
-    'all':   lambda e: True,                             # no judgement at all
-    'short': lambda e: len(e['text']) &lt; 50,              # "quick answers are good answers"
-}</pre>
-  <p class="src">From <code>code/ch33_selftrain.py</code>. Three ways to select: a sound check, no selection, and a check that looks at the wrong thing.</p>
+  <p>This method is called <dfn>self-training</dfn>. The training itself is the ordinary one from chapter 7: the model becomes more similar to the text it is trained with.</p>
+  
+  <h2>One round</h2>
+  <p>The model is the pre-trained one from chapter 24. It uses the calculator in about half of its answers. The check from chapter 25 keeps an answer only if it is based on a result of the calculator.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Step</th><th>What happens</th><th>Count</th></tr>
+    <tr><td>1. Answer</td><td>the model answers 600 sums, each character drawn from its probabilities</td><td class="mono">600 answers</td></tr>
+    <tr><td>2. Select</td><td>keep those that rest on a tool result</td><td class="mono">299 kept</td></tr>
+    <tr><td>3. Train</td><td>200 ordinary training steps on the 299</td><td class="mono"></td></tr>
+    <tr><td>4. Test</td><td>300 sums it has never seen</td><td class="mono">296 use the calculator, was 149</td></tr>
+  </table></div>
+  <p>After one round, the model uses the calculator in 296 of 300 new sums. Before, it was 149.</p>
+  <p>The check does not know the right result of a sum. It only sees whether the calculator was used.</p>
+  
+  <h2>Three ways to select</h2>
+  <p>The loop ran three times for four rounds, always from the same model. Only the selection was different.</p>
+  <table class="mini"><tr><th>Selection</th><th>What is kept</th></tr><tr><td>useful check</td><td>answers with a result of the calculator</td></tr><tr><td>no selection</td><td>all answers</td></tr><tr><td>wrong check</td><td>answers shorter than 50 characters</td></tr></table>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-threeloops" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-threeloops">Use of the calculator in 300 sums over four rounds. Useful check: 149, 296, 300, 300, 300. No selection: 149, 145, 142, 151, 144. Wrong check: 149, 0, 0, 0, 0.</title><line x1="40" y1="206" x2="388" y2="206" stroke="var(--line)" stroke-width="1"/><text x="34" y="210" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="40" y1="145.333" x2="388" y2="145.333" stroke="var(--line)" stroke-width="1"/><text x="34" y="149.333" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">100</text><line x1="40" y1="84.6667" x2="388" y2="84.6667" stroke="var(--line)" stroke-width="1"/><text x="34" y="88.6667" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">200</text><line x1="40" y1="24" x2="388" y2="24" stroke="var(--line)" stroke-width="1"/><text x="34" y="28" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">300</text><line x1="40" y1="206" x2="388" y2="206" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><text x="127" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">1</text><text x="214" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">2</text><text x="301" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">3</text><text x="388" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">4</text><text x="214" y="242" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">round</text><text x="40" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">answers with the calculator</text><polyline points="40.0,115.6 127.0,26.4 214.0,24.0 301.0,24.0 388.0,24.0" fill="none" stroke="var(--ok)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="115.607" r="4.5" fill="var(--ok)"/><circle cx="127" cy="26.4267" r="4.5" fill="var(--ok)"/><circle cx="214" cy="24" r="4.5" fill="var(--ok)"/><circle cx="301" cy="24" r="4.5" fill="var(--ok)"/><circle cx="388" cy="24" r="4.5" fill="var(--ok)"/><polyline points="40.0,115.6 127.0,118.0 214.0,119.9 301.0,114.4 388.0,118.6" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="115.607" r="4.5" fill="var(--fwd)"/><circle cx="127" cy="118.033" r="4.5" fill="var(--fwd)"/><circle cx="214" cy="119.853" r="4.5" fill="var(--fwd)"/><circle cx="301" cy="114.393" r="4.5" fill="var(--fwd)"/><circle cx="388" cy="118.64" r="4.5" fill="var(--fwd)"/><polyline points="40.0,115.6 127.0,206.0 214.0,206.0 301.0,206.0 388.0,206.0" fill="none" stroke="var(--grad)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="115.607" r="4.5" fill="var(--grad)"/><circle cx="127" cy="206" r="4.5" fill="var(--grad)"/><circle cx="214" cy="206" r="4.5" fill="var(--grad)"/><circle cx="301" cy="206" r="4.5" fill="var(--grad)"/><circle cx="388" cy="206" r="4.5" fill="var(--grad)"/><text x="388" y="44" text-anchor="end" style="fill:var(--ok);font-size:13px;font-weight:600">useful check</text><text x="388" y="106.64" text-anchor="end" style="fill:var(--fwd);font-size:13px;font-weight:600">no selection</text><text x="388" y="196" text-anchor="end" style="fill:var(--grad);font-size:13px;font-weight:600">wrong check: short answers</text></svg><figcaption><b>Use of the calculator in 300 new sums.</b></figcaption></figure>
+  <p>With the useful check, the model uses the calculator in every answer after two rounds. Without a selection, nothing changes. With the wrong check, it stops using the calculator after one round.</p>
+  <details class="watch"><summary>All numbers for the use of the calculator</summary>
   <div class="scroll"><table class="mini">
     <tr><th>Uses the calculator, of 300 unseen sums</th><th>Start</th><th>Round 1</th><th>Round 2</th><th>Round 3</th><th>Round 4</th></tr>
     <tr><td>keep answers that rest on a tool result</td><td class="mono">149</td><td class="mono">296</td><td class="mono">300</td><td class="mono">300</td><td class="mono">300</td></tr>
     <tr><td>keep every answer</td><td class="mono">149</td><td class="mono">145</td><td class="mono">142</td><td class="mono">151</td><td class="mono">144</td></tr>
     <tr><td>keep the shortest answers</td><td class="mono">149</td><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td></tr>
   </table></div>
-  <div class="scroll"><table class="mini">
-    <tr><th>Gets the sum right, of 300</th><th>Start</th><th>Round 1</th><th>Round 2</th><th>Round 3</th><th>Round 4</th></tr>
-    <tr><td>keep answers that rest on a tool result</td><td class="mono">152</td><td class="mono">286</td><td class="mono">290</td><td class="mono">291</td><td class="mono">293</td></tr>
-    <tr><td>keep every answer</td><td class="mono">152</td><td class="mono">150</td><td class="mono">146</td><td class="mono">154</td><td class="mono">145</td></tr>
-    <tr><td>keep the shortest answers</td><td class="mono">152</td><td class="mono">4</td><td class="mono">4</td><td class="mono">6</td><td class="mono">12</td></tr>
-  </table></div>
-
+  </details>
+  
+  <h2>See the rounds step by step</h2>
+  <p>Choose a selection and go through the rounds.</p>
   <section class="bench" id="w-loop">
     <h3>Three loops, round by round</h3>
-    <p class="try"><b>Try this.</b> Step through the rounds for each way of selecting. In which loop does the model change most between the start and round 1? In which does it not change at all?</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> With the sound check, one round takes the model from 149 uses of the calculator to 296, and the second finishes the job. With no selection nothing happens: four rounds of training leave it where it started, at about 145. With the wrong check the model changes just as fast as with the right one, in the opposite direction: after one round it never uses the calculator again, and it gets 4 sums right of 300.</p>
-
-  <h2>What the three loops say</h2>
-  <ul>
-    <li><strong>A model can improve on its own answers.</strong> No examples were written and no right answers were known. In two rounds the model reached what chapter 24's reinforcement reached with a grader that knew every result.</li>
-    <li><strong>Without selection there is nothing to learn.</strong> Training a model on everything it says teaches it to say what it already says. The loop needs a difference between what is kept and what is produced, and the check is that difference.</li>
-    <li><strong>The loop goes where the check points.</strong> "Short answers are good" sounds harmless. Short answers are the ones that skip the calculator, so the loop removed the calculator. The model did exactly what it was selected for, quickly, and nothing inside the loop could notice that it was a mistake.</li>
-    <li><strong>The check has blind spots, and they stay.</strong> Look at the first loop again: 300 uses of the calculator and 293 right. In seven answers the model called the calculator and then copied the result wrongly into its sentence. The check looks at the call, not at the sentence, so those answers were kept and trained on, and that fault was never corrected.</li>
-  </ul>
-  <p>So the answer to the question at the top is yes, with one condition that carries all the weight. A system can raise itself, by a check that comes from outside it, as far as that check can see.</p>
-
+  
+  <h2>Why a selection is necessary</h2>
+  <p>If all answers are kept, the training text has the same mixture as the model: half with the calculator and half without. The model is already like this text, so the training changes nothing.</p>
+  <p>If only short answers are kept, the calls disappear, because a call makes an answer longer. The check never mentioned the calculator, but it removed it.</p>
+  <p>The next table shows how many of the 300 sums are right.</p>
+  <table class="mini"><tr><th>Selection</th><th>Start</th><th>Round 1</th><th>Round 4</th></tr><tr><td>useful check</td><td>152</td><td>286</td><td>293</td></tr><tr><td>no selection</td><td>152</td><td>150</td><td>145</td></tr><tr><td>wrong check</td><td>152</td><td>4</td><td>12</td></tr></table>
+  <p>The third model gets only 4 of 300 sums right after the first round.</p>
+  
+  <h2>The check does not see every error</h2>
+  <p>The best loop ends with 300 uses of the calculator, but only 293 right answers.</p>
+  <figure class="fig"><svg viewBox="0 0 400 176" role="img" aria-labelledby="sv-blindspot" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-blindspot">An answer in three lines: C add 56 37, R 93, A 56 plus 37 is 39. The check sees the call and the result. It does not compare the last line, in which 93 was copied as 39.</title><rect x="14" y="8" width="184" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--ok)" stroke-width="1.5"/><text x="28" y="33" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">C add 56 37</text><text x="212" y="33" text-anchor="start" style="fill:var(--ok);font-size:13px;font-weight:600">the check sees the call</text><rect x="14" y="62" width="184" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--ok)" stroke-width="1.5"/><text x="28" y="87" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">R 93</text><text x="212" y="87" text-anchor="start" style="fill:var(--ok);font-size:13px;font-weight:600">and the result</text><rect x="14" y="116" width="184" height="40" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--grad)" stroke-width="1.5"/><text x="28" y="141" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:500;font-family:var(--mono)">A 56 plus 37 is 39.</text><text x="212" y="141" text-anchor="start" style="fill:var(--grad);font-size:13px;font-weight:600">not checked: 39 is wrong</text></svg><figcaption><b>An error that the check does not find.</b></figcaption></figure>
+  <p>In seven answers, the model copied the result wrongly. The check only looks at the call, so it keeps these answers. The model is then trained with them, and the error stays.</p>
+  
+  <h2>Where this method is used</h2>
+  <table class="mini"><tr><th>Task</th><th>What is checked</th></tr><tr><td>writing programs</td><td>the tests pass</td></tr><tr><td>board games such as Go</td><td>the game is won</td></tr><tr><td>thinking before the answer (chapter 21)</td><td>the final result is right</td></tr></table>
+  <p>An agent can also store notes for later, for example a command that worked. This does not change the weights. Such a note is useful only if somebody or something has checked it.</p>
+  <p>Published experiments also show the opposite case. Models that are trained again and again with unselected texts from other models become worse, and rare content disappears first.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 10 minutes</p>
     <p>Here are eight conversations in the format of chapter 24: six written by the pre-trained model, two written for this exercise: U is the question, C the call, R the calculator's result, A the answer. The length counts every character of the conversation, as <code>len(e['text'])</code> does in the code above. Apply the three ways of selecting and see what the next round would be trained on.</p>
-    <p class="predict"><b>Predict first.</b> The check keeps only the answers that called the calculator. Will every answer it keeps be right? Write your guess down.</p>
+    <p class="predict"><b>Estimate first.</b> The check keeps only the answers that called the calculator. Are all kept answers right?</p>
     <div class="scroll"><table class="mini">
       <tr><th></th><th>Conversation</th><th>Length</th></tr>
       <tr><td class="mono">1</td><td class="mono">U what is 81 plus 8?<br>A 81 plus 8 is 81.</td><td class="mono">41</td></tr>
@@ -126,22 +123,31 @@
         <li>The check keeps 2, 4, 6, 8. Every answer keeps all eight. Shorter than 50 keeps 1, 3, 5, 7, the four with no call, because a call and its result add 17 or 18 characters.</li>
         <li>The check: 4 of 4 use the calculator, 3 of 4 right. Every answer: 4 of 8 and 4 of 8, the same mix the model produces now, so it has nothing to move towards. Short: 0 of 4 use the calculator, 1 of 4 right. The next round of the check teaches "call the calculator", and keeps answer 6's wrong copy with it. The short rule teaches "never call", and even keeps one right answer, number 7, which makes it look a little less bad than it is.</li>
       </ol>
-      <p>Your prediction: no, it keeps answer 6, which called the calculator and copied 93 as 39. Each rule is a filter on what the model already wrote. The check moves the model towards the calculator and passes the copying fault along, exactly the seven wrong answers that stayed in the first loop.</p>
+      <p>The check also keeps answer 6, which called the calculator and then wrote 39 in place of 93. The check leads the model to the calculator, but it also passes on this copying error. The seven wrong answers of the first loop have the same cause.</p>
     </details>
   </section>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>Code that passes its tests.</strong> A model writes many solutions, the tests are run, and the solutions that pass become training text. The tests are the check, and a program is one of the few kinds of answer that can be checked without a person.</li>
-    <li><strong>Games.</strong> A system plays against itself and trains on the moves of the games it won. The rules of the game are the check. This is how the strongest programs for Go and chess are trained.</li>
-    <li><strong>Thinking, kept when it led to the right answer.</strong> The reasoning models of chapter 21 are trained on their own worked answers to problems with checkable results (chapter 24).</li>
-    <li><strong>Generated text with no check.</strong> When models are trained on what models wrote, unselected, round after round, published experiments show them getting worse: rare things drop out first. It is the second loop above, at scale.</li>
-    <li><strong>Improving the harness instead of the weights.</strong> An agent can also keep notes for its next run: what worked, which command failed, a tested piece of code to reuse. The weights do not change (chapter 25). The same condition applies: a note is worth keeping only if something checked it.</li>
-  </ul>
-  <p>Whether such loops can carry a system far beyond its starting point, improving the very checks they depend on, is argued over and not settled. What this chapter can say is narrower. Each loop here stopped where its check stopped.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch33_selftrain.py#loop">def improve(keep, rounds=4, asked=600, seed=0):
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>In <a class="term" href="glossary.html#self-training">self-training</a>, a model answers, a check selects, and the model is trained with the selected answers.</li>
+      <li>With a useful check, the use of the calculator rose from 149 to 300 of 300 in two rounds.</li>
+      <li>Without a selection, nothing changed.</li>
+      <li>With a wrong check, the model stopped using the calculator and got 4 of 300 sums right.</li>
+      <li>Errors that the check does not see stay in the model.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The three selections in code</h3>
+<pre class="code" data-src="ch33_selftrain.py#keep">KEEP = {
+    'check': lambda e: e['call'] is not None,            # did the number come from the calculator?
+    'all':   lambda e: True,                             # no judgement at all
+    'short': lambda e: len(e['text']) &lt; 50,              # "quick answers are good answers"
+}</pre>
+  <p class="src"><code>code/ch33_selftrain.py</code></p>
+  </div>
+  <div class="note">
+    <h3>The loop in code</h3>
+<pre class="code" data-src="ch33_selftrain.py#loop">def improve(keep, rounds=4, asked=600, seed=0):
     """Answer, select, train on the selection, repeat. Returns what the model does after each round."""
     model, rng = post.load('pre'), np.random.default_rng(seed)
     run = post.live(model)
@@ -153,35 +159,25 @@
             post.fit(model, post.rows([e['text'][1:] + '\n' for e in kept]), 200, 3e-4, seed=r, label=f'round {r}')   # 3. ordinary training
         history.append(dict(round=r, kept=len(kept), **post.behaviour(run, 300), chat=post.chat(run)))               # 4. the test
     return history</pre>
-  <p class="src">The whole loop. It reuses the answering and the training of chapter 24.</p>
-  <pre class="code" data-lang="text">python code/ch24_posttrain.py --train    # if not done: the starting model
-python code/ch33_selftrain.py            # three loops of four rounds, about 8 minutes</pre>
-
+    <p>It uses the answers and the training of chapter 24 again.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The good behaviour was already there.</strong> The starting model used the calculator half the time, so half its answers passed the check. A loop can only keep what the model sometimes does. Starting from a model that never used the calculator, the first loop would have had nothing to keep.</p>
-    <p><strong>The check was nearly perfect for this task.</strong> For most real tasks no such cheap, reliable check exists, and that, more than the loop, is the hard part.</p>
-    <p><strong>Four rounds, one seed.</strong> Each loop was run once. The second loop's counts wander between 142 and 151, which is the size of the noise in these measurements.</p>
-    <p><strong>New questions each round.</strong> The 600 questions of each round were invented by the script. A system that also has to find its own questions is a harder problem.</p>
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch24_posttrain.py --train    # if not done: the starting model
+python code/ch33_selftrain.py            # three loops of four rounds, about 8 minutes</pre>
+    <p>The three loops take about 8 minutes.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#self-training">Self-training</a> is a loop: the model answers, a check selects, the model trains on what was kept.</li>
-      <li>With a sound check the pre-trained model went from 149 uses of the calculator in 300 to 300 in two rounds, with no examples and no right answers given.</li>
-      <li>With no selection it did not move. With a check that favoured short answers it dropped the calculator entirely after one round and got 4 sums right.</li>
-      <li>The loop improves what the check can see and nothing else: seven wrongly copied results passed the check and stayed.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>The model already used the calculator in half of its answers. A loop can only keep what the model sometimes does.</p>
+    <p>A cheap and reliable check exists for this task. For most real tasks it is difficult to find one.</p>
+    <p>Each loop ran once. Without a selection, the values vary between 142 and 151, which shows the size of the random changes.</p>
+    <p>The questions came from a program. A system that has to find its own questions is more difficult to build.</p>
   </div>
-
-  <div class="stick" data-draw="fig-selfloop" data-explain="self-training,verifier,training-text,loss"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The second loop trained the model four times on 600 of its own answers and nothing changed. Why not?</summary><p>The training text had the same mix of behaviours as the model: about half with the calculator, half without. Training makes a model more like its training text, and it was already like it.</p></details>
-  <details class="check"><summary>In the third loop, nothing told the model to stop using the calculator. How did it happen?</summary><p>The check kept short answers. An answer that calls the calculator is longer than a guess, so almost all the kept answers were guesses. Trained on guesses, the model guessed.</p></details>
-  <details class="check"><summary>The first loop ended with 300 uses of the calculator and 293 right answers. Could more rounds fix the last seven?</summary><p>No. Those answers used the calculator and then stated the result wrongly. The check accepts any answer that used the calculator, so it keeps them, and the loop keeps training on them. Fixing them needs a check that also reads the final sentence.</p></details>
-  <details class="check"><summary>You want a model to improve its own essays this way. What is missing?</summary><p>A check. For sums, "rests on a tool result" separates good from bad cheaply. For an essay, nothing comparable can be computed, and a weak stand-in, such as length or the model's own opinion of its essay, would steer the loop the way "short answers" did.</p></details>
+  <details class="check"><summary>In the second loop, the model was trained four times with its own answers, and nothing changed. Why?</summary><p>The training text had the same mixture of answers as the model. Training makes a model more similar to its text, and here it was already similar.</p></details>
+  <details class="check"><summary>The third check only asks for short answers. Why did the model stop using the calculator?</summary><p>An answer with a call is longer. Almost all short answers were guesses, so the model was trained to guess.</p></details>
+  <details class="check"><summary>The first loop ends with 293 right answers of 300. Would more rounds correct the last seven?</summary><p>No. The check accepts them because they used the calculator. Another check has to compare the final sentence with the result.</p></details>
+  <details class="check"><summary>A model should improve its essays in this way. What is missing?</summary><p>A reliable check. A simple substitute, such as the length, would lead the model in a wrong direction, as in the third loop.</p></details>
 </main>
 
 <script src="assets/selftrain.js"></script>

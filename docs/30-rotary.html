@@ -25,48 +25,73 @@
 <main>
   <p class="where">Chapter 30</p>
   <h1>Rotary positions</h1>
-  <p class="question">Chapter 4 gave every position its own learned vector. Current models have no such table. How do they know where a token is?</p>
-
-  <p>The transformer you built in chapters 4 to 6 is the design of 2017, and most of it is still what runs today. A few parts have been replaced since, quietly, in almost every model. This chapter rebuilds the one that changed most: how a model is told the order of its tokens.</p>
-  <p>Chapter 4's answer was a table. Position 0 has a vector, position 1 has another, up to position 63, and the vector of its position is added to each token before anything else happens. That works, and it has two awkward properties. The table ends: our model has no row for position 64, so it cannot be run on a longer text at all. And the table says where a token is in the window, when what language mostly needs is how far apart two tokens are. "The word just before this one" matters in the same way at position 5 and at position 50.</p>
-
-  <h2>Turn, then compare</h2>
-  <p>Attention compares a query with a key by multiplying them number by number and adding up (chapter 5). The newer design leaves the token alone and changes that comparison. Just before comparing, it turns the query by an angle that depends on the query's position, and turns the key by an angle that depends on the key's position. Turning means what it means on paper: take two of the vector's numbers as a point, and rotate the point around the origin.</p>
-  <h3>By hand</h3>
-  <p>Take a query and a key that are both the point (1, 0), and turn each by half a radian for every position.</p>
+  <p>A transformer has to know the order of its tokens. In chapter 4, every position had its own learned vector, stored in a table. Most current models use another method. They turn the queries and keys by an angle that depends on the position. This chapter explains the method, builds it into our model and compares it with the table.</p>
+  
+  <h2>Why the table is awkward</h2>
+  <p>The table of our model has 64 rows, one for each position. A text with 65 characters has no row for its last character, so the model cannot read it.</p>
+  <p>The table also describes places, and language mostly depends on distances. "The word just before this one" has the same meaning at position 5 and at position 50.</p>
+  <figure class="fig"><svg viewBox="0 0 400 150" role="img" aria-labelledby="sv-distance" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-distance">Two pairs of neighbouring tokens: positions 4 and 5, and positions 49 and 50. The distance is one in both cases.</title><rect x="14" y="62" width="38" height="34" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="33" y="84" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:400">3</text><rect x="57" y="62" width="38" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="76" y="84" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">4</text><rect x="100" y="62" width="38" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="119" y="84" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">5</text><rect x="143" y="62" width="38" height="34" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="162" y="84" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:400">6</text><polyline points="76.0,56.0 76.0,44.0 119.0,44.0 119.0,56.0" fill="none" stroke="var(--prob)" stroke-width="2" stroke-linejoin="round"/><text x="97.5" y="34" text-anchor="middle" style="fill:var(--prob);font-size:13px;font-weight:600">distance 1</text><rect x="214" y="62" width="38" height="34" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="233" y="84" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:400">48</text><rect x="257" y="62" width="38" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="276" y="84" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">49</text><rect x="300" y="62" width="38" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.3" stroke="var(--fwd)" stroke-width="1.5"/><text x="319" y="84" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">50</text><rect x="343" y="62" width="38" height="34" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="362" y="84" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:400">51</text><polyline points="276.0,56.0 276.0,44.0 319.0,44.0 319.0,56.0" fill="none" stroke="var(--prob)" stroke-width="2" stroke-linejoin="round"/><text x="297.5" y="34" text-anchor="middle" style="fill:var(--prob);font-size:13px;font-weight:600">distance 1</text><text x="200" y="84" text-anchor="middle" style="fill:var(--muted);font-size:16px;font-weight:400">…</text><text x="14" y="122" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">positions in the text</text></svg><figcaption><b>The same distance at two places.</b> The model should treat both pairs in the same way.</figcaption></figure>
+  <p>With a table, the model has to learn this separately for each position.</p>
+  
+  <h2>Turn the query and the key</h2>
+  <p>Attention compares a query with a key by a dot product (chapter 5). Two numbers of a vector can be drawn as an arrow. The new method turns this arrow before the comparison. The angle grows with the position.</p>
+  <figure class="fig" id="fig-turn">
+    <svg class="wide-art" viewBox="0 0 760 220" role="img" aria-labelledby="f30a">
+      <title id="f30a">Two pairs of arrows. In each pair the query is turned further than the key by the same amount, because the two tokens are two positions apart. The pairs point in different directions, and the angle between the arrows is the same.</title>
+      <g transform="translate(170,120)"><circle r="78" class="bx-soft"/><line x1="0" y1="0" x2="-62" y2="-47" class="ln-fwd"/><line x1="0" y1="0" x2="6" y2="-78" class="ln"/><text x="-74" y="-54" text-anchor="end" class="t-small t-fwd">query, position 5</text><text x="14" y="-84" class="t-small">key, position 3</text><text x="0" y="104" text-anchor="middle" class="t-small t-muted">angle between them: 1.0</text></g>
+      <g transform="translate(560,120)"><circle r="78" class="bx-soft"/><line x1="0" y1="0" x2="-16" y2="76" class="ln-fwd"/><line x1="0" y1="0" x2="-73" y2="27" class="ln"/><text x="-10" y="96" class="t-small t-fwd">query, position 9</text><text x="-80" y="24" text-anchor="end" class="t-small">key, position 7</text><text x="0" y="-88" text-anchor="middle" class="t-small t-muted">angle between them: 1.0</text></g>
+      <text x="365" y="124" text-anchor="middle" class="t-big">same score</text>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 420" style="min-width:0;max-width:540px;margin:0 auto;display:block"><circle cx="150" cy="100" r="76" fill="none" stroke="var(--muted)" stroke-width="1.5"/><polyline points="152.1,70.1 150.2,70.0 148.4,70.0 146.5,70.2 144.7,70.5 142.8,70.9 141.0,71.4 139.2,72.0 137.5,72.7 135.8,73.6 134.2,74.5 132.6,75.5 131.2,76.7 129.7,77.9 128.4,79.2 127.1,80.6 126.0,82.0" fill="none" stroke="var(--prob)" stroke-width="2.5" stroke-linejoin="round"/><line x1="150" y1="100" x2="96.3234" y2="59.9024" stroke="var(--fwd)" stroke-width="2.8"/><path d="M92.3,56.9 L96.0,64.0 L100.2,58.4 z" fill="var(--fwd)"/><line x1="150" y1="100" x2="154.739" y2="33.1678" stroke="var(--ink)" stroke-width="2.8"/><path d="M155.1,28.2 L151.1,35.1 L158.1,35.6 z" fill="var(--ink)"/><text x="248" y="78" text-anchor="start" style="fill:var(--fwd);font-size:13px;font-weight:600">query, position 5</text><text x="248" y="100" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">key, position 3</text><text x="248" y="122" text-anchor="start" style="fill:var(--prob);font-size:13px;font-weight:600">angle between: 1.0</text><circle cx="150" cy="300" r="76" fill="none" stroke="var(--muted)" stroke-width="1.5"/><polyline points="121.9,310.5 122.6,312.3 123.4,313.9 124.4,315.6 125.4,317.1 126.5,318.7 127.7,320.1 129.0,321.4 130.4,322.7 131.8,323.9 133.4,325.0 135.0,326.0 136.6,326.8 138.3,327.6 140.1,328.3 141.9,328.9 143.7,329.3" fill="none" stroke="var(--prob)" stroke-width="2.5" stroke-linejoin="round"/><line x1="150" y1="300" x2="135.877" y2="365.495" stroke="var(--fwd)" stroke-width="2.8"/><path d="M134.8,370.4 L139.7,364.1 L132.9,362.6 z" fill="var(--fwd)"/><line x1="150" y1="300" x2="87.2574" y2="323.502" stroke="var(--ink)" stroke-width="2.8"/><path d="M82.6,325.3 L90.5,326.0 L88.1,319.5 z" fill="var(--ink)"/><text x="248" y="278" text-anchor="start" style="fill:var(--fwd);font-size:13px;font-weight:600">query, position 9</text><text x="248" y="300" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">key, position 7</text><text x="248" y="322" text-anchor="start" style="fill:var(--prob);font-size:13px;font-weight:600">angle between: 1.0</text><text x="150" y="408" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650">the score is the same</text></svg></div>
+    <figcaption><b>Two pairs, both two positions apart.</b> The arrows of the second pair have turned further. The angle between them is the same.</figcaption>
+  </figure>
+  <p>This method is called <dfn>rotary positions</dfn>. The token vector itself is not changed, and nothing is added to it.</p>
+  
+  <h2>Calculate the score</h2>
+  <p>The query and the key are both (1, 0). Each position turns them by 0.5 radians, which is about 29 degrees.</p>
   <div class="scroll"><table class="mini">
     <tr><th></th><th>Position</th><th>Turned by</th><th>Becomes</th></tr>
     <tr><td>Query</td><td class="mono">5</td><td class="mono">2.5</td><td class="mono">(&minus;0.80, 0.60)</td></tr>
     <tr><td>Key</td><td class="mono">3</td><td class="mono">1.5</td><td class="mono">(0.07, 1.00)</td></tr>
   </table></div>
-  <div class="eq">score = (&minus;0.80 &times; 0.07) + (0.60 &times; 1.00) = 0.54</div>
-  <p>Now move both four places along, to positions 9 and 7. The query is turned by 4.5 and the key by 3.5. They point somewhere else entirely, and the score is again 0.54. It has to be: the score of two arrows of length 1 is the cosine of the angle between them, and that angle is the difference of the two turns, 1.0, in both cases. Two positions apart gives the same score wherever the pair sits.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Rotary positions</dfn> tell a model the order of its tokens by turning each query and key by an angle proportional to its position. The comparison of the two then depends on how far apart they are, and nothing is added to the token itself.</p>
-  </div>
-
-  <figure class="fig" id="fig-turn">
-    <svg viewBox="0 0 760 220" role="img" aria-labelledby="f30a">
-      <title id="f30a">Two pairs of arrows. In each pair the query is turned further than the key by the same amount, because the two tokens are two positions apart. The pairs point in different directions, and the angle between the arrows is the same.</title>
-      <g transform="translate(170,120)"><circle r="78" class="bx-soft"/><line x1="0" y1="0" x2="-62" y2="-47" class="ln-fwd"/><line x1="0" y1="0" x2="6" y2="-78" class="ln"/><text x="-74" y="-54" text-anchor="end" class="t-small t-fwd">query, position 5</text><text x="14" y="-84" class="t-small">key, position 3</text><text x="0" y="104" text-anchor="middle" class="t-small t-muted">angle between them: 1.0</text></g>
-      <g transform="translate(560,120)"><circle r="78" class="bx-soft"/><line x1="0" y1="0" x2="-16" y2="76" class="ln-fwd"/><line x1="0" y1="0" x2="-73" y2="27" class="ln"/><text x="-10" y="96" class="t-small t-fwd">query, position 9</text><text x="-80" y="24" text-anchor="end" class="t-small">key, position 7</text><text x="0" y="-88" text-anchor="middle" class="t-small t-muted">angle between them: 1.0</text></g>
-      <text x="365" y="124" text-anchor="middle" class="t-big">same score</text>
-    </svg>
-    <figcaption><b>Two positions apart, twice.</b> The arrows have turned, the angle between them has not, and the angle is all the score depends on.</figcaption>
-  </figure>
-
+  <p>The score is (−0.80 × 0.07) + (0.60 × 1.00) = 0.54.</p>
+  <p>At positions 9 and 7, the angles are 4.5 and 3.5. The arrows point in other directions, but the difference of the angles is again 1.0. The score is again 0.54.</p>
+  <p>For arrows of length 1, the dot product is the cosine of the angle between them. This angle depends only on the distance of the two positions.</p>
+  
+  <h2>Turn two arrows</h2>
+  <p>First move the query and the key by the same number of positions. Then change the distance between them. Do the same with the slow pair.</p>
   <section class="bench" id="w-turn">
     <h3>Turn two arrows</h3>
-    <p class="try"><b>Try this.</b> Put the query at 10 and the key at 7 and note the score. Move both along by the same amount. Then change the distance between them. Last, switch to the slow pair and repeat.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> Moving both by the same amount spins the arrows and leaves the score untouched. Changing the distance changes it. With the fast pair the score swings between +1 and &minus;1 within a few positions, so it tells near neighbours apart and repeats itself for distant ones. With the slow pair it barely moves between neighbours and changes steadily over the whole window. A model uses many pairs at different speeds at once, like the hands of a clock: the fast ones for fine distinctions, the slow ones for far ones.</p>
-
+  <p>With equal movement, the score does not change. With the fast pair, it goes up and down within a few positions. With the slow pair, neighbours have almost the same score, and distant positions differ.</p>
+  
+  <h2>Many pairs with different speeds</h2>
+  <p>A fast pair separates neighbours but returns to the same angle after a few positions. A slow pair does not repeat within the window, but it hardly separates neighbours. A model therefore uses several speeds.</p>
+  <figure class="fig"><svg viewBox="0 0 400 344" role="img" aria-labelledby="sv-speeds" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-speeds">The score of two tokens against their distance from 0 to 64 for four pairs. The first pair repeats about every 6 positions, the third every 29, the fifth every 135, and the seventh changes only from 1 to 0.8.</title><text x="14" y="20" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">pair 1: repeats after 6 positions</text><line x1="14" y1="48" x2="386" y2="48" stroke="var(--line)" stroke-width="1"/><polyline points="14.0,28.0 15.4,28.6 16.9,30.4 18.4,33.4 19.8,37.2 21.2,41.7 22.7,46.6 24.1,51.6 25.6,56.3 27.0,60.6 28.5,64.0 29.9,66.5 31.4,67.8 32.8,67.9 34.3,66.7 35.8,64.4 37.2,61.1 38.6,56.9 40.1,52.2 41.5,47.2 43.0,42.3 44.5,37.8 45.9,33.8 47.4,30.8 48.8,28.8 50.2,28.0 51.7,28.5 53.1,30.1 54.6,32.9 56.0,36.6 57.5,41.1 58.9,45.9 60.4,50.9 61.9,55.7 63.3,60.0 64.8,63.6 66.2,66.2 67.7,67.7 69.1,67.9 70.5,67.0 72.0,64.8 73.4,61.6 74.9,57.5 76.3,52.9 77.8,47.9 79.2,43.0 80.7,38.3 82.1,34.3 83.6,31.1 85.0,29.0 86.5,28.0 88.0,28.3 89.4,29.9 90.8,32.5 92.3,36.1 93.8,40.4 95.2,45.3 96.6,50.3 98.1,55.1 99.5,59.5 101.0,63.2 102.5,65.9 103.9,67.6 105.3,68.0 106.8,67.2 108.2,65.1 109.7,62.0 111.1,58.1 112.6,53.5 114.0,48.6 115.5,43.6 117.0,38.9 118.4,34.8 119.8,31.5 121.3,29.2 122.8,28.1 124.2,28.2 125.6,29.6 127.1,32.1 128.6,35.6 130.0,39.8 131.4,44.6 132.9,49.6 134.3,54.5 135.8,59.0 137.2,62.8 138.7,65.6 140.1,67.4 141.6,68.0 143.0,67.3 144.5,65.5 145.9,62.5 147.4,58.7 148.8,54.1 150.3,49.2 151.8,44.3 153.2,39.5 154.7,35.3 156.1,31.9 157.5,29.4 159.0,28.2 160.4,28.1 161.9,29.3 163.3,31.7 164.8,35.1 166.2,39.2 167.7,44.0 169.2,48.9 170.6,53.8 172.0,58.4 173.5,62.3 174.9,65.3 176.4,67.3 177.8,68.0 179.3,67.5 180.8,65.8 182.2,63.0 183.7,59.2 185.1,54.8 186.5,49.9 188.0,44.9 189.4,40.1 190.9,35.8 192.3,32.3 193.8,29.7 195.2,28.3 196.7,28.1 198.2,29.1 199.6,31.3 201.0,34.6 202.5,38.6 203.9,43.3 205.4,48.3 206.8,53.2 208.3,57.8 209.8,61.8 211.2,65.0 212.7,67.1 214.1,68.0 215.5,67.6 217.0,66.1 218.4,63.4 219.9,59.8 221.3,55.4 222.8,50.6 224.2,45.6 225.7,40.7 227.2,36.4 228.6,32.7 230.0,30.0 231.5,28.4 232.9,28.0 234.4,28.9 235.8,31.0 237.3,34.1 238.8,38.1 240.2,42.7 241.7,47.6 243.1,52.6 244.5,57.2 246.0,61.3 247.4,64.6 248.9,66.9 250.3,67.9 251.8,67.7 253.2,66.3 254.7,63.8 256.1,60.3 257.6,56.0 259.0,51.2 260.5,46.2 261.9,41.4 263.4,36.9 264.9,33.1 266.3,30.3 267.8,28.5 269.2,28.0 270.6,28.7 272.1,30.6 273.6,33.6 275.0,37.5 276.4,42.0 277.9,46.9 279.3,51.9 280.8,56.6 282.2,60.8 283.7,64.2 285.1,66.6 286.6,67.8 288.1,67.8 289.5,66.6 290.9,64.2 292.4,60.8 293.8,56.6 295.3,51.9 296.8,46.9 298.2,42.0 299.6,37.5 301.1,33.6 302.6,30.6 304.0,28.7 305.4,28.0 306.9,28.5 308.3,30.3 309.8,33.2 311.2,36.9 312.7,41.4 314.1,46.3 315.6,51.3 317.1,56.0 318.5,60.3 319.9,63.8 321.4,66.4 322.8,67.8 324.3,67.9 325.8,66.8 327.2,64.6 328.6,61.3 330.1,57.2 331.6,52.5 333.0,47.6 334.4,42.6 335.9,38.0 337.3,34.0 338.8,30.9 340.2,28.9 341.7,28.0 343.1,28.4 344.6,30.0 346.1,32.7 347.5,36.4 348.9,40.8 350.4,45.6 351.8,50.6 353.3,55.4 354.8,59.8 356.2,63.4 357.6,66.1 359.1,67.6 360.6,68.0 362.0,67.0 363.4,64.9 364.9,61.8 366.3,57.8 367.8,53.2 369.2,48.2 370.7,43.3 372.1,38.6 373.6,34.5 375.1,31.3 376.5,29.1 377.9,28.1 379.4,28.3 380.8,29.7 382.3,32.3 383.8,35.9 385.2,40.2" fill="none" stroke="var(--fwd)" stroke-width="2.2" stroke-linejoin="round"/><text x="14" y="96" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">pair 3: repeats after 29</text><line x1="14" y1="124" x2="386" y2="124" stroke="var(--line)" stroke-width="1"/><polyline points="14.0,104.0 15.4,104.0 16.9,104.1 18.4,104.3 19.8,104.5 21.2,104.7 22.7,105.0 24.1,105.4 25.6,105.8 27.0,106.3 28.5,106.8 29.9,107.4 31.4,108.0 32.8,108.7 34.3,109.4 35.8,110.2 37.2,111.0 38.6,111.8 40.1,112.7 41.5,113.6 43.0,114.5 44.5,115.5 45.9,116.5 47.4,117.5 48.8,118.5 50.2,119.6 51.7,120.6 53.1,121.7 54.6,122.7 56.0,123.8 57.5,124.9 58.9,126.0 60.4,127.0 61.9,128.1 63.3,129.2 64.8,130.2 66.2,131.2 67.7,132.2 69.1,133.2 70.5,134.1 72.0,135.0 73.4,135.9 74.9,136.8 76.3,137.6 77.8,138.3 79.2,139.1 80.7,139.8 82.1,140.4 83.6,141.0 85.0,141.5 86.5,142.0 88.0,142.5 89.4,142.8 90.8,143.2 92.3,143.5 93.8,143.7 95.2,143.8 96.6,143.9 98.1,144.0 99.5,144.0 101.0,143.9 102.5,143.8 103.9,143.6 105.3,143.4 106.8,143.1 108.2,142.7 109.7,142.3 111.1,141.9 112.6,141.3 114.0,140.8 115.5,140.2 117.0,139.5 118.4,138.8 119.8,138.1 121.3,137.3 122.8,136.5 124.2,135.6 125.6,134.7 127.1,133.8 128.6,132.8 130.0,131.9 131.4,130.9 132.9,129.8 134.3,128.8 135.8,127.7 137.2,126.7 138.7,125.6 140.1,124.5 141.6,123.5 143.0,122.4 144.5,121.3 145.9,120.2 147.4,119.2 148.8,118.2 150.3,117.1 151.8,116.1 153.2,115.2 154.7,114.2 156.1,113.3 157.5,112.4 159.0,111.5 160.4,110.7 161.9,109.9 163.3,109.2 164.8,108.5 166.2,107.8 167.7,107.2 169.2,106.6 170.6,106.1 172.0,105.7 173.5,105.3 174.9,104.9 176.4,104.6 177.8,104.4 179.3,104.2 180.8,104.1 182.2,104.0 183.7,104.0 185.1,104.1 186.5,104.2 188.0,104.3 189.4,104.5 190.9,104.8 192.3,105.2 193.8,105.5 195.2,106.0 196.7,106.5 198.2,107.0 199.6,107.6 201.0,108.3 202.5,108.9 203.9,109.7 205.4,110.5 206.8,111.3 208.3,112.1 209.8,113.0 211.2,113.9 212.7,114.9 214.1,115.8 215.5,116.8 217.0,117.8 218.4,118.9 219.9,119.9 221.3,121.0 222.8,122.0 224.2,123.1 225.7,124.2 227.2,125.3 228.6,126.3 230.0,127.4 231.5,128.5 232.9,129.5 234.4,130.5 235.8,131.5 237.3,132.5 238.8,133.5 240.2,134.4 241.7,135.3 243.1,136.2 244.5,137.0 246.0,137.8 247.4,138.6 248.9,139.3 250.3,140.0 251.8,140.6 253.2,141.2 254.7,141.7 256.1,142.2 257.6,142.6 259.0,143.0 260.5,143.3 261.9,143.5 263.4,143.7 264.9,143.9 266.3,144.0 267.8,144.0 269.2,144.0 270.6,143.9 272.1,143.7 273.6,143.5 275.0,143.3 276.4,143.0 277.9,142.6 279.3,142.2 280.8,141.7 282.2,141.2 283.7,140.6 285.1,140.0 286.6,139.3 288.1,138.6 289.5,137.8 290.9,137.0 292.4,136.2 293.8,135.3 295.3,134.4 296.8,133.5 298.2,132.5 299.6,131.5 301.1,130.5 302.6,129.5 304.0,128.4 305.4,127.4 306.9,126.3 308.3,125.2 309.8,124.2 311.2,123.1 312.7,122.0 314.1,120.9 315.6,119.9 317.1,118.8 318.5,117.8 319.9,116.8 321.4,115.8 322.8,114.8 324.3,113.9 325.8,113.0 327.2,112.1 328.6,111.2 330.1,110.4 331.6,109.7 333.0,108.9 334.4,108.2 335.9,107.6 337.3,107.0 338.8,106.5 340.2,106.0 341.7,105.5 343.1,105.1 344.6,104.8 346.1,104.5 347.5,104.3 348.9,104.2 350.4,104.0 351.8,104.0 353.3,104.0 354.8,104.1 356.2,104.2 357.6,104.4 359.1,104.6 360.6,104.9 362.0,105.3 363.4,105.7 364.9,106.2 366.3,106.7 367.8,107.2 369.2,107.8 370.7,108.5 372.1,109.2 373.6,109.9 375.1,110.7 376.5,111.5 377.9,112.4 379.4,113.3 380.8,114.2 382.3,115.2 383.8,116.2 385.2,117.2" fill="none" stroke="var(--fwd)" stroke-width="2.2" stroke-linejoin="round"/><text x="14" y="172" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">pair 5: repeats after 135</text><line x1="14" y1="200" x2="386" y2="200" stroke="var(--line)" stroke-width="1"/><polyline points="14.0,180.0 15.4,180.0 16.9,180.0 18.4,180.0 19.8,180.0 21.2,180.0 22.7,180.0 24.1,180.1 25.6,180.1 27.0,180.1 28.5,180.1 29.9,180.2 31.4,180.2 32.8,180.2 34.3,180.3 35.8,180.3 37.2,180.3 38.6,180.4 40.1,180.4 41.5,180.5 43.0,180.5 44.5,180.6 45.9,180.6 47.4,180.7 48.8,180.8 50.2,180.8 51.7,180.9 53.1,181.0 54.6,181.0 56.0,181.1 57.5,181.2 58.9,181.3 60.4,181.4 61.9,181.4 63.3,181.5 64.8,181.6 66.2,181.7 67.7,181.8 69.1,181.9 70.5,182.0 72.0,182.1 73.4,182.2 74.9,182.3 76.3,182.4 77.8,182.6 79.2,182.7 80.7,182.8 82.1,182.9 83.6,183.0 85.0,183.1 86.5,183.3 88.0,183.4 89.4,183.5 90.8,183.7 92.3,183.8 93.8,183.9 95.2,184.1 96.6,184.2 98.1,184.4 99.5,184.5 101.0,184.7 102.5,184.8 103.9,185.0 105.3,185.1 106.8,185.3 108.2,185.4 109.7,185.6 111.1,185.7 112.6,185.9 114.0,186.1 115.5,186.2 117.0,186.4 118.4,186.6 119.8,186.8 121.3,186.9 122.8,187.1 124.2,187.3 125.6,187.5 127.1,187.6 128.6,187.8 130.0,188.0 131.4,188.2 132.9,188.4 134.3,188.6 135.8,188.8 137.2,189.0 138.7,189.2 140.1,189.4 141.6,189.6 143.0,189.8 144.5,190.0 145.9,190.2 147.4,190.4 148.8,190.6 150.3,190.8 151.8,191.0 153.2,191.2 154.7,191.4 156.1,191.6 157.5,191.8 159.0,192.0 160.4,192.2 161.9,192.4 163.3,192.7 164.8,192.9 166.2,193.1 167.7,193.3 169.2,193.5 170.6,193.8 172.0,194.0 173.5,194.2 174.9,194.4 176.4,194.6 177.8,194.9 179.3,195.1 180.8,195.3 182.2,195.5 183.7,195.8 185.1,196.0 186.5,196.2 188.0,196.5 189.4,196.7 190.9,196.9 192.3,197.1 193.8,197.4 195.2,197.6 196.7,197.8 198.2,198.1 199.6,198.3 201.0,198.5 202.5,198.8 203.9,199.0 205.4,199.2 206.8,199.5 208.3,199.7 209.8,199.9 211.2,200.1 212.7,200.4 214.1,200.6 215.5,200.8 217.0,201.1 218.4,201.3 219.9,201.5 221.3,201.8 222.8,202.0 224.2,202.2 225.7,202.5 227.2,202.7 228.6,202.9 230.0,203.2 231.5,203.4 232.9,203.6 234.4,203.8 235.8,204.1 237.3,204.3 238.8,204.5 240.2,204.7 241.7,205.0 243.1,205.2 244.5,205.4 246.0,205.6 247.4,205.9 248.9,206.1 250.3,206.3 251.8,206.5 253.2,206.7 254.7,207.0 256.1,207.2 257.6,207.4 259.0,207.6 260.5,207.8 261.9,208.0 263.4,208.2 264.9,208.5 266.3,208.7 267.8,208.9 269.2,209.1 270.6,209.3 272.1,209.5 273.6,209.7 275.0,209.9 276.4,210.1 277.9,210.3 279.3,210.5 280.8,210.7 282.2,210.9 283.7,211.1 285.1,211.3 286.6,211.5 288.1,211.7 289.5,211.8 290.9,212.0 292.4,212.2 293.8,212.4 295.3,212.6 296.8,212.8 298.2,212.9 299.6,213.1 301.1,213.3 302.6,213.5 304.0,213.6 305.4,213.8 306.9,214.0 308.3,214.1 309.8,214.3 311.2,214.5 312.7,214.6 314.1,214.8 315.6,214.9 317.1,215.1 318.5,215.2 319.9,215.4 321.4,215.5 322.8,215.7 324.3,215.8 325.8,216.0 327.2,216.1 328.6,216.2 330.1,216.4 331.6,216.5 333.0,216.6 334.4,216.8 335.9,216.9 337.3,217.0 338.8,217.1 340.2,217.2 341.7,217.4 343.1,217.5 344.6,217.6 346.1,217.7 347.5,217.8 348.9,217.9 350.4,218.0 351.8,218.1 353.3,218.2 354.8,218.3 356.2,218.4 357.6,218.5 359.1,218.6 360.6,218.7 362.0,218.7 363.4,218.8 364.9,218.9 366.3,219.0 367.8,219.0 369.2,219.1 370.7,219.2 372.1,219.2 373.6,219.3 375.1,219.4 376.5,219.4 377.9,219.5 379.4,219.5 380.8,219.6 382.3,219.6 383.8,219.7 385.2,219.7" fill="none" stroke="var(--fwd)" stroke-width="2.2" stroke-linejoin="round"/><text x="14" y="248" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">pair 7: repeats after 628</text><line x1="14" y1="276" x2="386" y2="276" stroke="var(--line)" stroke-width="1"/><polyline points="14.0,256.0 15.4,256.0 16.9,256.0 18.4,256.0 19.8,256.0 21.2,256.0 22.7,256.0 24.1,256.0 25.6,256.0 27.0,256.0 28.5,256.0 29.9,256.0 31.4,256.0 32.8,256.0 34.3,256.0 35.8,256.0 37.2,256.0 38.6,256.0 40.1,256.0 41.5,256.0 43.0,256.0 44.5,256.0 45.9,256.0 47.4,256.0 48.8,256.0 50.2,256.0 51.7,256.0 53.1,256.0 54.6,256.0 56.0,256.1 57.5,256.1 58.9,256.1 60.4,256.1 61.9,256.1 63.3,256.1 64.8,256.1 66.2,256.1 67.7,256.1 69.1,256.1 70.5,256.1 72.0,256.1 73.4,256.1 74.9,256.1 76.3,256.1 77.8,256.1 79.2,256.1 80.7,256.1 82.1,256.1 83.6,256.1 85.0,256.1 86.5,256.2 88.0,256.2 89.4,256.2 90.8,256.2 92.3,256.2 93.8,256.2 95.2,256.2 96.6,256.2 98.1,256.2 99.5,256.2 101.0,256.2 102.5,256.2 103.9,256.2 105.3,256.2 106.8,256.3 108.2,256.3 109.7,256.3 111.1,256.3 112.6,256.3 114.0,256.3 115.5,256.3 117.0,256.3 118.4,256.3 119.8,256.3 121.3,256.3 122.8,256.4 124.2,256.4 125.6,256.4 127.1,256.4 128.6,256.4 130.0,256.4 131.4,256.4 132.9,256.4 134.3,256.4 135.8,256.4 137.2,256.4 138.7,256.5 140.1,256.5 141.6,256.5 143.0,256.5 144.5,256.5 145.9,256.5 147.4,256.5 148.8,256.5 150.3,256.5 151.8,256.6 153.2,256.6 154.7,256.6 156.1,256.6 157.5,256.6 159.0,256.6 160.4,256.6 161.9,256.6 163.3,256.7 164.8,256.7 166.2,256.7 167.7,256.7 169.2,256.7 170.6,256.7 172.0,256.7 173.5,256.8 174.9,256.8 176.4,256.8 177.8,256.8 179.3,256.8 180.8,256.8 182.2,256.8 183.7,256.8 185.1,256.9 186.5,256.9 188.0,256.9 189.4,256.9 190.9,256.9 192.3,256.9 193.8,257.0 195.2,257.0 196.7,257.0 198.2,257.0 199.6,257.0 201.0,257.0 202.5,257.0 203.9,257.1 205.4,257.1 206.8,257.1 208.3,257.1 209.8,257.1 211.2,257.1 212.7,257.2 214.1,257.2 215.5,257.2 217.0,257.2 218.4,257.2 219.9,257.2 221.3,257.3 222.8,257.3 224.2,257.3 225.7,257.3 227.2,257.3 228.6,257.4 230.0,257.4 231.5,257.4 232.9,257.4 234.4,257.4 235.8,257.4 237.3,257.5 238.8,257.5 240.2,257.5 241.7,257.5 243.1,257.5 244.5,257.6 246.0,257.6 247.4,257.6 248.9,257.6 250.3,257.6 251.8,257.7 253.2,257.7 254.7,257.7 256.1,257.7 257.6,257.7 259.0,257.8 260.5,257.8 261.9,257.8 263.4,257.8 264.9,257.8 266.3,257.9 267.8,257.9 269.2,257.9 270.6,257.9 272.1,257.9 273.6,258.0 275.0,258.0 276.4,258.0 277.9,258.0 279.3,258.1 280.8,258.1 282.2,258.1 283.7,258.1 285.1,258.1 286.6,258.2 288.1,258.2 289.5,258.2 290.9,258.2 292.4,258.3 293.8,258.3 295.3,258.3 296.8,258.3 298.2,258.4 299.6,258.4 301.1,258.4 302.6,258.4 304.0,258.4 305.4,258.5 306.9,258.5 308.3,258.5 309.8,258.5 311.2,258.6 312.7,258.6 314.1,258.6 315.6,258.6 317.1,258.7 318.5,258.7 319.9,258.7 321.4,258.7 322.8,258.8 324.3,258.8 325.8,258.8 327.2,258.8 328.6,258.9 330.1,258.9 331.6,258.9 333.0,258.9 334.4,259.0 335.9,259.0 337.3,259.0 338.8,259.1 340.2,259.1 341.7,259.1 343.1,259.1 344.6,259.2 346.1,259.2 347.5,259.2 348.9,259.2 350.4,259.3 351.8,259.3 353.3,259.3 354.8,259.4 356.2,259.4 357.6,259.4 359.1,259.4 360.6,259.5 362.0,259.5 363.4,259.5 364.9,259.5 366.3,259.6 367.8,259.6 369.2,259.6 370.7,259.7 372.1,259.7 373.6,259.7 375.1,259.8 376.5,259.8 377.9,259.8 379.4,259.8 380.8,259.9 382.3,259.9 383.8,259.9 385.2,260.0" fill="none" stroke="var(--fwd)" stroke-width="2.2" stroke-linejoin="round"/><text x="14" y="318" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">0</text><text x="106.8" y="318" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">16</text><text x="199.6" y="318" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">32</text><text x="292.4" y="318" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">48</text><text x="385.2" y="318" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">64</text><text x="200" y="338" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">distance between the two tokens</text></svg><figcaption><b>Four of the 12 pairs in our model.</b> The height is the score of two tokens at this distance.</figcaption></figure>
+  <p>A clock works in the same way. The minute hand shows small differences, and the hour hand shows large ones.</p>
+  <p>In our model, each head uses vectors with 24 numbers, which are 12 pairs. The angles are fixed and are not learned.</p>
+  
+  <h2>The new model needs fewer weights</h2>
+  <p>The model of chapter 7 was trained again with the same text and the same 5,000 steps. A third version has no information about positions at all. The numbers are losses, so a lower value is better.</p>
+  <figure class="fig"><svg viewBox="0 0 400 170" role="img" aria-labelledby="sv-posloss" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-posloss">Losses: table 1.602 with 345,504 weights, rotary 1.566 with 339,360 weights, no positions 1.767.</title><text x="14" y="24" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">table (chapter 7)</text><text x="14" y="42" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">345,504 weights</text><rect x="150" y="10" width="168.21" height="34" rx="3" fill="var(--muted)" fill-opacity="0.85"/><text x="326.21" y="33" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">1.602</text><text x="14" y="76" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">rotary positions</text><text x="14" y="94" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">339,360 weights</text><rect x="150" y="62" width="164.43" height="34" rx="3" fill="var(--fwd)" fill-opacity="0.85"/><text x="322.43" y="85" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">1.566</text><text x="14" y="128" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">no positions</text><text x="14" y="146" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">339,360 weights</text><rect x="150" y="114" width="185.535" height="34" rx="3" fill="var(--grad)" fill-opacity="0.85"/><text x="343.535" y="137" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">1.767</text></svg><figcaption><b>Loss with 64 characters, as in the training.</b></figcaption></figure>
+  <p>Rotary positions are as good as the table, because the difference of 0.04 is close to the uncertainty of 0.03. They need 6,144 weights fewer.</p>
+  <p>Without positions the loss is clearly higher. This model knows which characters came before, but not in which order.</p>
+  
+  <h2>Longer texts are possible, but not good</h2>
+  <p>The rotary model can read more than 64 characters, because an angle can be calculated for every position.</p>
+  <table class="mini"><tr><th>Characters</th><th>Table</th><th>Rotary</th><th>No positions</th></tr><tr><td>32</td><td>1.663</td><td>1.636</td><td>1.800</td></tr><tr><td>64, as in the training</td><td>1.602</td><td>1.566</td><td>1.767</td></tr><tr><td>128</td><td>not possible</td><td>2.850</td><td>2.205</td></tr><tr><td>256</td><td>not possible</td><td>3.465</td><td>3.607</td></tr></table>
+  <p>At 128 characters, its loss rises from 1.566 to 2.850. During the training it never saw two characters that were 100 positions apart.</p>
+  <p>A model works well only at lengths that it was trained with. The method removes the fixed limit, but it does not replace this training.</p>
+  
+  <h2>Three other changes since 2017</h2>
+  <p>Our transformer follows the design of 2017. Most current models differ in three more parts.</p>
+  <table class="mini"><tr><th>Part</th><th>2017</th><th>Today</th></tr><tr><td>normalisation (chapter 6)</td><td>subtracts the mean, divides by the spread</td><td>only divides</td></tr><tr><td>keys and values (chapter 5)</td><td>separate for each head</td><td>shared by groups of heads, so the KV cache is smaller</td></tr><tr><td>MLP (chapter 6)</td><td>one widened copy with a curve</td><td>two widened copies, multiplied with each other</td></tr></table>
+  <p>The structure stays the same. Tokens become vectors, attention exchanges information, the MLP changes each vector, and the last vector gives the next token.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>Turn a query and a key that are not of length 1, with a fast pair that turns a quarter of a full turn for every position. A quarter turn needs no cosines: it sends the point (a, b) to (&minus;b, a). The score is the two turned vectors multiplied number by number and added up.</p>
-    <p class="predict"><b>Predict first.</b> The steps end with the query five positions after the key. Will this fast pair give that distance a score of its own, different from every shorter one? Write your guess down.</p>
+    <p>Turn a query and a key that are longer than 1. The pair is fast and makes a quarter turn at each position. A quarter turn needs no cosines: it sends the point (a, b) to (&minus;b, a). The score is the two turned vectors multiplied number by number and added up.</p>
+    <p class="predict"><b>Estimate first.</b> Does this fast pair give the distance 5 a score that differs from all shorter distances?</p>
     <pre class="code" data-lang="text">query  (2, 1)
 key    (1, 1)
 turn   a quarter turn per position</pre>
@@ -83,13 +108,34 @@ turn   a quarter turn per position</pre>
         <li>Query at 2: (&minus;2, &minus;1), score = &minus;2 &minus; 1 = &minus;3. Query at 3: (1, &minus;2), score = 1 &minus; 2 = &minus;1. With both unturned, at distance 0, the score is 2 + 1 = 3. So distances 0, 1, 2, 3 give 3, 1, &minus;3, &minus;1: each distance its own score.</li>
         <li>Five quarter turns are one full turn and one quarter, so the query is (&minus;1, 2) again, exactly as at position 1, and the score is 1: the same as distance 1. After four positions this pair has come all the way round, and distance 4 gives 3, the score of distance 0.</li>
       </ol>
-      <p>Your prediction: no, distance 5 scores 1, the same as distance 1. This fast pair tells distances 0 to 3 apart and nothing beyond: to it, 5 looks like 1. That is the job of the slow pairs, which have not yet come round when the fast ones repeat.</p>
+      <p>The distance 5 has the score 1, the same as the distance 1. This pair separates the distances 0 to 3 and repeats after that. The slower pairs separate the longer distances.</p>
     </details>
   </section>
-
-  <h2>In the model</h2>
-  <p>A vector of 24 numbers is treated as 12 pairs, each turning at its own speed. The whole change to chapter 5's attention is one line.</p>
-  <pre class="code" data-src="ch30_rotary.py#turn">def angles(T, hd, base=10000.0):
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people · about 5 minutes</p>
+    <p>Play one fast pair: one of you is the query, the other the key, and each arm is that person's arrow.</p>
+    <ol>
+      <li>Stand side by side, facing the same way, each with one arm straight up: that is position 0. To turn, move the arm like the hand of a clock, one hour for each position, both in the same direction.</li>
+      <li>The query takes position 3 and the key position 1. Turn, then look at the angle between your arms: two hours. Now take positions 8 and 6. Your arms point elsewhere, and the angle is the same.</li>
+      <li>Keep the key at 1 and put the query at 5, then at 7. The angle grows to four hours, then six: the arms point opposite ways, and the score is at its lowest.</li>
+      <li>Last, put the query at 13. The arms are parallel again, as if you stood at the same position.</li>
+    </ol>
+    <p>The score reads only the angle between the arms, and that angle depends on how many positions apart you are, never on where you stand. One pair comes all the way round after twelve positions, which is why a model also has slow pairs.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li><a class="term" href="glossary.html#rotary">Rotary positions</a> turn each query and key by an angle that grows with the position.</li>
+      <li>The score of a pair then depends on the distance between the two tokens, not on their place.</li>
+      <li>Several speeds are used together: fast pairs for near tokens, slow pairs for distant ones.</li>
+      <li>Our model was as good as with the table (loss 1.566 against 1.602) and needed 6,144 weights fewer.</li>
+      <li>It can read longer texts than in its training, but the loss is much higher.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The rotation in code</h3>
+<pre class="code" data-src="ch30_rotary.py#turn">def angles(T, hd, base=10000.0):
     """One angle per position and per pair of numbers: slow pairs and fast pairs, as on a clock."""
     speed = 1.0 / base ** (np.arange(0, hd, 2) / hd)              # hd/2 speeds
     a = np.arange(T)[:, None] * speed[None, :]                    # (T, hd/2)
@@ -105,7 +151,11 @@ def quarter_turn(hd):
 def turn(t, cos, sin, P):
     """Turn every pair of numbers in t by the angle of its position: (a, b) cos + (-b, a) sin."""
     return t * cos + (t @ P) * sin</pre>
-  <pre class="code" data-src="ch30_rotary.py#attention">def attention(self, x, i, trace=None):
+    <p><code>quarter_turn</code> sends the pair (a, b) to (−b, a). Every other angle is a mixture of the original pair and this one.</p>
+  </div>
+  <div class="note">
+    <h3>Attention in code</h3>
+<pre class="code" data-src="ch30_rotary.py#attention">def attention(self, x, i, trace=None):
     B, T, d = x.shape
     h, hd = self.n_head, d // self.n_head
     split = lambda t: t.reshape(B, T, h, hd).transpose(0, 2, 1, 3)
@@ -117,75 +167,26 @@ def turn(t, cos, sin, P):
     weights = scores.masked_fill(np.triu(np.ones((T, T), dtype=bool), k=1), -1e9).softmax(axis=-1)
     mixed = (weights @ v).transpose(0, 2, 1, 3).reshape(B, T, d)
     return mixed @ self.p[f'h{i}.attn.wo']</pre>
-  <p class="src">From <code>code/ch30_rotary.py</code>. The position table and its 6,144 weights are gone. Nothing here is learned: the angles are fixed.</p>
-
-  <h2>Measured</h2>
-  <p>The script trains the model of chapter 7 again, with the same text, the same batches and the same 5,000 steps, in two new versions: with rotary positions, and with no position information at all as a control. All three are then tested on unseen text, on the same 32 characters at the end of windows of different lengths.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Positions</th><th>Weights</th><th>Window of 32</th><th>Window of 64 (as trained)</th><th>Window of 128</th><th>Window of 256</th></tr>
-    <tr><td>learned table (chapter 7)</td><td class="mono">345,504</td><td class="mono">1.663</td><td class="mono">1.602</td><td>cannot run</td><td>cannot run</td></tr>
-    <tr><td>rotary</td><td class="mono">339,360</td><td class="mono">1.636</td><td class="mono">1.566</td><td class="mono">2.850</td><td class="mono">3.465</td></tr>
-    <tr><td>none</td><td class="mono">339,360</td><td class="mono">1.800</td><td class="mono">1.767</td><td class="mono">2.205</td><td class="mono">3.607</td></tr>
-  </table></div>
-  <p>Each figure is a loss, lower is better, and uncertain by about 0.03.</p>
-  <ul>
-    <li><strong>Order matters.</strong> With no position information the model scores 1.767 where the others score about 1.6. It can still see which characters came before, and has no idea in what order.</li>
-    <li><strong>Rotary does as well as the table, with nothing to store.</strong> 1.566 against 1.602 at the trained length is within the uncertainty of the measurement. It reaches that with 6,144 fewer weights and no learned position at all.</li>
-    <li><strong>It can run on longer text, and does it badly.</strong> The model with a table stops at 64: there is no row 65. The rotary model runs at 128 and at 256, because an angle can be computed for any position. Its loss there is 2.850 and 3.465, far worse than at 64. It never saw two tokens a hundred positions apart during training, and does not know what to make of them.</li>
-  </ul>
-  <p>The last point is the one to remember. Removing the table removes the hard wall. It does not teach the model about lengths it has not practised. Models are trained at the context lengths they are sold with, for this reason.</p>
-
-  <h2>What else changed inside</h2>
-  <p>Three other parts of the 2017 design are different in most current models. Each has already appeared in this course in passing.</p>
-  <ul>
-    <li><strong>A simpler normalisation.</strong> Chapter 6's layer normalisation subtracts the mean, divides by the spread, then applies a learned gain and offset. The current form skips the mean and the offset. Chapter 23's packed model went further and kept no learned numbers there at all.</li>
-    <li><strong>Keys and values shared between heads.</strong> Chapter 22 noted that the keys of Llama 3.1 are a quarter of the model's width. Groups of attention heads share one key and one value, which makes the KV cache several times smaller for a small loss in quality.</li>
-    <li><strong>A different shape for the MLP.</strong> Chapter 6's MLP widens, applies one curve and narrows. The current form multiplies two widened copies together, one acting as a gate on the other.</li>
-  </ul>
-  <p>None of these changes the idea of chapters 4 to 6. A token becomes a vector, vectors exchange information by attention, each is then transformed on its own, and the last one is compared with every token to predict the next.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-lang="text">python code/ch30_rotary.py --train     # two trainings, about 20 minutes each on one core
-python code/ch30_rotary.py             # the table</pre>
-
+  <p class="src"><code>code/ch30_rotary.py</code></p>
+    <p>Only the two lines under <code>rotary</code> are new. The position table is removed.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>One run each.</strong> Each model was trained once. The difference between rotary and the table at the trained length is too small to call.</p>
-    <p><strong>Longer contexts can be taught.</strong> Methods exist to help a model use lengths beyond its training, mostly by training on some longer text or by rescaling the angles. None was tried here.</p>
-    <p><strong>The control still knows something about order.</strong> A model with no position signal can count how many tokens came before, because the first token sees one token and the tenth sees ten. That is all it has.</p>
-    <p><strong>The other three changes were described, not built.</strong> Their effect on this small model was not measured.</p>
+    <h3>Train the models yourself</h3>
+<pre class="code" data-lang="text">python code/ch30_rotary.py --train     # two trainings, about 20 minutes each on one core
+python code/ch30_rotary.py             # the table</pre>
+    <p>Each of the two trainings takes about 20 minutes.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#rotary">Rotary positions</a> turn each query and key by an angle proportional to its position. The score of a pair then depends only on how far apart the two are.</li>
-      <li>Nothing is added to the token and nothing is stored: the model lost 6,144 weights and scored 1.566 where the table scored 1.602, the same within the uncertainty.</li>
-      <li>Without any position information the loss rose to 1.767. Order matters.</li>
-      <li>A rotary model can be run on text longer than it was trained on, and here it did badly there: 2.850 at twice the length. The wall is gone, the need to train at the lengths in use is not.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>Each model was trained once.</p>
+    <p>Longer texts can be learned. This needs some training with long texts or a change of the angles. We did not test it.</p>
+    <p>The model without positions still has a weak sign of the order: the first character sees one character, and the tenth sees ten.</p>
+    <p>The other three changes were not built, so their effect on our model is not known.</p>
   </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people · about 5 minutes</p>
-    <p>Play one fast pair: one of you is the query, the other the key, and each arm is that person's arrow.</p>
-    <ol>
-      <li>Stand side by side, facing the same way, each with one arm straight up: that is position 0. To turn, move the arm like the hand of a clock, one hour for each position, both in the same direction.</li>
-      <li>The query takes position 3 and the key position 1. Turn, then look at the angle between your arms: two hours. Now take positions 8 and 6. Your arms point elsewhere, and the angle is the same.</li>
-      <li>Keep the key at 1 and put the query at 5, then at 7. The angle grows to four hours, then six: the arms point opposite ways, and the score is at its lowest.</li>
-      <li>Last, put the query at 13. The arms are parallel again, as if you stood at the same position.</li>
-    </ol>
-    <p>The score reads only the angle between the arms, and that angle depends on how many positions apart you are, never on where you stand. One pair comes all the way round after twelve positions, which is why a model also has slow pairs.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-turn" data-explain="rotary,position-embedding,dot-product,cosine,attention"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The query at position 20 and the key at position 17 get a certain score. What is the score for the same query and key at positions 50 and 47?</summary><p>The same. Both pairs are three positions apart, so the angle between the turned arrows is the same, and the score depends only on that angle.</p></details>
-  <details class="check"><summary>Why does a model need pairs that turn at different speeds?</summary><p>A fast pair comes back to the same angle after a few positions, so it cannot tell a distance of 2 from a distance of 2 plus one full turn. A slow pair does not repeat within the window and barely separates neighbours. Together they pin a distance down, as the hands of a clock pin down a time.</p></details>
-  <details class="check"><summary>The model with a learned table "cannot run" at 128. The rotary one runs and scores 2.850. Which is the better behaviour?</summary><p>Neither is good. The table fails openly. The rotary model fails quietly: it produces output, and the output is poor. The lesson is to test a model at the lengths you intend to use, whatever its design allows.</p></details>
-  <details class="check"><summary>With no position information the model still scored 1.767, far better than the 4.174 of knowing nothing. What is it using?</summary><p>Which characters appeared before, and how often. That is enough to know that "e" is common and that a play is being written, and not enough to know which letter comes after "th".</p></details>
+  <details class="check"><summary>The query at position 20 and the key at position 17 have a certain score. What is the score of the same query and key at positions 50 and 47?</summary><p>The same. The distance is 3 in both cases, so the angle between the arrows is the same.</p></details>
+  <details class="check"><summary>Why does a model need pairs with different speeds?</summary><p>A fast pair returns to the same angle after a few positions, so it confuses some distances. A slow pair does not repeat, but it hardly separates neighbours. Together they identify a distance.</p></details>
+  <details class="check"><summary>The model with a table cannot read 128 characters. The rotary model can, with a loss of 2.850. Which one is better for a text of this length?</summary><p>Neither. The first one stops with an error, which is at least visible. The second one writes poor text without a warning. A model should be tested at the length at which it will be used.</p></details>
+  <details class="check"><summary>Without positions, the loss is 1.767. A model that knows nothing has 4.174. What does the model without positions use?</summary><p>It knows which characters came before and how often. This shows, for example, that "e" is frequent. It does not show which letter follows "th".</p></details>
 </main>
 
 <script src="assets/glossary.js"></script>

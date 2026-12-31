@@ -25,32 +25,17 @@
 <main>
   <p class="where">Chapter 26</p>
   <h1>Speculative decoding</h1>
-  <p class="question">A large model writes one token per pass, and every pass reads all of its weights. Can it write several tokens per pass without writing anything different?</p>
-
-  <p>Chapter 18 gave the speed limit of a large model: one pass through the weights per token, and a pass takes as long as the memory needs to deliver them. Chapter 25 spent more passes to get better answers. This chapter goes the other way. It gets the same answer, character for character, from fewer passes.</p>
-  <p>The idea rests on something you saw in chapter 6. One pass of a transformer does not produce one prediction. It produces a prediction at every position of the text it was given. Training uses all of them (chapter 7). Writing normally uses only the last and throws the rest away.</p>
-
-  <h2>Checking is cheaper than writing</h2>
-  <p>Suppose somebody hands the large model four tokens it has not written, and claims they are what it would have written. To check, the model reads the text with the four tokens added, in one pass. At each of the four positions it now has its own prediction, and can compare. One pass checks four tokens. Writing them itself would have taken four.</p>
-  <p>So let a much smaller model do the handing. Most of what a language model writes is easy: the rest of a word, a space, a common word. A small model gets those right. The large one is needed only at the places where they differ.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>draft model</dfn> is a small, fast model that proposes the next few tokens for a large one.</p>
-    <p><dfn>Speculative decoding</dfn> is writing with a draft model and checking each draft with the large model in one pass. The output is the same as the large model's alone.</p>
-  </div>
-
-  <h3>By hand: one round</h3>
-  <p>The text so far is "the kin". The draft model is asked for four characters.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Position</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
-    <tr><td>The draft wrote</td><td class="mono">g</td><td class="mono">␣</td><td class="mono">a</td><td class="mono">n</td></tr>
-    <tr><td>The large model would write</td><td class="mono">g</td><td class="mono">␣</td><td class="mono">o</td><td class="mono"></td></tr>
-    <tr><td>Kept</td><td class="mono">g</td><td class="mono">␣</td><td class="mono">o</td><td class="mono"></td></tr>
-  </table></div>
-  <p>The two agree at positions 1 and 2, so those are kept. At position 3 they differ. The large model's own character is taken, and everything the draft wrote after it is thrown away, because it was written after a character that is no longer there. The round cost four cheap passes and one costly pass, and produced three characters. Alone, the large model would have needed three costly passes.</p>
-  <p>Notice what the third character is. It is not a guess that was accepted. It is the large model's own choice, from the same pass that did the checking. That is why every round yields at least one character and the output cannot differ from the large model's.</p>
-
+  <p>A large model loads all its weights for every token it writes (chapter 18). A small helper model can reduce this work: it suggests several tokens, and the large model checks them together. The final text is exactly the one that the large model would have written alone. This chapter shows why this works, measures the gain and calculates it for a large model.</p>
+  
+  <h2>Checking takes less work than writing</h2>
+  <p>If a model reads a text, it calculates a prediction for every position, not only for the last one (chapter 6). Normally the predictions for the earlier positions are not used.</p>
+  <figure class="fig"><svg viewBox="0 0 400 196" role="img" aria-labelledby="sv-checkpos" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-checkpos">The text the kin is followed by the suggestions g, space, a and n. The large model reads everything in one pass and gives its own prediction at each position: g, space, o.</title><text x="14" y="16" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">text so far and suggestions</text><rect x="14" y="26" width="24" height="32" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="26" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">t</text><rect x="42" y="26" width="24" height="32" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="54" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">h</text><rect x="70" y="26" width="24" height="32" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="82" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">e</text><rect x="98" y="26" width="24" height="32" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="110" y="48" text-anchor="middle" style="fill:var(--muted);font-size:15px;font-weight:600;font-family:var(--mono)">␣</text><rect x="126" y="26" width="24" height="32" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="138" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">k</text><rect x="154" y="26" width="24" height="32" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="166" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">i</text><rect x="182" y="26" width="24" height="32" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="194" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">n</text><rect x="216" y="26" width="28" height="32" rx="4" fill="var(--fwd)" fill-opacity="0.32" stroke="var(--fwd)" stroke-width="1.5"/><text x="230" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">g</text><rect x="248" y="26" width="28" height="32" rx="4" fill="var(--fwd)" fill-opacity="0.32" stroke="var(--fwd)" stroke-width="1.5"/><text x="262" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">␣</text><rect x="280" y="26" width="28" height="32" rx="4" fill="var(--fwd)" fill-opacity="0.32" stroke="var(--fwd)" stroke-width="1.5"/><text x="294" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">a</text><rect x="312" y="26" width="28" height="32" rx="4" fill="var(--fwd)" fill-opacity="0.32" stroke="var(--fwd)" stroke-width="1.5"/><text x="326" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">n</text><rect x="14" y="76" width="326" height="36" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="177" y="99" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">the large model reads everything once</text><line x1="230" y1="114" x2="230" y2="127" stroke="var(--muted)" stroke-width="2"/><path d="M230.0,132.0 L233.5,124.8 L226.5,124.8 z" fill="var(--muted)"/><rect x="216" y="134" width="28" height="32" rx="4" fill="var(--ok)" fill-opacity="0.3" stroke="var(--ok)" stroke-width="1.5"/><text x="230" y="156" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">g</text><line x1="262" y1="114" x2="262" y2="127" stroke="var(--muted)" stroke-width="2"/><path d="M262.0,132.0 L265.5,124.8 L258.5,124.8 z" fill="var(--muted)"/><rect x="248" y="134" width="28" height="32" rx="4" fill="var(--ok)" fill-opacity="0.3" stroke="var(--ok)" stroke-width="1.5"/><text x="262" y="156" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">␣</text><line x1="294" y1="114" x2="294" y2="127" stroke="var(--muted)" stroke-width="2"/><path d="M294.0,132.0 L297.5,124.8 L290.5,124.8 z" fill="var(--muted)"/><rect x="280" y="134" width="28" height="32" rx="4" fill="var(--grad)" fill-opacity="0.35" stroke="var(--grad)" stroke-width="1.5"/><text x="294" y="156" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">o</text><line x1="326" y1="114" x2="326" y2="127" stroke="var(--muted)" stroke-width="2"/><path d="M326.0,132.0 L329.5,124.8 L322.5,124.8 z" fill="var(--muted)"/><rect x="312" y="134" width="28" height="32" rx="4" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="326" y="156" text-anchor="middle" style="fill:var(--muted);font-size:15px;font-weight:650;font-family:var(--mono)">…</text><text x="202" y="155" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">its own predictions</text><text x="177" y="188" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">equal, equal, different</text></svg><figcaption><b>One pass gives a prediction at each position.</b> Suggested tokens can be compared with them.</figcaption></figure>
+  <p>If someone suggests the next four tokens, the large model can check all of them in one pass. To write them itself, it would need four passes.</p>
+  
+  <h2>A small model makes the suggestions</h2>
+  <p>Most tokens are easy to predict, for example the end of a word or a space. A small model often gets these right. It is called the <dfn>draft model</dfn>, and the whole method is called <dfn>speculative decoding</dfn>.</p>
   <figure class="fig" id="fig-round">
-    <svg viewBox="0 0 760 200" role="img" aria-labelledby="f26a">
+    <svg class="wide-art" viewBox="0 0 760 200" role="img" aria-labelledby="f26a">
       <title id="f26a">One round. The small model writes four tokens in four cheap passes. The large model reads them in one pass and gives its own token at each position. Tokens are kept up to the first disagreement, where the large model's token is used.</title>
       <defs><marker id="c26a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <text x="16" y="30" class="t-small t-muted">text so far</text>
@@ -64,19 +49,29 @@
       <text x="420" y="60" class="t-small">agree, agree, differ</text>
       <text x="420" y="118" class="t-small">3 tokens from 1 costly pass</text>
       <text x="420" y="182" class="t-small">the third is the large model's own</text>
-    </svg>
-    <figcaption><b>One round.</b> The draft is kept as far as the large model agrees with it. At the first difference the large model's token replaces it, and the round ends.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 284" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">text so far</text><text x="200" y="18" text-anchor="start" style="fill:var(--ink);font-size:15px;font-weight:600;font-family:var(--mono)">the kin</text><line x1="14" y1="34" x2="344" y2="34" stroke="var(--line)" stroke-width="1.5"/><text x="14" y="62" text-anchor="start" style="fill:var(--fwd);font-size:13.5px;font-weight:650">the small model</text><text x="14" y="80" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">4 cheap passes</text><rect x="200" y="50" width="32" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.32" stroke="var(--fwd)" stroke-width="1.5"/><text x="216" y="73" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">g</text><rect x="236" y="50" width="32" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.32" stroke="var(--fwd)" stroke-width="1.5"/><text x="252" y="73" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">␣</text><rect x="272" y="50" width="32" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.32" stroke="var(--fwd)" stroke-width="1.5"/><text x="288" y="73" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">a</text><rect x="308" y="50" width="32" height="34" rx="5" fill="var(--fwd)" fill-opacity="0.32" stroke="var(--fwd)" stroke-width="1.5"/><text x="324" y="73" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">n</text><text x="14" y="136" text-anchor="start" style="fill:var(--prob);font-size:13.5px;font-weight:650">the large model</text><text x="14" y="154" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">1 expensive pass</text><rect x="200" y="124" width="32" height="34" rx="5" fill="var(--prob)" fill-opacity="0.32" stroke="var(--prob)" stroke-width="1.5"/><text x="216" y="147" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">g</text><rect x="236" y="124" width="32" height="34" rx="5" fill="var(--prob)" fill-opacity="0.32" stroke="var(--prob)" stroke-width="1.5"/><text x="252" y="147" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">␣</text><rect x="272" y="124" width="32" height="34" rx="5" fill="var(--prob)" fill-opacity="0.32" stroke="var(--prob)" stroke-width="1.5"/><text x="288" y="147" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">o</text><rect x="308" y="124" width="32" height="34" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="324" y="147" text-anchor="middle" style="fill:var(--muted);font-size:15px;font-weight:650;font-family:var(--mono)">…</text><text x="216" y="110" text-anchor="middle" style="fill:var(--ok);font-size:17px;font-weight:700">=</text><text x="252" y="110" text-anchor="middle" style="fill:var(--ok);font-size:17px;font-weight:700">=</text><text x="288" y="110" text-anchor="middle" style="fill:var(--grad);font-size:17px;font-weight:700">≠</text><line x1="14" y1="178" x2="344" y2="178" stroke="var(--line)" stroke-width="1.5"/><text x="14" y="212" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:650">kept</text><text x="14" y="230" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">3 characters</text><rect x="200" y="196" width="32" height="34" rx="5" fill="var(--ok)" fill-opacity="0.32" stroke="var(--ok)" stroke-width="1.5"/><text x="216" y="219" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">g</text><rect x="236" y="196" width="32" height="34" rx="5" fill="var(--ok)" fill-opacity="0.32" stroke="var(--ok)" stroke-width="1.5"/><text x="252" y="219" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">␣</text><rect x="272" y="196" width="32" height="34" rx="5" fill="var(--prob)" fill-opacity="0.32" stroke="var(--prob)" stroke-width="1.5"/><text x="288" y="219" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">o</text><text x="200" y="256" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">the third is the choice</text><text x="200" y="273" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">of the large model</text></svg></div>
+    <figcaption><b>One round.</b> The suggested tokens are kept up to the first difference. There the token of the large model is used.</figcaption>
   </figure>
-
+  
+  <h2>One round step by step</h2>
+  <p>The text so far is "the kin". The small model suggests four characters.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Position</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+    <tr><td>The draft wrote</td><td class="mono">g</td><td class="mono">␣</td><td class="mono">a</td><td class="mono">n</td></tr>
+    <tr><td>The large model would write</td><td class="mono">g</td><td class="mono">␣</td><td class="mono">o</td><td class="mono"></td></tr>
+    <tr><td>Kept</td><td class="mono">g</td><td class="mono">␣</td><td class="mono">o</td><td class="mono"></td></tr>
+  </table></div>
+  <p>The first two agree and are kept. At the third position, the character of the large model is used. The fourth is discarded, because it was written after a wrong character.</p>
+  <p>The round needed four cheap passes and one expensive pass for three characters. Every round gives at least one character, and each one is the choice of the large model.</p>
+  
+  <h2>Try different lengths</h2>
+  <p>Write with 4 suggested characters per round and compare the number of expensive passes with the 48 characters. Then choose 1 and 8. The text stays the same. The corrections are mostly at the beginning of words, where several continuations are possible.</p>
   <section class="bench" id="w-spec">
-    <h3>Draft and check</h3>
-    <p class="try"><b>Try this.</b> Write with drafts of 4. Count the costly passes against the 48 characters. Then set the draft length to 1, and to 8. Does the text ever change?</p>
+    <h3>Suggestions and corrections</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> The text is identical at every draft length, and identical to what the large model writes alone: the last line of the experiment checks this each time. What changes is the number of costly passes, from 48 down to about 20 with drafts of 4. Look at where the corrections fall. They sit mostly at the start of a word, where there is a real choice to make, and the kept stretches are the ends of words.</p>
-
-  <h2>Measured</h2>
-  <p><code>code/ch26_draft.py</code> uses the model of chapter 7 as the large model, 345,504 weights, and trains a draft model of 16,608 weights: one block, vectors of 32 numbers. From 100 starting points in unseen text, each writes 48 characters.</p>
+  
+  <h2>The gain on our model is small</h2>
+  <p>The large model has 345,504 weights and the small one 16,608. Both wrote 48 characters for 100 different beginnings.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Draft length</th><th>Same text as the large model alone</th><th>Drafted tokens kept</th><th>Tokens per costly pass</th><th>Tokens per second</th></tr>
     <tr><td>no draft</td><td class="mono">100 of 100</td><td></td><td class="mono">1.00</td><td class="mono">782</td></tr>
@@ -85,19 +80,19 @@
     <tr><td class="mono">4</td><td class="mono">100 of 100</td><td class="mono">59%</td><td class="mono">2.18</td><td class="mono">907</td></tr>
     <tr><td class="mono">8</td><td class="mono">100 of 100</td><td class="mono">60%</td><td class="mono">2.41</td><td class="mono">652</td></tr>
   </table></div>
-  <p>The text is the same in every one of the 400 cases. The costly passes fall by more than half. The speed is another matter: at best 994 tokens per second against 782, a gain of 27%, and with drafts of 8 the whole thing is slower than no draft at all.</p>
-  <p>The reason is in the price of a draft. Here a pass of the draft model takes 0.30 ms and a pass of the large one 1.28 ms: the draft is only four times cheaper. With drafts of 8, most rounds end at a disagreement after two or three characters, and the other five or six drafted characters were paid for and thrown away.</p>
-  <h3>A bad draft costs more than none</h3>
-  <p>The same script uses a second draft model: the same small network, stopped after 150 training steps.</p>
+  <p>The number of expensive passes falls by more than half, but the speed rises by only 27 % at best. The small model is only four times faster than the large one. With 8 suggestions, most of them are discarded, and the writing becomes slower than without help.</p>
+  
+  <h2>A bad draft model costs time</h2>
+  <p>Here the small model was trained for only 150 steps.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Draft length</th><th>Same text</th><th>Drafted tokens kept</th><th>Tokens per second</th></tr>
     <tr><td class="mono">2</td><td class="mono">100 of 100</td><td class="mono">35%</td><td class="mono">754</td></tr>
     <tr><td class="mono">8</td><td class="mono">100 of 100</td><td class="mono">32%</td><td class="mono">372</td></tr>
   </table></div>
-  <p>The text is still exactly right. That is guaranteed by the check and does not depend on the draft being any good. What a bad draft costs is time: here it halves the speed.</p>
-
-  <h2>The same sum at full size</h2>
-  <p>At full size the price of a draft is far lower, because a pass costs what it reads (chapter 18). Take a large model of 40 GB, a draft model of 2 GB, twenty times smaller, and memory that delivers 600 GB per second. A round of four drafts and one check reads 4 &times; 2 + 40 = 48 GB and takes 80 ms.</p>
+  <p>The text is still correct, because the large model checks every token. But with 8 suggestions, the speed is only half of that without a draft model.</p>
+  
+  <h2>Large models gain more</h2>
+  <p>For a large model, the time depends on the amount of data that is loaded. This example has a large model of 40 GB, a draft model of 2 GB and a memory with 600 GB per second. A round with four suggestions loads 4 × 2 + 40 = 48 GB and takes 80 ms.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Drafted tokens kept</th><th>Tokens per round</th><th>Tokens per second</th></tr>
     <tr><td>no draft</td><td class="mono">1</td><td class="mono">15.0</td></tr>
@@ -105,26 +100,18 @@
     <tr><td class="mono">70%</td><td class="mono">2.77</td><td class="mono">34.7</td></tr>
     <tr><td class="mono">90%</td><td class="mono">4.10</td><td class="mono">51.2</td></tr>
   </table></div>
-  <p>These rows are arithmetic, not measurements. They say what decides the gain: how much cheaper the draft is, and how often it is right. Text that is predictable, such as code with its repeated names and brackets, is kept more often than open-ended prose.</p>
-
-  <h2>When the text is sampled</h2>
-  <p>Everything above took the likeliest token each time. With sampling (chapter 8) there is no single right token to compare with, only probabilities. The check becomes a rule of chance.</p>
-  <pre class="code" data-src="ch26_draft.py#accept">def accept_or_redraw(p, q, rng):
-    """The rule for SAMPLED text. q: the draft's probabilities, p: the large model's.
-    Returns one token drawn exactly as if the large model had drawn it."""
-    x = rng.choice(len(q), p=q)                              # the draft proposes x
-    if rng.random() &lt; min(1.0, p[x] / q[x]):                 # keep it with probability p(x) / q(x), at most 1
-        return x
-    rest = np.maximum(p - q, 0)                              # otherwise draw from what the draft under-weighted
-    return rng.choice(len(p), p=rest / rest.sum())</pre>
-  <p class="src">From <code>code/ch26_draft.py</code>. The draft proposes a token. It is kept with a probability that is higher the more the large model also likes it. If it is refused, a token is drawn from the part of the large model's probability that the draft had left out.</p>
-  <p>The claim is that a token chosen this way is distributed exactly as if the large model had drawn it. The script tests the claim on one prompt with 100,000 draws: the largest gap between how often a token came out and the large model's probability for it is 0.0014, which is what chance alone gives with that many draws.</p>
-
+  <p>These values are calculated. Two things decide the gain: how much cheaper the draft model is and how often its suggestions are kept. Program code is easier to predict than free text, so more suggestions are kept there.</p>
+  
+  <h2>The method also works with random choice</h2>
+  <p>So far the most probable token was always chosen. If the model chooses at random (chapter 8), the check uses the probabilities of both models. The small model suggests a token with probability q, and the large model gives it the probability p.</p>
+  <table class="mini"><tr><th>Case</th><th>Decision</th></tr><tr><td>p is at least as large as q</td><td>keep the token</td></tr><tr><td>p is smaller than q</td><td>keep it with probability p / q</td></tr><tr><td>not kept</td><td>choose among the tokens for which p is larger than q</td></tr></table>
+  <p>The tokens then occur exactly as often as with the large model alone. The program tested this with 100,000 tokens, and the largest difference was 0.0014. The exercise at the end shows the calculation.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>Check the claim on a list of three tokens: follow the rule for sampled text and work out how often each token comes out.</p>
-    <p class="predict"><b>Predict first.</b> The draft model proposes b six times in ten, and the large model wants it two times in ten. Once the rule has run, how often will b come out: near 0.6, near 0.2, or somewhere between? Write your guess down.</p>
+    <p>Follow the rule for random choice with three tokens and calculate how often each one occurs.</p>
+    <p class="predict"><b>Estimate first.</b> The draft model suggests b in 6 of 10 cases, and the large model wants it in 2 of 10. How often does b occur after the check: near 0.6, near 0.2 or in between?</p>
     <div class="scroll"><table class="mini">
       <tr><th>Token</th><th>Draft model, q</th><th>Large model, p</th></tr>
       <tr><td class="mono">a</td><td class="mono">0.3</td><td class="mono">0.5</td></tr>
@@ -142,12 +129,33 @@
         <li>a: 0.5 &minus; 0.3 = 0.2. b: 0.2 &minus; 0.6 is negative, so 0. c: 0.3 &minus; 0.1 = 0.2. The total is 0.4, so the shares are 0.5, 0 and 0.5.</li>
         <li>a: 0.3 + 0.4 &times; 0.5 = 0.5. b: 0.2 + 0.4 &times; 0 = 0.2. c: 0.1 + 0.4 &times; 0.5 = 0.3. That is p exactly.</li>
       </ol>
-      <p>Your prediction: exactly 0.2, the large model's own probability. The draft's favourite, b, which it proposes six times in ten, comes out only as often as the large model wants it, and the refusals make up exactly what a and c were short of. The chance a draft is kept, 0.6 here, is the overlap of the two lists: the closer the draft model is to the large one, the more of its tokens survive.</p>
+      <p>Token b occurs with a probability of exactly 0.2, as with the large model alone. The refused cases add exactly what was missing for a and c. A suggestion is kept with a probability of 0.6 here. The more similar the two models are, the more suggestions are kept.</p>
     </details>
   </section>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch26_draft.py#speculate">def speculate(big, small, tokens, n, k):
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, a book · about 5 minutes</p>
+    <p>The book is the large model and always knows its next word.</p>
+    <ol>
+      <li>The <b>large model</b> opens the book at any page and reads the first few words of a sentence aloud. Only they look at the page.</li>
+      <li>The <b>draft model</b> quickly guesses the next four words.</li>
+      <li>The large model checks all four against the page at once, keeps them up to the first difference, and says the page's word in place of the first wrong one. That ends the round. Write down the kept words and start the next round from there.</li>
+      <li>Go on for three or four sentences, counting rounds and words. Then compare what you wrote with the page.</li>
+    </ol>
+    <p>The written text is that of the page, however good the guesses were. The guesses only determine how many words one round gives. Each round gives at least one, and predictable text gives more.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>One pass of a model gives a prediction at every position. A large model can therefore check several suggested tokens at once.</li>
+      <li>In <a class="term" href="glossary.html#speculative">speculative decoding</a>, a small <a class="term" href="glossary.html#draft-model">draft model</a> suggests tokens and the large model checks them. The text is that of the large model.</li>
+      <li>The gain depends on the cost of the draft model and on how often it is right.</li>
+      <li>Our model became 27 % faster at best. With a draft model that is twenty times smaller, the calculation gives 1.6 to 3.4 times the speed.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The rounds in code</h3>
+<pre class="code" data-src="ch26_draft.py#speculate">def speculate(big, small, tokens, n, k):
     """Write n tokens. The small model drafts k at a time; the large one checks each draft in one pass."""
     tokens, target, kept, drafted = list(tokens), len(tokens) + n, 0, 0
     while len(tokens) &lt; target:
@@ -167,49 +175,36 @@
             if len(tokens) &lt; target:
                 tokens.append(int(choice[-1]))               #    all kept: the same pass gives one more token for free
     return tokens[:target], kept, drafted</pre>
-  <p class="src">One round after another: draft, check, keep.</p>
-  <pre class="code" data-lang="text">python code/ch26_draft.py --train     # train the two draft models, about one minute
-python code/ch26_draft.py             # every table of this chapter, about 3 minutes</pre>
-
+  <p class="src"><code>code/ch26_draft.py</code></p>
+    <p>Each round suggests tokens, checks them and keeps those that agree.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>No KV cache here.</strong> To make "one pass over several tokens" a single call, both models recompute their whole window on every pass. With the cache of chapter 8 both would be faster, the check would process only the new tokens, and the comparison would come out much the same.</p>
-    <p><strong>Texts were kept inside the window.</strong> Sixteen characters given and 48 written make 64, the size of the window. Past that the window slides, and the bookkeeping to keep the check exact is longer.</p>
-    <p><strong>The draft model has to share the vocabulary.</strong> Both models must cut text into the same tokens. In practice the draft is a small model of the same family, or one trained to imitate the large one (chapter 29).</p>
-    <p><strong>Other sources of drafts.</strong> The draft need not come from a model. When editing a file, most of the output repeats the input, and the old text itself can serve as the draft.</p>
-    <p><strong>One run.</strong> One pair of models, one seed, 100 starting points. The timings are from one machine and one core.</p>
+    <h3>The rule for random choice in code</h3>
+<pre class="code" data-src="ch26_draft.py#accept">def accept_or_redraw(p, q, rng):
+    """The rule for SAMPLED text. q: the draft's probabilities, p: the large model's.
+    Returns one token drawn exactly as if the large model had drawn it."""
+    x = rng.choice(len(q), p=q)                              # the draft proposes x
+    if rng.random() &lt; min(1.0, p[x] / q[x]):                 # keep it with probability p(x) / q(x), at most 1
+        return x
+    rest = np.maximum(p - q, 0)                              # otherwise draw from what the draft under-weighted
+    return rng.choice(len(p), p=rest / rest.sum())</pre>
+    <p>If a token is refused, another one is drawn from those that the small model suggested too rarely.</p>
+<pre class="code" data-lang="text">python code/ch26_draft.py --train     # train the two draft models, about one minute
+python code/ch26_draft.py             # every table of this chapter, about 3 minutes</pre>
+    <p>The training of the draft models takes about a minute, and all tables take about three minutes.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>One pass of a model gives a prediction at every position, so a large model can check several proposed tokens in the pass it would have spent writing one.</li>
-      <li><a class="term" href="glossary.html#speculative">Speculative decoding</a> lets a small <a class="term" href="glossary.html#draft-model">draft model</a> propose and the large model check. The text is exactly the large model's: 100 of 100 here at every setting, even with a bad draft.</li>
-      <li>The gain depends on two things: how cheap the draft is and how often it is right. Here 60% of drafts were kept and costly passes fell by more than half, but the draft was only four times cheaper, so the speed rose 27% at best and fell with long drafts.</li>
-      <li>At full size a draft can be twenty times cheaper, and the same arithmetic gives two to three times the speed.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>Both models calculate the whole window again in each pass, without the KV cache of chapter 8. With a cache both would be faster, and the comparison would be similar.</p>
+    <p>The texts fit into the window of 64 characters.</p>
+    <p>Both models must divide text into the same tokens. The draft model is often a smaller model of the same family or one trained to imitate the large model (chapter 29).</p>
+    <p>Suggestions can also come from a text. When a file is edited, most of the old text appears again.</p>
+    <p>The times come from one computer and one run.</p>
   </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, a book · about 5 minutes</p>
-    <p>Play the round of the figure again and again. The book is the large model: it always knows its next word.</p>
-    <ol>
-      <li>The <b>large model</b> opens the book at any page and reads the first few words of a sentence aloud. Only they look at the page.</li>
-      <li>The <b>draft model</b> quickly guesses the next four words.</li>
-      <li>The large model checks all four against the page at once, keeps them up to the first difference, and says the page's word in place of the first wrong one. That ends the round. Write down the kept words and start the next round from there.</li>
-      <li>Go on for three or four sentences, counting rounds and words. Then compare what you wrote with the page.</li>
-    </ol>
-    <p>What you wrote is the page, word for word, however good the guesses were: the guesser decides only how many words a round yields, never which ones. Every round yields at least one word, and long stretches are kept where the text is predictable.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-round" data-explain="draft-model,speculative,forward-pass,memory-bandwidth"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The draft model is wrong 40% of the time. Why is the output not wrong 40% of the time?</summary><p>Because every drafted token is compared with what the large model itself would write at that position, and replaced at the first difference. A wrong draft costs time, never correctness.</p></details>
-  <details class="check"><summary>Why did drafts of 8 run slower than drafts of 2, although they use fewer costly passes?</summary><p>With 60% of drafts kept, a round usually ends after two or three tokens. The other five or six were drafted, paid for and thrown away. Here a draft pass costs a quarter of a costly one, so the waste outweighs the saving.</p></details>
-  <details class="check"><summary>Why does every round produce at least one token, even if the first draft is refused?</summary><p>The checking pass gives the large model's own token at the position of the first disagreement. That token is kept. So the worst round is one costly pass for one token, the same as with no draft, plus the wasted drafts.</p></details>
-  <details class="check"><summary>You are choosing a draft model for a 40 GB model. One candidate is 1 GB and kept 55% of the time, another is 8 GB and kept 80%. What do you need to work out?</summary><p>Tokens per second for each, by the sum of this chapter: gigabytes read per round divided by memory speed gives the time of a round, and the share kept gives the tokens per round. A better draft is worth it only if what it adds in tokens per round outweighs what it adds in time.</p></details>
+  <details class="check"><summary>The draft model is wrong in 40 % of the cases. Why does the final text contain no errors from it?</summary><p>Every suggested token is compared with the choice of the large model and replaced at the first difference. A wrong suggestion only costs time.</p></details>
+  <details class="check"><summary>Why were 8 suggestions slower than 2, although fewer expensive passes were needed?</summary><p>A round usually ends after two or three characters. The other suggestions were calculated and discarded, and here each costs a quarter of an expensive pass.</p></details>
+  <details class="check"><summary>Why does each round give at least one token?</summary><p>The check also calculates the token of the large model at the first wrong position. This token is used.</p></details>
+  <details class="check"><summary>For a model of 40 GB you can choose between a draft model of 1 GB, kept in 55 % of the cases, and one of 8 GB, kept in 80 %. What do you have to calculate?</summary><p>The tokens per second for each. The amount loaded per round gives its duration, and the share of kept tokens gives the tokens per round.</p></details>
 </main>
 
 <script src="assets/weights.js"></script>
