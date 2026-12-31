@@ -119,7 +119,7 @@
     <h3>One simulated day</h3>
     <p class="try"><b>Try this.</b> Run a day each way and compare the timelines. Then raise the chance of a crash and watch what each way does with the events of a crashed run.</p>
   </section>
-  <p><strong>What you should have seen.</strong> With direct calls, runs stack on top of each other during bursts, and crashed runs (raspberry) leave their events lost. With the inbox there is never more than one run at a time, a crash is followed by a later run that picks the same events up, and with batching fewer, longer runs cover the same day.</p>
+  <p><strong>What you should have seen.</strong> With direct calls, runs stack on top of each other during bursts, and crashed runs (pink) leave their events lost. With the inbox there is never more than one run at a time, a crash is followed by a later run that picks the same events up, and with batching fewer, longer runs cover the same day.</p>
 
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
@@ -247,7 +247,7 @@ M.ready(function () {
   var cS = M.slider({ label: 'A run crashes', min: 0, max: 30, step: 5, value: 5, fmt: function (v) { return v + '%'; }, oninput: function (v) { crash = v / 100; go(); } });
   box.appendChild(M.row(wS)); box.appendChild(M.row(cS)); box.appendChild(M.row(M.button('Another day', function () { presses++; go(); }, 'go')));
   box.appendChild(cv); box.appendChild(stat);
-  box.appendChild(M.el('p', { class: 'caption', text: 'Each bar is a run, on a line of its own when it overlaps another. Blue: finished. Raspberry: crashed. A simulated afternoon of three hours, in your browser.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'Each bar is a run, on a line of its own when it overlaps another. Blue: finished. Pink: crashed. A simulated afternoon of three hours, in your browser.' }));
   window.addEventListener('resize', go);
   go();
 });

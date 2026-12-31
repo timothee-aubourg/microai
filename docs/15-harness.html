@@ -323,7 +323,7 @@ M.ready(function () {
   box.appendChild(M.el('p', { class: 'readout', html: 'Task: <b>' + H.task.replace(/</g, '&lt;') + '</b>' }));
   box.appendChild(M.row(M.button('Previous', function () { if (k > 0) { k--; show(); } }), M.button('Next', function () { if (k < n - 1) { k++; show(); } }, 'go'), label));
   box.appendChild(bar);
-  box.appendChild(M.el('p', { class: 'caption', text: 'The request, to scale. Grey: system prompt and tool descriptions. Dark: the user. Blue: the model. Amber: tool results.' }));
+  box.appendChild(M.el('p', { class: 'caption', text: 'The request, to scale. Grey: system prompt and tool descriptions. White: the user. Blue: the model. Amber: tool results.' }));
   box.appendChild(stat); box.appendChild(parts); box.appendChild(wrote); box.appendChild(did);
   box.appendChild(M.el('p', { class: 'caption', text: 'Recorded with the fake server, which plays a scripted model. Tap any block to open or close it.' }));
   show();

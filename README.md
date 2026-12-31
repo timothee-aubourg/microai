@@ -95,7 +95,7 @@ branch `main`, folder `/docs`, and save. The course appears at
 | 1 | Guess the next character | How can a file of numbers write a sentence? |
 | 2 | Cutting text into tokens | Why not letters, and why not words? |
 | 3 | Learning by rolling downhill | How do you tune 345,504 numbers at once? |
-| 4 | Meaning as direction | How can arithmetic on ID numbers find that `a` and `e` are alike? |
+| 4 | From letters to numbers | How can arithmetic on ID numbers find that `a` and `e` are alike? |
 | 5 | Letting tokens look at each other | Why a softmax, and why divide by a square root? |
 | 6 | The whole machine | What computes, and how do you stack it? |
 | 7 | Watching it learn | What does training look like, step by step? |

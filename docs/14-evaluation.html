@@ -392,7 +392,7 @@ M.ready(function () {
         det.addEventListener('toggle', function () { if (det.open && det.childNodes.length < 2) det.appendChild(detail(s)); });
         view.appendChild(det);
       });
-      view.appendChild(M.el('p', { class: 'caption', text: 'The bar under each span shows when it ran within the ' + total.toFixed(0) + ' ms of the whole run. Blue: a model call. Grey: a tool. Raspberry: a failure. Recorded with the fake server.' }));
+      view.appendChild(M.el('p', { class: 'caption', text: 'The bar under each span shows when it ran within the ' + total.toFixed(0) + ' ms of the whole run. Blue: a model call. Grey: a tool. Pink: a failure. Recorded with the fake server.' }));
     }
     rows.forEach(function (r, k) {
       var failed = Object.keys(r.checks).filter(function (c) { return !r.checks[c]; });

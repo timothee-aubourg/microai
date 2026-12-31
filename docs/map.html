@@ -46,7 +46,7 @@
   <noscript><p>The map is built from <code>assets/micro.js</code> and needs JavaScript. The <a href="index.html">contents page</a> lists every chapter.</p></noscript>
 
   <h2 id="paths">Three ways through</h2>
-  <p>The chapters are numbered in the order they build on each other, from the first counting model up. You do not have to read them in that order. Each path below is a selection, in an order that makes sense for one goal. Pick one and the end of each chapter offers the next on your path.</p>
+  <p>The chapters are numbered in the order they build on each other, from the first counting model up. You do not have to read them in that order. Each path below is a selection, in an order that makes sense for one goal. Pick one and follow its list of chapters.</p>
   <div id="pathlist" class="paths"></div>
 
   <h2>Five lines to carry</h2>
@@ -219,7 +219,7 @@ M.ready(function () {
   abox.appendChild(input);
   abox.appendChild(M.row(M.button('Ask', go, 'go')));
   abox.appendChild(out); abox.appendChild(chips);
-  abox.appendChild(M.el('p', { class: 'see', html: '<b>What to notice.</b> On "the capital of france" the model does not say it does not know. It asks for a sum that has nothing to do with the question and reports the result with confidence. It has only ever seen sums, so it writes the shape of a sum. Nothing in the loop checks it. Checking answers is a separate part of the map: <a href="#evaluation">evaluation</a> and <a href="#control">control</a>.' }));
+  abox.appendChild(M.el('p', { class: 'see', html: '<b></b> On "the capital of france" the model does not say it does not know. It asks for a sum that has nothing to do with the question and reports the result with confidence. It has only ever seen sums, so it writes the shape of a sum. Nothing in the loop checks it. Checking answers is a separate part of the map: <a href="#evaluation">evaluation</a> and <a href="#control">control</a>.' }));
   abox.appendChild(M.el('p', { class: 'caption', text: 'Dark: you. Blue: written by the model, one character at a time. Amber: written by the program after running a tool. The model knows lowercase letters, digits and a few marks.' }));
   go();
 });
