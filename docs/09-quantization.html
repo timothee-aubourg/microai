@@ -24,35 +24,19 @@
 <body data-ch="9">
 <main>
   <p class="where">Chapter 9</p>
-  <h1>Quantization</h1>
-  <p class="question">A model with 8 billion weights, stored at 16 bits each, is a 16-gigabyte file. Many laptops have 16 gigabytes of memory in total. How do people run it anyway?</p>
-
-  <p>A trained model is a file of numbers: its weights. This chapter is about the size of that file, and it needs two units first.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>bit</dfn> is the smallest unit of storage: one choice between two values, 0 or 1. With <i>n</i> bits you can write 2<sup><i>n</i></sup> different values: 4 bits give 16, 8 bits give 256, 16 bits give 65,536.</p>
-    <p>A <dfn>byte</dfn> is 8 bits. A gigabyte, written GB, is a billion bytes.</p>
-  </div>
-  <p>Models are trained with each weight stored on 16 or 32 bits, because gradient descent needs to make very fine adjustments. That is where the 16 GB of the question come from: 8 billion weights × 16 bits ÷ 8 = 16 billion bytes. Once training is over, nothing needs adjusting. The question becomes: how precisely do the weights have to be <em>stored</em> for the model to behave the same?</p>
-  <p>Much less precisely than you would guess.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Quantization</dfn> is storing a model's weights with fewer bits each, by rounding them. It is the single reason large models run on personal computers.</p>
-  </div>
-
-  <h2>Rounding to a grid</h2>
-  <p>With 4 bits you can write 16 different values. So pick a step size, and replace each weight by the nearest multiple of that step. What gets stored is a small whole number per weight, plus the step size.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p>The <dfn>scale</dfn> is the step size of the rounding grid. A stored weight is recovered by multiplying its whole number by the scale.</p>
-  </div>
-  <div class="eq">weight ≈ scale × whole number, &nbsp; from −7 to 7 for 4 bits</div>
-  <h3>By hand: four weights on 3 bits</h3>
-  <p>With 3 bits the whole numbers run from −3 to 3. Take four weights: 0.20, −0.05, 0.42 and −0.30. The grid has to reach the largest of them, 0.42, with its last step, so the scale is 0.42 ÷ 3 = 0.14.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Weight</th><th>Divided by the scale</th><th>Stored (rounded)</th><th>Recovered: stored × 0.14</th><th>Error</th></tr>
-    <tr><td class="mono">0.20</td><td class="mono">1.43</td><td class="mono">1</td><td class="mono">0.14</td><td class="mono">0.06</td></tr>
-    <tr><td class="mono">−0.05</td><td class="mono">−0.36</td><td class="mono">0</td><td class="mono">0.00</td><td class="mono">0.05</td></tr>
-    <tr><td class="mono">0.42</td><td class="mono">3.00</td><td class="mono">3</td><td class="mono">0.42</td><td class="mono">0.00</td></tr>
-    <tr><td class="mono">−0.30</td><td class="mono">−2.14</td><td class="mono">−2</td><td class="mono">−0.28</td><td class="mono">0.02</td></tr>
-  </table></div>
+  <h1>Quantization: a model with fewer bits</h1>
+  <p>A trained model is a file of numbers, its weights. A model with 8 billion weights at 16 bits each needs 16 gigabytes, which is the whole memory of many laptops. This chapter explains how the weights are stored with fewer bits, how much this harms the model, and how to calculate whether a model fits on a computer and how fast it can run.</p>
+  
+  <h2>A bit has two values</h2>
+  <p>A <dfn>bit</dfn> is the smallest unit of storage. It is 0 or 1. With n bits one can write 2<sup>n</sup> different values: 16 values with 4 bits, 256 with 8 bits and 65,536 with 16 bits. A <dfn>byte</dfn> is 8 bits, and a gigabyte (GB) is a billion bytes.</p>
+  <p>During the training the weights are changed in very small steps, so they are stored with 16 or 32 bits. After the training the weights no longer change, and fewer bits can be enough.</p>
+  <p>Storing the weights with fewer bits is called <dfn>quantization</dfn>. The weights are rounded for this.</p>
+  <table class="mini"><tr><th>Bits</th><th>Different values</th><th>8 billion weights</th></tr><tr><td>16</td><td>65,536</td><td>16 GB</td></tr><tr><td>8</td><td>256</td><td>8 GB</td></tr><tr><td>4</td><td>16</td><td>4 GB</td></tr><tr><td>2</td><td>4</td><td>2 GB</td></tr></table>
+  
+  <h2>Each weight becomes a small whole number</h2>
+  <p>With 3 bits the whole numbers from −3 to 3 can be stored. The largest of the four weights in the example is 0.42, and it is given the number 3. One step is therefore 0.42 / 3 = 0.14. This step is called the <dfn>scale</dfn>.</p>
+  <p>Each weight is divided by the scale and rounded. The weight 0.20 gives 1.43, which is rounded to 1. The file contains the whole numbers and the scale.</p>
+  <p>To use the model, the program multiplies them again: 1 × 0.14 = 0.14. The weight has changed by 0.06.</p>
   <figure class="fig" id="fig-grid">
     <svg viewBox="0 0 760 180" role="img" aria-labelledby="f9a">
       <title id="f9a">A line with seven evenly spaced marks, numbered minus 3 to 3, one step of 0.14 apart. The four weights sit between the marks, and an arrow moves each one to the nearest mark: 0.20 to mark 1, minus 0.05 to mark 0, 0.42 to mark 3, minus 0.30 to mark minus 2.</title>
@@ -60,30 +44,43 @@
       <line x1="60" y1="105" x2="700" y2="105" class="ln"/><line x1="86" y1="92" x2="86" y2="118" class="ln"/><text x="86" y="140" text-anchor="middle" class="t-mono t-small">-3</text><line x1="184" y1="92" x2="184" y2="118" class="ln"/><text x="184" y="140" text-anchor="middle" class="t-mono t-small">-2</text><line x1="282" y1="92" x2="282" y2="118" class="ln"/><text x="282" y="140" text-anchor="middle" class="t-mono t-small">-1</text><line x1="380" y1="92" x2="380" y2="118" class="ln"/><text x="380" y="140" text-anchor="middle" class="t-mono t-small">0</text><line x1="478" y1="92" x2="478" y2="118" class="ln"/><text x="478" y="140" text-anchor="middle" class="t-mono t-small">1</text><line x1="576" y1="92" x2="576" y2="118" class="ln"/><text x="576" y="140" text-anchor="middle" class="t-mono t-small">2</text><line x1="674" y1="92" x2="674" y2="118" class="ln"/><text x="674" y="140" text-anchor="middle" class="t-mono t-small">3</text><circle cx="520" cy="60" r="6" class="bx-grad"/><text x="520" y="42" text-anchor="middle" class="t-mono t-small">0.20</text><line x1="520" y1="68" x2="478" y2="100" class="ln-grad" marker-end="url(#c9a)"/><circle cx="345" cy="60" r="6" class="bx-grad"/><text x="345" y="42" text-anchor="middle" class="t-mono t-small">−0.05</text><line x1="345" y1="68" x2="380" y2="100" class="ln-grad" marker-end="url(#c9a)"/><circle cx="674" cy="60" r="6" class="bx-grad"/><text x="674" y="42" text-anchor="middle" class="t-mono t-small">0.42</text><line x1="674" y1="68" x2="674" y2="100" class="ln-grad" marker-end="url(#c9a)"/><circle cx="170" cy="60" r="6" class="bx-grad"/><text x="170" y="42" text-anchor="middle" class="t-mono t-small">−0.30</text><line x1="170" y1="68" x2="184" y2="100" class="ln-grad" marker-end="url(#c9a)"/>
       <text x="380" y="168" text-anchor="middle" class="t-small t-muted">the whole numbers that are stored; one step is the scale, 0.14</text>
     </svg>
-    <figcaption><b>Rounding to a grid.</b> Each weight moves to the nearest mark, and only the number of the mark is kept.</figcaption>
+    <figcaption><b>Rounding to a grid.</b> Each weight moves to the nearest mark. Only the number of the mark is stored.</figcaption>
   </figure>
-  <p>The file now holds 1, 0, 3, −2 and the scale 0.14. Each weight is off by a few hundredths. That is what quantization does, to every weight of the model.</p>
-  <p>This throws information away. The experiment below does it to the model of this course, for real, in your browser: every matrix is rounded, and then the rounded model is tested on held-out text.</p>
-
+  
+  <h2>The largest weight determines the step</h2>
+  <p>The table shows the four weights before and after the rounding. The errors are at most half a step, here 0.07.</p>
+  <p>If one weight of the group is much larger, the step grows. With a further weight of 4.2 the scale is 1.4, and the four other weights are all rounded to 0.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Weight</th><th>Divided by the scale</th><th>Stored (rounded)</th><th>Recovered: stored × 0.14</th><th>Error</th></tr>
+    <tr><td class="mono">0.20</td><td class="mono">1.43</td><td class="mono">1</td><td class="mono">0.14</td><td class="mono">0.06</td></tr>
+    <tr><td class="mono">−0.05</td><td class="mono">−0.36</td><td class="mono">0</td><td class="mono">0.00</td><td class="mono">0.05</td></tr>
+    <tr><td class="mono">0.42</td><td class="mono">3.00</td><td class="mono">3</td><td class="mono">0.42</td><td class="mono">0.00</td></tr>
+    <tr><td class="mono">−0.30</td><td class="mono">−2.14</td><td class="mono">−2</td><td class="mono">−0.28</td><td class="mono">0.02</td></tr>
+  </table></div>
+  
+  <h2>Many bits can be removed before the model gets worse</h2>
+  <p>The experiment rounds all matrices of the course model and tests the result on held-out text. At 16 bits the <a class="term" href="glossary.html#loss">loss</a> is 1.567. At 5 bits it is 1.593, and the file has shrunk from 672 to 231 KB.</p>
+  <p>At 4 bits the loss is 1.726. At 3 bits it is 2.797, and at 2 bits 5.518. A model that gives each character the same probability has a loss of 4.17.</p>
+  <p>Lower the bits step by step and read the text that the model writes.</p>
   <section class="bench" id="w-quant">
     <h3>Round the weights, measure the damage</h3>
-    <p class="try"><b>Try this.</b> Step the bits down from 16 to 1, waiting for the loss each time. Find where it stops being harmless. Then go back to 4 bits and switch from one scale per block of 32 weights to one scale for a whole matrix. Press the button to see what the damaged model writes.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> The held-out loss is 1.567 at 16 bits. It is 1.568 at 8 bits, 1.577 at 6 and 1.593 at 5: almost no change, while the file shrinks from 672 KB to 231 KB. At 4 bits it is 1.726, at 3 bits 2.797, and at 2 bits 5.518, which is worse than the 4.17 of knowing nothing. At 1 bit it is 3.726, better than at 2. With one scale for a whole matrix, 4 bits give 3.011 instead of 1.726, and the model writes strings like <code>thachaired cliklled nonloro</code>.</p>
-
-  <p>Three things explain why the first several steps cost almost nothing.</p>
-  <ul>
-    <li><strong>Weights huddle near zero.</strong> The grey histogram is a bell. A modest grid covers nearly all of it with small rounding errors.</li>
-    <li><strong>Errors average out.</strong> Each number the model computes is a sum over hundreds of weights. Rounding pushes some up and some down, and in a sum those errors largely cancel.</li>
-    <li><strong>The model is used to noise.</strong> It was trained on random batches, each pushing the weights a slightly different way (chapter 7). A setting of the weights that only works when every weight is exact does not survive that.</li>
-  </ul>
-  <p>The cancelling has a limit. Once the rounding errors are no longer small compared with the weights themselves, they compound from layer to layer and the loss turns sharply upward. For our small model with this simple rounding, 5 bits is still nearly free, 4 bits costs a visible 0.16, and 3 bits is ruinous. Large models quantized with better methods hold up at 4 bits, and the cliff comes just below.</p>
-  <p>The comparison of 2 bits with 1 bit shows how much the method matters. With 2 bits this scheme has three levels, −1, 0 and +1, and stretches them to the largest weight in each block, so most weights round to zero. The result scores worse than guessing at random: a confidently wrong model. The 1-bit version keeps every weight's sign and one average size, and does better with half the bits.</p>
-
-  <h2>Why blocks</h2>
-  <p>One scale for a whole matrix has a weakness. Go back to the by-hand example and add one unusually large weight, 4.2. The grid must now reach 4.2, so the scale becomes 1.4, and 0.20, −0.05, 0.42 and −0.30 all round to 0. A single large weight has wiped out its neighbours. Giving each block of 32 weights its own scale keeps the damage local: a large weight only spoils its own block. It costs one extra 16-bit number per 32 weights, which is half a bit per weight.</p>
-  <p>That arithmetic is exactly where real file formats come from. The most used program for running models on a personal computer is llama.cpp, which chapter 10 installs. Four bits plus half a bit is 4.5 bits per weight, the size of its simplest 4-bit format, called Q4_0. Eight bits plus half a bit is 8.5, its Q8_0. The formats people actually use today are refinements: the "K" variants nest small blocks inside larger ones and spend more bits on the matrices that matter most.</p>
+  
+  <h2>Small errors cancel in the sums</h2>
+  <p>Each number in the model is a sum over many weights. Some weights are rounded up and some down, and in the sum most of these errors cancel. In addition, most weights lie near zero, as the histogram in the experiment shows, so a grid with few steps covers them well.</p>
+  <p>With very few bits, the errors are as large as the weights. They grow from layer to layer, and the loss rises quickly.</p>
+  <p>At 2 bits only −1, 0 and 1 are left, and most weights become 0. The version with 1 bit stores the sign of each weight and an average size. Its loss is 3.726, better than with 2 bits. The method of rounding therefore matters as well as the number of bits.</p>
+  <figure class="fig"><svg viewBox="0 0 400 214" role="img" aria-labelledby="sv-cancel" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-cancel">Rounding errors of twelve weights with the scale 0.14, some up and some down. The largest is 0.07. Their sum is small compared with the sum of their sizes.</title><rect x="24" y="44.6819" width="16" height="55.3181" rx="2" fill="var(--fwd)" fill-opacity="1"/><rect x="48" y="41.7931" width="16" height="58.2069" rx="2" fill="var(--fwd)" fill-opacity="1"/><rect x="72" y="100" width="16" height="48.0104" rx="2" fill="var(--grad)" fill-opacity="1"/><rect x="96" y="100" width="16" height="34.1996" rx="2" fill="var(--grad)" fill-opacity="1"/><rect x="120" y="100" width="16" height="32.853" rx="2" fill="var(--grad)" fill-opacity="1"/><rect x="144" y="68.4819" width="16" height="31.5181" rx="2" fill="var(--fwd)" fill-opacity="1"/><rect x="168" y="80.3737" width="16" height="19.6263" rx="2" fill="var(--fwd)" fill-opacity="1"/><rect x="192" y="100" width="16" height="27.6004" rx="2" fill="var(--grad)" fill-opacity="1"/><rect x="216" y="55.7508" width="16" height="44.2492" rx="2" fill="var(--fwd)" fill-opacity="1"/><rect x="240" y="100" width="16" height="56.0543" rx="2" fill="var(--grad)" fill-opacity="1"/><rect x="264" y="100" width="16" height="37.227" rx="2" fill="var(--grad)" fill-opacity="1"/><rect x="288" y="45.8978" width="16" height="54.1022" rx="2" fill="var(--fwd)" fill-opacity="1"/><line x1="16" y1="100" x2="316" y2="100" stroke="var(--muted)" stroke-width="1"/><text x="16" y="14" text-anchor="start" style="fill:var(--fwd);font-size:12.5px;font-weight:400">rounded up</text><text x="16" y="180" text-anchor="start" style="fill:var(--grad);font-size:12.5px;font-weight:400">rounded down</text><rect x="346" y="72.924" width="24" height="27.076" rx="2" fill="var(--ink)" fill-opacity="1"/><line x1="334" y1="100" x2="384" y2="100" stroke="var(--muted)" stroke-width="1"/><text x="358" y="118" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:600">sum</text><text x="200" y="204" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">errors added without their signs: 0.59 · with their signs: 0.03</text></svg><figcaption><b>The rounding errors of twelve weights.</b> The scale is 0.14, so no error is larger than 0.07.</figcaption></figure>
+  
+  <h2>Each block of 32 weights has its own scale</h2>
+  <p>A single large weight makes the step coarse for all weights that share its scale. For this reason the weights are divided into blocks of 32, and each block has its own scale. A large weight then affects only its own block.</p>
+  <p>In our model at 4 bits, the loss is 1.726 with a scale for each block and 3.011 with one scale for a whole matrix. Switch between the two in the experiment two steps back.</p>
+  <p>A scale of 16 bits for 32 weights costs half a bit for each weight. A format with 4 bits therefore needs 4.5 bits for each weight.</p>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-blocks" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-blocks">Eight weights in two blocks of four, one of them 1.20. With one scale the grid lines are 0.40 apart, and most small weights are rounded to 0. With a scale for each block, the first block has lines 0.10 apart and keeps its values.</title><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">one scale: 0.40</text><line x1="14" y1="128.8" x2="190" y2="128.8" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="104" x2="190" y2="104" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="79.2" x2="190" y2="79.2" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="54.4" x2="190" y2="54.4" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="29.6" x2="190" y2="29.6" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="128.8" x2="378" y2="128.8" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="104" x2="378" y2="104" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="79.2" x2="378" y2="79.2" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="54.4" x2="378" y2="54.4" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="29.6" x2="378" y2="29.6" stroke="var(--line)" stroke-width="1"/><circle cx="30" cy="93.5" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="42" cy="104" r="4" fill="var(--fwd)"/><circle cx="76" cy="122.6" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="88" cy="128.8" r="4" fill="var(--fwd)"/><circle cx="122" cy="98.4" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="134" cy="104" r="4" fill="var(--fwd)"/><circle cx="168" cy="96.6" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="180" cy="104" r="4" fill="var(--fwd)"/><circle cx="218" cy="94.7" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="230" cy="104" r="4" fill="var(--fwd)"/><circle cx="264" cy="109.0" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="276" cy="104" r="4" fill="var(--fwd)"/><circle cx="310" cy="29.6" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="322" cy="29.6" r="4" fill="var(--fwd)"/><circle cx="356" cy="100.9" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="368" cy="104" r="4" fill="var(--fwd)"/><text x="14" y="150" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:600">one scale for each block: 0.10 and 0.40</text><line x1="14" y1="254.6" x2="190" y2="254.6" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="248.4" x2="190" y2="248.4" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="242.2" x2="190" y2="242.2" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="236" x2="190" y2="236" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="229.8" x2="190" y2="229.8" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="223.6" x2="190" y2="223.6" stroke="var(--line)" stroke-width="1"/><line x1="14" y1="217.4" x2="190" y2="217.4" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="260.8" x2="378" y2="260.8" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="236" x2="378" y2="236" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="211.2" x2="378" y2="211.2" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="186.4" x2="378" y2="186.4" stroke="var(--line)" stroke-width="1"/><line x1="202" y1="161.6" x2="378" y2="161.6" stroke="var(--line)" stroke-width="1"/><circle cx="30" cy="225.5" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="42" cy="223.6" r="4" fill="var(--fwd)"/><circle cx="76" cy="254.6" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="88" cy="254.6" r="4" fill="var(--fwd)"/><circle cx="122" cy="230.4" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="134" cy="229.8" r="4" fill="var(--fwd)"/><circle cx="168" cy="228.6" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="180" cy="229.8" r="4" fill="var(--fwd)"/><circle cx="218" cy="226.7" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="230" cy="236" r="4" fill="var(--fwd)"/><circle cx="264" cy="241.0" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="276" cy="236" r="4" fill="var(--fwd)"/><circle cx="310" cy="161.6" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="322" cy="161.6" r="4" fill="var(--fwd)"/><circle cx="356" cy="232.9" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="368" cy="236" r="4" fill="var(--fwd)"/><circle cx="250" cy="14" r="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/><text x="260" y="18" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">weight</text><circle cx="318" cy="14" r="4" fill="var(--fwd)"/><text x="328" y="18" text-anchor="start" style="fill:var(--fwd);font-size:12.5px;font-weight:400">rounded</text></svg><figcaption><b>Eight weights, one of them large.</b> The lines are the steps of the grid. Blocks of four are used here so that the drawing stays small.</figcaption></figure>
+  
+  <h2>File formats for large models use the same method</h2>
+  <p>llama.cpp is a widely used program that runs models on a personal computer (chapter 10). Its simplest formats, Q4_0 and Q8_0, use blocks of 32 weights and need 4.5 and 8.5 bits for each weight. The formats with a K divide the blocks further and use more bits for the most sensitive matrices.</p>
+  <p>Q4_K_M is a common choice. It needs about 4.85 bits for each weight, 3.3 times less than the original. Large models lose little quality at 4 bits. Below that the loss of quality becomes clear.</p>
   <div class="scroll"><table>
     <tr><th>Format</th><th>Bits per weight</th><th>An 8-billion-weight model</th></tr>
     <tr><td>F16 (as trained)</td><td>16</td><td>16 GB</td></tr>
@@ -94,14 +91,28 @@
     <tr><td>Q3_K_M</td><td>about 3.9</td><td>3.9 GB</td></tr>
     <tr><td>Q2_K</td><td>about 3.35</td><td>3.4 GB</td></tr>
   </table></div>
-  <p class="caption" style="font-family:var(--sans)">Bits per weight as reported in the llama.cpp quantization documentation and tables; the mixed formats vary slightly from model to model.</p>
-  <p>Q4_K_M is the usual default: about 3.3 times smaller than the 16-bit original for a quality loss most people cannot notice. A widely repeated rule of thumb follows: for a fixed amount of memory, a larger model at 4 bits usually beats a smaller model at 8 bits.</p>
-
+  
+  <h2>Size and memory can be calculated in advance</h2>
+  <p>The size of the weights is</p>
+  <div class="eq">bytes = parameters × bits / 8</div>
+  <p>For 8 billion weights with 4.85 bits this is 4.85 GB. The <a class="term" href="glossary.html#kv-cache">KV cache</a> of chapter 8 needs further memory, which grows with the length of the text.</p>
+  <p>In the calculator, this model needs about 6.0 GB for 8,192 tokens of text. For 32,768 tokens it needs about 9.6 GB and no longer fits on a computer with 8 GB.</p>
+  <section class="bench" id="w-fit">
+    <h3>Memory and speed, before you download</h3>
+  </section>
+  
+  <h2>The speed of the memory limits the speed of the model</h2>
+  <p>For each new token the computer has to read every weight once. The <dfn>memory bandwidth</dfn> is the number of bytes that the memory delivers in one second. In most cases it limits the speed more than the calculations do:</p>
+  <div class="eq">tokens per second ≤ memory bandwidth / model size</div>
+  <p>With 100 GB per second, a model of 5 GB can be read 20 times in a second, so it writes at most 20 tokens per second. A graphics card is faster mainly because its memory is faster.</p>
+  <p>A model with fewer bits is smaller, and for the same reason it can be faster. Chapters 18 and 22 describe the hardware.</p>
+  <table class="mini"><tr><th>8 billion weights as</th><th>Size</th><th>At most, with 100 GB/s</th></tr><tr><td>F16</td><td>16 GB</td><td>6 tokens per second</td></tr><tr><td>Q8_0</td><td>8.5 GB</td><td>12 tokens per second</td></tr><tr><td>Q4_K_M</td><td>4.85 GB</td><td>21 tokens per second</td></tr></table>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 10 minutes</p>
     <p>Round eight weights to 3 bits twice: once with one scale for all eight, once with one scale per block of four. Then count the bits each version stores.</p>
-    <p class="predict"><b>Predict first.</b> One scale per block of four will make the errors smaller. Will the extra scales cost a small share of the bits, or more bits than the weights themselves? Write your guess down.</p>
+    <p class="predict">One scale per block of four makes the errors smaller. How many bits do the extra scales cost?</p>
     <pre class="code" data-lang="text">block 1:   0.12   −0.30   0.06   0.21
 block 2:   0.09   −0.15   1.20   0.03</pre>
     <ol>
@@ -115,30 +126,35 @@ block 2:   0.09   −0.15   1.20   0.03</pre>
         <li>Block 1 reaches 0.30, so its scale is 0.10. Divided: 1.2, −3.0, 0.6, 2.1. Stored: 1, −3, 1, 2. Recovered: 0.10, −0.30, 0.10, 0.20. Errors: 0.02, 0, 0.04, 0.01, total 0.07. Block 2 still reaches 1.20, so its scale is 0.40 and it rounds exactly as before: stored 0, 0, 3, 0, errors 0.09, 0.15, 0, 0.03, total 0.27. Together 0.34, less than half of 0.74. The large weight still wipes out the three weights of its own block.</li>
         <li>One scale: 8 × 3 + 16 = 40 bits, so 40 ÷ 8 = 5 bits per weight. Two scales: 8 × 3 + 2 × 16 = 56 bits, so 7 bits per weight.</li>
       </ol>
-      <p>Your prediction: more than the weights themselves. Smaller blocks protect more weights from a large one, but every scale costs 16 bits. With blocks of four the scales take 4 bits per weight, more than the 3 bits of the weights themselves. With blocks of 32 they take half a bit, which is why the formats above use blocks of that size.</p>
+      <p>Smaller blocks protect more weights from a large one, but every scale costs 16 bits. With blocks of four the scales take 4 bits per weight, more than the 3 bits of the weights themselves. With blocks of 32 they take half a bit, which is why the formats above use blocks of that size.</p>
     </details>
   </section>
-
-  <h2>Will it fit? How fast will it go?</h2>
-  <p>Both questions can be answered with arithmetic before downloading anything.</p>
-  <p><strong>Memory.</strong> The weights take parameters × bits ÷ 8 bytes. By hand, for 8 billion weights in the usual format: 8 × 4.85 ÷ 8 = 4.85 GB. On top comes the KV cache of chapter 8, which grows with the length of the context.</p>
-  <p><strong>Speed.</strong> To produce one token, the computer must read every weight once, because every weight takes part in the forward pass. On most hardware the arithmetic is not what limits this. The limit is how fast memory can deliver bytes to the processor.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Memory bandwidth</dfn> is the number of bytes a computer's memory can deliver to its processor per second.</p>
+  <div class="scroll" id="qtable"><table>
+    <tr><th>Stored as</th><th>Bits per weight</th><th>Size</th><th>Held-out loss</th><th>Change</th></tr>
+    <tr><td>float32</td><td>32</td><td>1,344 KB</td><td>1.568</td><td></td></tr>
+    <tr><td>float16</td><td>16</td><td>672 KB</td><td>1.568</td><td>0.000</td></tr>
+    <tr><td>8 bits, scale per block</td><td>8.5</td><td>357 KB</td><td>1.568</td><td>+0.001</td></tr>
+    <tr><td>6 bits, scale per block</td><td>6.5</td><td>273 KB</td><td>1.576</td><td>+0.009</td></tr>
+    <tr><td>5 bits, scale per block</td><td>5.5</td><td>231 KB</td><td>1.592</td><td>+0.024</td></tr>
+    <tr><td>4 bits, scale per block</td><td>4.5</td><td>189 KB</td><td>1.727</td><td>+0.159</td></tr>
+    <tr><td>3 bits, scale per block</td><td>3.5</td><td>147 KB</td><td>2.800</td><td>+1.232</td></tr>
+    <tr><td>2 bits, scale per block</td><td>2.5</td><td>105 KB</td><td>5.557</td><td>+3.990</td></tr>
+    <tr><td>1 bit, scale per block</td><td>1.5</td><td>63 KB</td><td>3.726</td><td>+2.159</td></tr>
+    <tr><td>4 bits, one scale per matrix</td><td>4</td><td>168 KB</td><td>3.016</td><td>+1.448</td></tr>
+  </table></div>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li><a class="term" href="glossary.html#quantization">Quantization</a> stores each weight as a small whole number and a shared <a class="term" href="glossary.html#scale">scale</a>.</li>
+      <li>Our model hardly changes down to 5 bits. At 4 bits the loss rises by 0.16, and at 3 bits the model is no longer usable.</li>
+      <li>A scale for each block of 32 weights limits the effect of a large weight.</li>
+      <li>Size in bytes = parameters × bits / 8.</li>
+      <li>The number of tokens per second is at most the <a class="term" href="glossary.html#memory-bandwidth">memory bandwidth</a> divided by the size of the model.</li>
+    </ul>
   </div>
-  <p>By hand: if the model is 5 GB and memory delivers 100 GB per second, the whole model can be read 100 ÷ 5 = 20 times per second. So you cannot exceed 20 tokens per second, however fast the processor is.</p>
-  <div class="eq">tokens per second ≤ <span class="frac"><span>memory bandwidth</span><span>model size</span></span></div>
-  <p>This one rule explains most of the hardware people buy to run models. Graphics cards are fast mainly because their memory is fast. Apple's M-series laptops do well because their memory has between two and ten times the bandwidth of ordinary laptop memory. And a model stored on fewer bits is faster as well as smaller, because there are fewer bytes to read per token. Chapters 18 and 22 go further into the machine.</p>
-
-  <section class="bench" id="w-fit">
-    <h3>Memory and speed, before you download</h3>
-    <p class="try"><b>Try this.</b> Read the result as it stands: 8 billion parameters, the usual 4-bit format, a context of 8,192 tokens. Lengthen the context to 32,768. Then set the model, format and hardware you are considering yourself.</p>
-  </section>
-
-  <p><strong>What you should have seen.</strong> The starting case needs about 6.0 GB: 4.8 GB of weights and an estimated 1.2 GB of cache. On a machine that delivers 100 GB per second the ceiling is 21 tokens per second. At a context of 32,768 tokens the same model needs about 9.6 GB and no longer fits in 8 GB. The weights did not change. The cache grew.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch09_quantize.py#quantize">def quantize(w, bits, block=32):
+  <div class="note">
+    <h3>The rounding in code</h3>
+<pre class="code" data-src="ch09_quantize.py#quantize">def quantize(w, bits, block=32):
     """Return w rounded to `bits` bits per weight, with one float16 scale per block."""
     flat = w.reshape(-1)
     pad = (-len(flat)) % block
@@ -154,46 +170,19 @@ block 2:   0.09   −0.15   1.20   0.03</pre>
         deq = q * scale                                      # what the runtime computes with
     return deq.reshape(-1)[:len(flat)].reshape(w.shape).astype(np.float32)</pre>
   <p class="src">From <code>code/ch09_quantize.py</code>. Its output on our model, measured on 1,024 held-out characters (the same ones the experiment above uses). The two differ in the third decimal, 1.568 here against 1.567 above, because the browser does the same arithmetic in its own order and rounding:</p>
-  <div class="scroll" id="qtable"><table>
-    <tr><th>Stored as</th><th>Bits per weight</th><th>Size</th><th>Held-out loss</th><th>Change</th></tr>
-    <tr><td>float32</td><td>32</td><td>1,344 KB</td><td>1.568</td><td></td></tr>
-    <tr><td>float16</td><td>16</td><td>672 KB</td><td>1.568</td><td>0.000</td></tr>
-    <tr><td>8 bits, scale per block</td><td>8.5</td><td>357 KB</td><td>1.568</td><td>+0.001</td></tr>
-    <tr><td>6 bits, scale per block</td><td>6.5</td><td>273 KB</td><td>1.576</td><td>+0.009</td></tr>
-    <tr><td>5 bits, scale per block</td><td>5.5</td><td>231 KB</td><td>1.592</td><td>+0.024</td></tr>
-    <tr><td>4 bits, scale per block</td><td>4.5</td><td>189 KB</td><td>1.727</td><td>+0.159</td></tr>
-    <tr><td>3 bits, scale per block</td><td>3.5</td><td>147 KB</td><td>2.800</td><td>+1.232</td></tr>
-    <tr><td>2 bits, scale per block</td><td>2.5</td><td>105 KB</td><td>5.557</td><td>+3.990</td></tr>
-    <tr><td>1 bit, scale per block</td><td>1.5</td><td>63 KB</td><td>3.726</td><td>+2.159</td></tr>
-    <tr><td>4 bits, one scale per matrix</td><td>4</td><td>168 KB</td><td>3.016</td><td>+1.448</td></tr>
-  </table></div>
-
+    <p>The code was tested on 1,024 held-out characters, the same as in the experiment. The results differ in the third decimal, because the browser calculates in a different order.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>Our rounding is the simplest kind.</strong> Rounding to the nearest step with one scale per block is where everyone starts. Real methods choose scales to minimise the error on what matters, and some use sample text to find out which weights are sensitive. They lose less than what you see here.</p>
-    <p><strong>A small model is a harsh test.</strong> Large models have many more weights doing overlapping jobs, and tolerate rounding better than our 345,504 weights do. The shape of the curve carries over; the exact bit count where it bends does not.</p>
-    <p><strong>The speed bound is a ceiling.</strong> Real speeds land below it, and for small models or when reading a long prompt, the arithmetic is the limit instead. The hardware figures in the calculator are round numbers for typical machines of each kind.</p>
-    <p><strong>The cache estimate assumes a typical layout.</strong> It guesses the depth and width of a model from its parameter count, the way chapter 6 counted parameters in reverse. Expect the real figure within a factor of two.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The rounding here is the simplest method. Better methods choose the scales so that the most sensitive weights change least, and some use example texts to find these weights.</p>
+    <p>Our model is small, and small models are harmed more by rounding than large ones. The course of the curve is similar for large models, but the number of bits at which it rises is different.</p>
+    <p>Real speeds are lower than the limit. When a long prompt is read, or when the model is small, the calculations can be the limit.</p>
+    <p>The calculator uses rounded values for the hardware. It estimates the size of the cache from a typical model, and the real value can differ by a factor of two.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#quantization">Quantization</a> stores each weight as a small whole number times a <a class="term" href="glossary.html#scale">scale</a>. By hand, 0.20 on 3 bits became 1 × 0.14.</li>
-      <li>Our model loses almost nothing down to 5 bits per weight (1.567 to 1.593), a visible 0.16 at 4 bits, and breaks at 3.</li>
-      <li>One scale per block of 32 weights keeps a large weight from wiping out the others: at 4 bits, 1.726 against 3.011 with one scale per matrix.</li>
-      <li>Size in bytes = parameters × bits ÷ 8. The usual format, at about 4.85 bits, makes an 8-billion-weight model 4.85 GB instead of 16.</li>
-      <li>Tokens per second cannot exceed <a class="term" href="glossary.html#memory-bandwidth">memory bandwidth</a> ÷ model size.</li>
-    </ul>
-  </div>
-
-  <div class="stick" data-draw="fig-grid" data-explain="quantization,bit,scale,held-out"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>On 3 bits with a scale of 0.14, what is stored for a weight of 0.33, and what is recovered?</summary><p>0.33 ÷ 0.14 = 2.36, which rounds to 2. Recovered: 2 × 0.14 = 0.28, an error of 0.05.</p></details>
-  <details class="check"><summary>How large is a 12-billion-weight model in Q4_K_M?</summary><p>12 × 10⁹ × 4.85 ÷ 8 ≈ 7.3 GB, plus the cache. It fits a 16 GB machine with room for the system; it does not fit an 8 GB one.</p></details>
-  <details class="check"><summary>Why does a per-block scale beat one scale per matrix, at the same number of bits?</summary><p>The grid must stretch to the largest weight it covers. One outlier in a matrix makes the steps coarse for all the others. With blocks, an outlier only spoils its own 32 neighbours.</p></details>
-  <details class="check"><summary>You switch the same model from Q8_0 to Q4_K_M. What happens to the speed ceiling?</summary><p>It rises by 8.5 ÷ 4.85 ≈ 1.75 times, because each token now requires reading that many fewer bytes.</p></details>
+  <details class="check"><summary>A weight of 0.33 is stored with 3 bits and a scale of 0.14. Which number is stored, and what is the weight after that?</summary><p>0.33 / 0.14 = 2.36, which is rounded to 2. The weight becomes 2 × 0.14 = 0.28.</p></details>
+  <details class="check"><summary>How large is a model with 12 billion weights in Q4_K_M?</summary><p>12 × 4.85 / 8 = 7.3 GB, plus the KV cache. It fits on a computer with 16 GB.</p></details>
+  <details class="check"><summary>Why are blocks better than one scale for a whole matrix?</summary><p>The scale has to reach the largest weight. In a block, a large weight affects only 31 others.</p></details>
+  <details class="check"><summary>The same model is changed from Q8_0 to Q4_K_M. What happens to the highest possible speed?</summary><p>It rises by 8.5 / 4.85 = 1.75 times, because fewer bytes are read for each token.</p></details>
 </main>
 
 <script src="assets/data.js"></script>
