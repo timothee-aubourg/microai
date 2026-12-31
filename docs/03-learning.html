@@ -38,6 +38,12 @@
   <p>Trying values at random is hopeless. With 345,504 parameters, even testing just "a bit higher" and "a bit lower" for each one, in every combination, is more experiments than there are atoms in the universe.</p>
   <p>The way out is to stop searching and start asking. For each parameter, ask one local question: <em>if I nudge you up a hair, does the loss go up or down, and how steeply?</em></p>
 
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/downhill-in-the-fog.jpg" aria-label="Film: Downhill in the fog"><source src="films/downhill-in-the-fog.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: Downhill in the fog</b> (5 min 47 s, with sound and subtitles). Training measures the slope of the loss for each number and moves all of them a little downhill, again and again.</figcaption>
+  </figure>
+
+
   <div class="def"><span class="kind">Definitions</span>
     <p>The <dfn>slope</dfn> of the loss for a parameter is how much the loss changes when that parameter goes up by a small amount, divided by that amount. A negative slope means that raising the parameter lowers the loss.</p>
     <p>The <dfn>gradient</dfn> is the list of slopes, one for every parameter.</p>
