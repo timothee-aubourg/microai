@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cutting text into tokens | microAI</title>
+<title>Tokens | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="Why models read neither letters nor words, and the greedy algorithm that finds the pieces in between.">
+<meta name="description" content="How a text is cut into pieces and turned into numbers, and the procedure that finds the pieces.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/02-tokens.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Cutting text into tokens · microAI">
-<meta property="og:description" content="Why models read neither letters nor words, and the greedy algorithm that finds the pieces in between.">
+<meta property="og:title" content="Tokens · microAI">
+<meta property="og:description" content="How a text is cut into pieces and turned into numbers, and the procedure that finds the pieces.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/02-tokens.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/02.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Cutting text into tokens · microAI">
+<meta property="og:image:alt" content="Tokens · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,18 +24,10 @@
 <body data-ch="2">
 <main>
   <p class="where">Chapter 2</p>
-  <h1>Cutting text into tokens</h1>
-  <p class="question">Why don't language models read letters? And why not whole words?</p>
-
-  <p>In chapter 1 the model read and wrote single characters. That was a choice, and not the one real models make. Before a model can do anything with text, the text has to be cut into pieces, and each piece replaced by a number, because a model computes with numbers and nothing else. How you cut matters more than it seems: it decides how much text fits in the model's view, what the model has to waste effort on, and whether it can read a word it has never met. This chapter compares the options and then builds the one every modern model uses.</p>
-
-  <h2>What the model actually sees</h2>
-
-  <figure class="film" id="film-1">
-    <video controls playsinline preload="none" width="1280" height="800" poster="films/strawberry.jpg" aria-label="Film: How many r&#x27;s in strawberry?"><source src="films/strawberry.mp4" type="video/mp4"></video>
-    <figcaption><b>Film 1 of 2: How many r's in strawberry?</b> (5 min 15 s, with sound and subtitles). A large language model never sees letters: text is cut into pieces that come back often, and it gets only their numbers.</figcaption>
-  </figure>
-
+  <h1>Tokens</h1>
+  <p>A language model calculates with numbers, so a text must be cut into pieces, and each piece needs a number. This chapter compares three ways to cut a text and builds the one that current models use.</p>
+  <p>In the picture the text "the cat sat" becomes three pieces. Each piece is replaced by its number in a fixed list. The model receives the numbers 1169, 3797 and 3332. The letters do not reach it.</p>
+  <p>A piece is called a <dfn>token</dfn>, its number is the <dfn>token ID</dfn>, and the list is the <dfn>vocabulary</dfn>. The program that turns text into token IDs and back is the <dfn>tokenizer</dfn>.</p>
   <figure class="fig" id="fig-tokens">
     <svg viewBox="0 0 760 190" role="img" aria-labelledby="f21t">
       <title id="f21t">Text is cut into tokens, each token is replaced by its number in the vocabulary, and only the numbers go into the model.</title>
@@ -58,64 +50,42 @@
       <text x="545" y="42" class="t-small t-bold">the vocabulary (excerpt)</text>
       <g class="t-mono t-small"><text x="545" y="68">…</text><text x="545" y="90">1169 → the</text><text x="545" y="112">3332 → ␣sat</text><text x="545" y="134">3797 → ␣cat</text><text x="545" y="156">…</text></g>
     </svg>
-    <figcaption><b>Text in, numbers out.</b> The model never sees letters, only token IDs. The IDs shown are the ones a real tokenizer (GPT-2's) assigns. <code>␣</code> marks a space: here the space before a word is part of that word's token.</figcaption>
+    <figcaption><b>From text to numbers.</b> The IDs are those of GPT-2. <code>␣</code> marks a space, which belongs to the word that follows it.</figcaption>
   </figure>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>token</dfn> is one of the pieces the text is cut into. Depending on the method, a token can be a single character, a whole word, or something in between.</p>
-    <p>The <dfn>vocabulary</dfn> is the fixed list of every token the model knows. A token's position in that list is its <dfn>token ID</dfn>. The model reads and writes token IDs; it predicts the next token exactly the way chapter 1 predicted the next character, with one probability per entry in the vocabulary.</p>
-    <p>The program that turns text into token IDs (encoding) and back (decoding) is the <dfn>tokenizer</dfn>.</p>
-  </div>
-
-  <p>So the question of this chapter is: what should the vocabulary contain? There are two obvious answers, and both fail in instructive ways.</p>
-
-  <h2>Option one: characters</h2>
-  <p>This is what chapter 1 did. The vocabulary is tiny (65 entries for our Shakespeare text) and nothing is ever unknown: any English text is a sequence of those characters. The costs come from how long the sequences become.</p>
-  <ul>
-    <li><strong>Less text fits in view.</strong> A model can only look at a limited number of tokens at once. With characters, 4,000 tokens are 4,000 characters: about a page. With pieces of four characters on average, the same 4,000 tokens hold four pages.</li>
-    <li><strong>More work per sentence.</strong> Every token costs one step of computation. Writing a 1,000-word essay one character at a time takes about 5,500 steps instead of roughly 1,300.</li>
-    <li><strong>Effort wasted on spelling.</strong> A character model has to learn that <code>t</code>, <code>h</code>, <code>e</code> together make a common word before it can learn anything about how that word is used. Part of what it can learn goes on spelling.</li>
-  </ul>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>The <dfn>context window</dfn> is the maximum number of tokens a model can look at in one go. Anything older falls out of view. Model descriptions quote it in tokens: 8,000, 128,000, a million.</p>
-    <p>A model's <dfn>capacity</dfn> is how much it can learn, roughly set by its number of parameters (chapter 1). Capacity spent on one thing, such as spelling, is not available for anything else.</p>
-  </div>
-
-  <h2>Option two: whole words</h2>
-  <p>Then make every word a token. Sequences become short, and the model never has to spell. Try it on our text: the training part of the Shakespeare file contains 183,746 words, of which 13,706 are different. That is the vocabulary.</p>
-  <p>Now read the held-out part with it. <b>6.6% of the words</b>, one in fifteen, are not in the vocabulary: names such as <i>Licio</i>, <i>Cambio</i> and <i>Vincentio</i>, but also ordinary words such as <i>affability</i>, <i>sciences</i>, <i>languages</i>, <i>packet</i> and <i>pupils</i>. A word-level model has no token for any of them. All it can do is replace each one with a catch-all "unknown" token, and it cannot write them either.</p>
-
-  <div class="def"><span class="kind">Definition</span>
-    <p>An <dfn>out-of-vocabulary word</dfn> is a word that is not in a fixed word list. However large the list, new names, typos, technical terms, code and other languages keep producing them.</p>
-  </div>
-
-  <p>There is a quieter problem too, the one from chapter 1. Half the words in the vocabulary (6,544 of 13,706) appear exactly once in the training text, so the model sees them too seldom to learn anything about them. And each word is a separate entry with no visible relation to any other: the model has no way to see that <i>science</i> and <i>sciences</i>, or <i>speak</i> and <i>speaking</i>, share most of their letters and most of their meaning.</p>
-
+  
+  <h2>Single characters make long sequences</h2>
+  <p>In chapter 1 each character was a token. The vocabulary had 65 entries, and each English text could be written with them.</p>
+  <p>The sequences are long. A model can look at a limited number of tokens at once, its <dfn>context window</dfn>. In a window of 4,000 tokens there is room for 4,000 characters, about one page. With tokens of four characters on average, there is room for four pages.</p>
+  <p>The calculation takes one step for each token. An essay of 1,000 words takes about 5,500 steps with characters and about 1,300 with such tokens.</p>
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/strawberry.jpg" aria-label="Film: How many r&#x27;s in strawberry?"><source src="films/strawberry.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: How many r's in strawberry?</b> (5 min 15 s). A model that receives tokens has no direct view of the letters in a word.</figcaption>
+  </figure>
+  
+  <h2>A list of whole words is never complete</h2>
+  <p>With whole words as tokens the sequences are short. The Shakespeare training text has 183,746 words, of which 13,706 are different. These form the vocabulary.</p>
+  <p>In the held-out text, 6.6 % of the words are missing from this list, for example "sciences", "languages" and the name "Vincentio". They are called <dfn>out-of-vocabulary words</dfn>. The model can neither read nor write them. New names, typing errors and other languages produce more of them, however long the list is.</p>
+  <p>Type a word that Shakespeare did not use, and compare the three rows. In the word row it becomes "unknown". In the third row it is put together from smaller pieces.</p>
   <section class="bench" id="w-three">
     <h3>Three ways to cut the same text</h3>
-    <p class="try"><b>Try this.</b> Edit the sentence and compare the three rows. Add a name Shakespeare never used, a typo, or a word in another language, and watch what happens to the word row.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> Characters give the longest sequence and never fail. Words give the shortest sequence, but any word missing from the list (marked in pink) becomes "unknown" and its information is lost. The third row, tokens, sits in between: common words stay whole, and unfamiliar ones are spelled from smaller pieces, so nothing is lost. The rest of the chapter shows where those pieces come from.</p>
-
-  <h2>The idea: keep the pieces that recur</h2>
-
+  
+  <h2>Frequent pieces are kept whole</h2>
+  <p>The third row shows the usual solution. A frequent word becomes one token. A rare word is put together from pieces that occur in other words too: "sciences" can be <code>science</code> + <code>s</code>.</p>
+  <p>Rare pieces are a problem for the reason given in chapter 1: the model sees them too seldom to learn from them. In the word list, 6,544 of the 13,706 words occur once.</p>
+  <p>The pieces do not have to be chosen by a person. A simple procedure finds them by counting in a training text. It starts with the smallest units that a computer has.</p>
   <figure class="film" id="film-2">
     <video controls playsinline preload="none" width="1280" height="800" poster="films/scissors-and-tape.jpg" aria-label="Film: Scissors and tape"><source src="films/scissors-and-tape.mp4" type="video/mp4"></video>
-    <figcaption><b>Film 2 of 2: Scissors and tape</b> (6 min 18 s, with sound and subtitles). Tape together the two neighbours that meet most often, again and again, and the pieces grow into words by themselves.</figcaption>
+    <figcaption><b>Film: Scissors and tape</b> (6 min 18 s). Neighbours that often stand together are taped together, until words appear.</figcaption>
   </figure>
-
-  <p>The solution used by essentially every modern language model is a compromise. Common words become one token. Rare words are built from smaller pieces that do recur: <i>sciences</i> can be <code>science</code> + <code>s</code>, and an unknown name can be spelled one letter at a time. The surprising part is that nobody designs these pieces. A very simple procedure finds them in the data, starting from the smallest pieces there are.</p>
-
-  <h2>Starting point: bytes</h2>
-  <p>To make sure that <em>any</em> text can be encoded, in any language and with any symbol, tokenizers start not from letters but from bytes, the units computers store everything in.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>byte</dfn> is a whole number from 0 to 255. Every file on a computer, including every text, is a sequence of bytes.</p>
-    <p><dfn>UTF-8</dfn> is the standard rule for writing text as bytes. Plain English letters, digits and punctuation take one byte each. Other characters take two, three or four.</p>
-  </div>
-
+  
+  <h2>The procedure starts with bytes</h2>
+  <p>A computer stores each text as a sequence of <dfn>bytes</dfn>. A byte is a number from 0 to 255. The rule that turns characters into bytes is called <dfn>UTF-8</dfn>. An English letter takes one byte. Other characters take two, three or four.</p>
+  <p>A vocabulary of the 256 bytes can therefore represent any text in any language. The sequences are at least as long as with characters, and the next step makes them shorter.</p>
+  <details class="refresher"><summary>Refresher: hexadecimal, or why bytes look like "c3"</summary>
+    <p>Hexadecimal is counting in base 16 instead of base 10. It needs sixteen digits, so after 0–9 it uses a–f for ten to fifteen. Two hexadecimal digits cover exactly one byte: the first digit counts sixteens, the second counts ones.</p>
+    <p>So <code>41</code> is 4 × 16 + 1 = 65, the byte for <code>A</code>. <code>c3</code> is 12 × 16 + 3 = 195. <code>ff</code> is 15 × 16 + 15 = 255, the largest byte. Programmers use hexadecimal for bytes because every byte is then exactly two characters wide.</p>
+  </details>
   <figure class="fig">
     <svg viewBox="0 0 760 210" role="img" aria-labelledby="f22t">
       <title id="f22t">UTF-8 bytes of four characters: A is one byte, é is two, a Chinese character three, an emoji four.</title>
@@ -145,46 +115,29 @@
         <text x="340" y="184">4 bytes: emoji and rarer symbols</text>
       </g>
     </svg>
-    <figcaption><b>Every character is one to four bytes.</b> Bytes are written here in hexadecimal (see the refresher below), two digits per byte. So the word <code>café</code> is five bytes: <code>63 61 66 c3 a9</code>.</figcaption>
+    <figcaption><b>Four characters and their bytes.</b> The bytes are written as hexadecimal numbers. The word <code>café</code> has five bytes: <code>63 61 66 c3 a9</code>.</figcaption>
   </figure>
-
-  <details class="refresher"><summary>Refresher: hexadecimal, or why bytes look like "c3"</summary>
-    <p>Hexadecimal is counting in base 16 instead of base 10. It needs sixteen digits, so after 0–9 it uses a–f for ten to fifteen. Two hexadecimal digits cover exactly one byte: the first digit counts sixteens, the second counts ones.</p>
-    <p>So <code>41</code> is 4 × 16 + 1 = 65, the byte for <code>A</code>. <code>c3</code> is 12 × 16 + 3 = 195. <code>ff</code> is 15 × 16 + 15 = 255, the largest byte. Programmers use hexadecimal for bytes because every byte is then exactly two characters wide.</p>
-  </details>
-
-  <p>A tokenizer that starts from the 256 possible bytes has a vocabulary of 256 and can encode anything at all, with nothing ever out of vocabulary. It also has all the problems of option one, and worse: sequences at least as long as character sequences. The next step fixes that.</p>
-
-  <h2>Glue the most common pair, repeat</h2>
-  <p>Here is the whole algorithm:</p>
-  <ol>
-    <li>Write the training text as bytes. Each byte is a token.</li>
-    <li>Count every pair of neighbouring tokens.</li>
-    <li>Take the most frequent pair and give it a new token number. Replace every occurrence of the pair by the new token.</li>
-    <li>Go back to step 2. Stop after a chosen number of rounds.</li>
-  </ol>
-  <p>Each round adds one entry to the vocabulary and makes the text shorter. Rather than describe it further, watch it run on the sentence from chapter 1.</p>
-
+  
+  <h2>The most frequent pair becomes a new token</h2>
+  <p>Count the pairs of neighbouring tokens in the text. The most frequent pair gets a new number and is replaced by it wherever it occurs. Then count again. This procedure is called <dfn>byte-pair encoding</dfn> (BPE), and each replacement is a <dfn>merge</dfn>.</p>
+  <p>Press Next. The first merge is <code>a</code> + <code>t</code>, the second is <code>t</code> + <code>h</code>, and the third is <code>th</code> + <code>e</code>. After three merges the word "the" is one token.</p>
+  <p>After five merges the 22 bytes have become 11 tokens. From step 6 on, the best pair occurs once, so a further merge would copy this one sentence. For this reason the procedure ends after a chosen number of merges.</p>
   <section class="bench" id="w-bpe-toy">
     <h3>Byte-pair encoding, one step at a time</h3>
-    <p class="try"><b>Try this.</b> Press <b>Next</b> and, at each step, find the pink pair in the table, then find where it sits in the sentence before it turns green. Count the tokens as you go.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> The first merge is <code>a</code> + <code>t</code>, the most frequent pair (in c<b>at</b>, s<b>at</b> and m<b>at</b>). Then <code>t</code> + <code>h</code>, then <code>th</code> + <code>e</code>: the word <i>the</i> is discovered in three merges without the algorithm knowing what a word is. After five merges the 22 bytes have become 11 tokens. Then something changes: from step 6 the best pair occurs only once. Merging a pair seen once is memorising the text, exactly the trap of chapter 1. On real text with millions of characters the counts stay high for many thousands of rounds, and you stop well before this happens.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>This procedure is called <dfn>byte-pair encoding</dfn>, or BPE. Each round produces a <dfn>merge</dfn>: a rule "token A followed by token B becomes token C". A trained tokenizer is the ordered list of merges, together with the 256 bytes it started from.</p>
-  </div>
-
+  
+  <h2>After 300 merges a sentence has half as many tokens</h2>
+  <p>This is the same procedure on 20,000 characters of Shakespeare. Move the slider to the right. The first merges are frequent English pairs such as <code>e␣</code> and <code>th</code>. The word <code>the␣</code> has its own token from merge 19 on.</p>
+  <p>At 300 merges the example sentence has 23 tokens. At the start it had 45. The curve becomes flatter, because later merges concern rarer pairs.</p>
+  <p>Type "blockchain" or 🤖. The word is put together from smaller pieces. The emoji stays as its four bytes, because it does not occur in the text.</p>
   <section class="bench" id="w-bpe">
     <h3>Watch a tokenizer being born</h3>
-    <p class="try"><b>Try this.</b> The same algorithm, now trained on 20,000 characters of Shakespeare. Drag the slider from 0 upward and watch the sentence compress as pairs get glued. Then type a word Shakespeare never used, such as <b>blockchain</b> or <b>🤖</b>.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> The first merges are the commonest pairs in English: <code>e␣</code> (an <i>e</i> ending a word), <code>th</code>, <code>t␣</code> and <code>s␣</code>. By merge 19, the whole word <code>the␣</code> has its own token. At 300 merges the example sentence needs 23 tokens instead of 45, about two characters per token: the curve under the slider falls steeply at first, then flattens, because each new merge applies to rarer and rarer pairs. Real tokenizers, with tens of thousands of merges learned on far more text, reach about four characters per token. Words Shakespeare never used still encode; they just fall back to smaller pieces. An emoji, never seen at all, falls back to its four single bytes, shown as x followed by the byte in hexadecimal.</p>
-
-  <h2>Encoding new text</h2>
-  <p>Once the merges are learned, encoding any new text is mechanical: write it as bytes, then apply the merges <em>in the order they were learned</em>, each to the whole sequence. Here is the word <i>the hat</i>, which never appeared in our toy sentence, encoded with the five merges learned above:</p>
+  
+  <h2>New text is encoded with the same merges</h2>
+  <p>The list of merges, in the order in which they were found, is the tokenizer. To encode a new text, write it as bytes and apply the merges one after the other.</p>
+  <p>The table shows this for "the hat" and the five merges of the short sentence. The result has three tokens: <code>the␣</code>, <code>h</code> and <code>at</code>. The word "hat" did not occur in the training sentence.</p>
+  <p>To decode, each token is replaced by its bytes.</p>
   <table class="mini">
     <tr><th>Step</th><th>Merge applied</th><th>Tokens</th></tr>
     <tr><td>start</td><td>(bytes)</td><td class="mono">t h e ␣ h a t</td></tr>
@@ -194,8 +147,21 @@
     <tr><td>4</td><td class="mono">the + ␣</td><td class="mono"><b>the␣</b> h at</td></tr>
     <tr><td>5</td><td class="mono">at + ␣</td><td class="mono">the␣ h at <span class="t-muted">(no match)</span></td></tr>
   </table>
-  <p>Three tokens: <code>the␣</code>, <code>h</code>, <code>at</code>. The tokenizer has never seen <i>hat</i>, but it can still encode it from pieces it knows. Decoding goes the other way: replace each token by its bytes and glue them together.</p>
-
+  
+  <h2>A longer vocabulary has a cost</h2>
+  <p>Each merge shortens the sequences and adds an entry to the vocabulary. For each entry the model stores numbers (chapter 4) and calculates a probability at each step. Entries that seldom occur are learned badly.</p>
+  <p>Current models have between some ten thousand and a few hundred thousand tokens. GPT-2 has 50,257: 256 bytes, 50,000 merges and one special token. In English text one token then corresponds to about four characters or three quarters of a word. This ratio helps to read statements such as "a context window of 128,000 tokens".</p>
+  
+  <h2>Special tokens mark the structure of a text</h2>
+  <p>Some entries of the vocabulary do not stand for a piece of text. They are added by hand and mark, for example, where the message of a speaker begins and ends. They are called <dfn>special tokens</dfn>.</p>
+  <p><code>&lt;|im_end|&gt;</code> looks like a series of characters. For the model it is one token with one ID. When a chat model produces this token, the program stops and waits for the user. Chapter 10 builds such a program.</p>
+  <figure class="fig">
+    <div class="chips" style="font-size:15px;line-height:2" aria-label="a short chat written as one sequence with special tokens between turns">
+      <span class="born">&lt;|im_start|&gt;</span><span>user</span><span>⏎</span><span>Who</span><span>␣wrote</span><span>␣Hamlet</span><span>?</span><span class="hot">&lt;|im_end|&gt;</span><span>⏎</span><span class="born">&lt;|im_start|&gt;</span><span>assistant</span><span>⏎</span><span>Shakespeare</span><span>.</span><span class="hot">&lt;|im_end|&gt;</span>
+    </div>
+    <figcaption><b>A chat is one sequence of tokens.</b> The green and pink chips are special tokens at the beginning and the end of each message.</figcaption>
+  </figure>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 15 minutes</p>
@@ -218,28 +184,31 @@
       <p>Your prediction: no, two different IDs. The same word became two different tokens: 257 at the start of the text and 258 after a space, because the space before a word is part of its token. To the model the two IDs are unrelated until training teaches it otherwise.</p>
     </details>
   </section>
-
-  <h2>The trade</h2>
-  <p>Every merge shortens the sequences and lengthens the vocabulary. Both have a price. Longer sequences mean more computation per sentence and less text in the context window. A larger vocabulary means a larger table of token vectors (chapter 4), a larger final layer that has to score every token, and rarer tokens that the model sees too seldom to learn well.</p>
-  <p>Models you can download settle on vocabularies from a few tens of thousands to a few hundred thousand tokens. GPT-2 used 50,257: 256 bytes, 50,000 merges and one special token. For ordinary English prose such tokenizers average roughly four characters, or three quarters of a word, per token. That ratio is the conversion rate behind every context-window size and every tokens-per-second figure you will read.</p>
-
-  <h2>Tokens that are not text</h2>
-  <p>A vocabulary also contains a handful of entries that correspond to no text at all. They are added by hand, not found by merging, and they let the model see the structure of a document.</p>
-
-  <div class="def"><span class="kind">Definition</span>
-    <p>A <dfn>special token</dfn> is a vocabulary entry that stands for a signal rather than for text: "a document starts here", "this speaker has finished". It is printed with a name such as <code>&lt;|im_end|&gt;</code>, but to the model it is a single token ID, not a sequence of characters.</p>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Paper slips, a pencil and some tape · about 10 minutes</p>
+    <p>Run byte-pair encoding on the text of "Your turn", with one slip of paper per byte.</p>
+    <ol>
+      <li>Write <code>see␣seen␣seed␣sees␣bees</code> on 23 slips, one character each, with an empty slip for each space. Lay them in a row.</li>
+      <li>Count every pair of neighbouring pieces. Tape together every occurrence of the most frequent pair, and write that merge on a list: first <code>e + e</code>.</li>
+      <li>Count again and tape again, until no pair occurs twice.</li>
+      <li>Write <code>see␣see</code> on fresh slips and tape them by following your list in order, nothing else.</li>
+    </ol>
+    <p>Nobody told the slips where a word ends. The taped pieces come from counting alone, and the list of merges, in order, is the whole tokenizer.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A model reads and writes <a class="term" href="glossary.html#token-id">token IDs</a>, the numbers of the entries in its <a class="term" href="glossary.html#vocabulary">vocabulary</a>. The <a class="term" href="glossary.html#tokenizer">tokenizer</a> converts between text and IDs.</li>
+      <li>With single characters the sequences are long, and less text fits in the <a class="term" href="glossary.html#context-window">context window</a>. A list of whole words lacks the <a class="term" href="glossary.html#oov">words that are not in it</a>.</li>
+      <li><a class="term" href="glossary.html#bpe">Byte-pair encoding</a> starts with 256 <a class="term" href="glossary.html#byte">bytes</a> and <a class="term" href="glossary.html#merge">merges</a> the most frequent pair of neighbours again and again. Frequent words become one token, and rare words several.</li>
+      <li><a class="term" href="glossary.html#special-token">Special tokens</a> mark structure, such as the end of a message.</li>
+    </ul>
   </div>
-
-  <figure class="fig">
-    <div class="chips" style="font-size:15px;line-height:2" aria-label="a short chat written as one sequence with special tokens between turns">
-      <span class="born">&lt;|im_start|&gt;</span><span>user</span><span>⏎</span><span>Who</span><span>␣wrote</span><span>␣Hamlet</span><span>?</span><span class="hot">&lt;|im_end|&gt;</span><span>⏎</span><span class="born">&lt;|im_start|&gt;</span><span>assistant</span><span>⏎</span><span>Shakespeare</span><span>.</span><span class="hot">&lt;|im_end|&gt;</span>
-    </div>
-    <figcaption><b>A chat is one long sequence.</b> Green and pink chips are single special tokens marking where each turn starts and ends. When the model produces <code>&lt;|im_end|&gt;</code>, the program around it stops and hands the turn back to you. Chapter 10 builds this.</figcaption>
-  </figure>
-
-  <h2>Build it</h2>
-  <p>The whole tokenizer fits in four short functions. <code>merge</code> does one replacement pass over a list of token IDs. <code>train_bpe</code> is the loop from this chapter: count the pairs, take the most frequent, give it the next free number (256, 257, …), replace it everywhere. <code>encode</code> replays the learned merges in order on new text, as in the <i>the hat</i> table. <code>decode</code> rebuilds each token's bytes and turns them back into text.</p>
-  <pre class="code" data-src="ch02_bpe.py#bpe">def merge(ids, pair, new_id):
+  <div class="note">
+    <h3>The program</h3>
+    <p><code>merge</code> replaces a pair in a list of token IDs. <code>train_bpe</code> counts the pairs, chooses the most frequent one and gives it the next free number. <code>encode</code> applies the merges in order. <code>decode</code> turns token IDs into text.</p>
+<pre class="code" data-src="ch02_bpe.py#bpe">def merge(ids, pair, new_id):
     """Replace every occurrence of `pair` in ids with `new_id`."""
     out, i = [], 0
     while i &lt; len(ids):
@@ -273,45 +242,23 @@ def decode(ids, merges):
         vocab[new_id] = vocab[a] + vocab[b]
     return b''.join(vocab[i] for i in ids).decode('utf-8', errors='replace')</pre>
   <p class="src">From <code>code/ch02_bpe.py</code>. Training, encoding and decoding in about thirty lines.</p>
-
-  <p>For the rest of this course the small model keeps using characters, 65 of them. That keeps it small enough to run in your browser, and nothing else about it changes: swap the 65 characters for 100,000 tokens and every later chapter reads the same.</p>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A model reads and writes <a class="term" href="glossary.html#token-id">token IDs</a>: positions in a fixed <a class="term" href="glossary.html#vocabulary">vocabulary</a>. The <a class="term" href="glossary.html#tokenizer">tokenizer</a> converts between text and IDs.</li>
-      <li>Characters never fail but make sequences long, so less fits in the <a class="term" href="glossary.html#context-window">context window</a>. Whole words make sequences short but leave <a class="term" href="glossary.html#oov">out-of-vocabulary words</a> unreadable.</li>
-      <li><a class="term" href="glossary.html#bpe">Byte-pair encoding</a> starts from the 256 <a class="term" href="glossary.html#byte">bytes</a>, so anything can be encoded, then repeatedly <a class="term" href="glossary.html#merge">merges</a> the most frequent neighbouring pair. Frequent words end up as one token, rare ones as several.</li>
-      <li>English averages about four characters per token. <a class="term" href="glossary.html#special-token">Special tokens</a> mark structure, such as the end of a chat turn.</li>
-    </ul>
+    <p>The small model of this course uses the 65 characters as tokens, so that it can run in your browser. The following chapters hold for larger vocabularies too.</p>
   </div>
-
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>Greedy is not optimal.</strong> BPE never reconsiders a merge. It finds a good vocabulary, not the best one, and production tokenizers add rules of their own, such as never merging across a space.</p>
-    <p><strong>Tokens explain some odd failures.</strong> A model that sees <code>strawberry</code> as two or three opaque chunks has no direct view of its letters. Counting letters, reversing words and long arithmetic are harder for a language model than their difficulty for a person suggests, partly for this reason.</p>
-    <p><strong>Tokenizers are not interchangeable.</strong> Each model ships with its own. The same sentence is a different number of tokens for different models, so token counts and speeds are only comparable within one model family.</p>
+    <h3>Letters inside a token</h3>
+    <p>A model receives "strawberry" as two or three token IDs, and the letters are not visible in them. This is one reason why counting letters and reversing words are difficult for language models.</p>
   </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Paper slips, a pencil and some tape · about 10 minutes</p>
-    <p>Run byte-pair encoding on the text of "Your turn", with one slip of paper per byte.</p>
-    <ol>
-      <li>Write <code>see␣seen␣seed␣sees␣bees</code> on 23 slips, one character each, with an empty slip for each space. Lay them in a row.</li>
-      <li>Count every pair of neighbouring pieces. Tape together every occurrence of the most frequent pair, and write that merge on a list: first <code>e + e</code>.</li>
-      <li>Count again and tape again, until no pair occurs twice.</li>
-      <li>Write <code>see␣see</code> on fresh slips and tape them by following your list in order, nothing else.</li>
-    </ol>
-    <p>Nobody told the slips where a word ends. The taped pieces come from counting alone, and the list of merges, in order, is the whole tokenizer.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-tokens" data-explain="context-window,oov,byte,bpe,merge"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>Before any merge, how many tokens is the word "hello"? And "café"?</summary><p>"hello" is five bytes, so five tokens. "café" is five as well: the é takes two bytes in UTF-8. Starting from bytes is what guarantees every string has an encoding.</p></details>
-  <details class="check"><summary>A model has an 8,192-token context window. Roughly how many English words is that?</summary><p>About 6,000, at three quarters of a word per token. For code or for other languages the ratio is usually worse.</p></details>
-  <details class="check"><summary>Why not run a million merges and give every sentence its own token?</summary><p>You would be back at the count table of chapter 1: a huge vocabulary of items each seen once, with nothing shared between them. Tokens are useful because they recur.</p></details>
+  <div class="note">
+    <h3>Token counts of different models</h3>
+    <p>Each model has its own tokenizer. The same sentence has a different number of tokens in different models, so numbers of tokens and speeds can be compared within one family of models.</p>
+  </div>
+  <div class="note">
+    <h3>BPE does not find the best vocabulary</h3>
+    <p>The procedure takes the most frequent pair at each step and does not go back. The tokenizers of large models add rules, for example that a merge must not cross a space.</p>
+  </div>
+  <details class="check"><summary>How many tokens do "hello" and "café" have before the first merge?</summary><p>Five each. "hello" has five letters of one byte. In "café" the é takes two bytes.</p></details>
+  <details class="check"><summary>A model has a context window of 8,192 tokens. How many English words is that?</summary><p>About 6,000, with three quarters of a word for each token. In program code and in many other languages it is less.</p></details>
+  <details class="check"><summary>Why is the procedure not continued until each sentence is one token?</summary><p>The vocabulary would then contain entries that occur once, and the model could not learn from them. This is the problem of the sparse table in chapter 1.</p></details>
 </main>
 
 <script src="assets/data.js"></script>

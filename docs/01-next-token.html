@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guess the next character | microAI</title>
+<title>Predicting the next character | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="A language model answers one question. Start with the dumbest possible answer: counting.">
+<meta name="description" content="A model made by counting letters: how it writes, how its predictions are measured, and where counting fails.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/01-next-token.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Guess the next character · microAI">
-<meta property="og:description" content="A language model answers one question. Start with the dumbest possible answer: counting.">
+<meta property="og:title" content="Predicting the next character · microAI">
+<meta property="og:description" content="A model made by counting letters: how it writes, how its predictions are measured, and where counting fails.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/01-next-token.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/01.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Guess the next character · microAI">
+<meta property="og:image:alt" content="Predicting the next character · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,20 +24,9 @@
 <body data-ch="1">
 <main>
   <p class="where">Chapter 1</p>
-  <h1>Guess the next character</h1>
-  <p class="question">How can a file full of numbers write a sentence?</p>
-
-  <p>Every AI system that writes text, from the small model on this course's home page to the assistant on your phone, is built around one surprisingly modest piece. This chapter is about that piece: what it does, how to build the simplest possible version of it, how to measure whether it is any good, and why the simplest version hits a wall. Each of these ideas comes back in every later chapter, so we take them slowly.</p>
-
-  <h2>The one thing a language model does</h2>
-
-  <figure class="film" id="film-1">
-    <video controls playsinline preload="none" width="1280" height="800" poster="films/spinning-shakespeare.jpg" aria-label="Film: Spinning Shakespeare"><source src="films/spinning-shakespeare.mp4" type="video/mp4"></video>
-    <figcaption><b>Film 1 of 2: Spinning Shakespeare</b> (5 min 34 s, with sound and subtitles). A language model only says how likely each next letter is; it can learn that by counting, and chance does the writing.</figcaption>
-  </figure>
-
-  <p>Before any definitions, a picture. Below, a model has been given the text <code>ROMEO: Wh</code>. It does not answer with a letter. It answers with a list of scores, one for every character that could come next, saying how likely each one is.</p>
-
+  <h1>Predicting the next character</h1>
+  <p>A language model receives a text and calculates how likely each possible next character is. In this chapter you build such a model by counting letters in Shakespeare, measure how good its predictions are, and find the point where counting fails.</p>
+  <p>The picture shows how such a model writes. The text so far is <code>ROMEO: Wh</code>. The model returns one number for each of 65 characters, for example 0.38 for <code>e</code> and 0.21 for <code>a</code>. A program picks one character at random, following these numbers, and adds it to the text. Then it asks the model again.</p>
   <figure class="fig" id="fig-loop">
     <svg viewBox="0 0 760 240" role="img" aria-labelledby="f1t">
       <title id="f1t">The writing loop: text goes into the model, the model returns a probability for each next character, one is picked at random and appended, and the loop repeats.</title>
@@ -65,49 +54,43 @@
       <path d="M677,132 V205 H105 V134" class="ln-fwd" marker-end="url(#c1a)"/>
       <text x="391" y="226" text-anchor="middle" class="t-small t-fwd">4. append it (ROMEO: Whe) and ask again</text>
     </svg>
-    <figcaption><b>The writing loop.</b> The model only ever does step 2. Steps 1, 3 and 4 are a few lines of ordinary code around it. The numbers are illustrative.</figcaption>
+    <figcaption><b>The writing loop.</b> The model does step 2. A few lines of ordinary code do the other steps. The numbers are examples.</figcaption>
   </figure>
-
-  <p>That list of scores is what the whole field is built on, so it deserves precise words.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>probability</dfn> is a number between 0 and 1 that says how likely something is: 0 means never, 1 means always, 0.25 means one time in four.</p>
-    <p>A <dfn>probability distribution</dfn> is a list of probabilities, one for each possible outcome, that adds up to exactly 1. Something has to happen, so the chances of all the outcomes together are 100%.</p>
-    <p>A <dfn>language model</dfn> is a program that takes some text and returns a probability distribution over the next <dfn>symbol</dfn>: a probability for every symbol that could come next. In this chapter a symbol is a single <dfn>character</dfn>: a letter, a digit, a space or a punctuation mark.</p>
-  </div>
-
+  
+  <h2>A model returns a probability for each character</h2>
+  <p>A <dfn>probability</dfn> of 0.25 means that something happens one time in four. The 65 numbers of the model add up to 1, because one of the 65 characters must come next. Such a list is a <dfn>probability distribution</dfn>.</p>
+  <p>A <dfn>language model</dfn> is a program that turns a text into a probability distribution over the next symbol. Here a symbol is one <dfn>character</dfn>: a letter, a digit, a space or a punctuation mark. Picking a character according to its probability is called <a class="term" href="glossary.html#sampling">sampling</a>.</p>
+  <p>Chat programs and agents use the same loop with additional rules. Chapters 10 and 11 describe them.</p>
   <details class="refresher"><summary>Refresher: probabilities in two minutes</summary>
     <p>A fair die gives each face probability 1/6 ≈ 0.167. The six probabilities add up to 1. A loaded die might give the six a probability of 0.5 and each other face 0.1: still a distribution, because 0.5 + 5 × 0.1 = 1.</p>
     <p>"Rolling" a loaded die means picking one outcome so that, over many rolls, each outcome turns up as often as its probability says. Picking at random in this weighted way is called <dfn>sampling</dfn>.</p>
     <p>The probability of two independent things both happening is the product of their probabilities: two sixes in a row on a fair die is 1/6 × 1/6 = 1/36. Keep this in mind: it is why logarithms appear later in this chapter.</p>
   </details>
-
-  <p>That is all a language model does. It does not write, answer or chat. <a class="term" href="glossary.html#sampling">Sampling</a> once from the distribution gives one character. Writing a sentence is a loop: ask for the distribution, sample a character, append it to the text, ask again. Chatting (chapter 10) and agents using tools (chapter 11) are the same loop with extra rules around it.</p>
-  <p>The whole difficulty therefore sits in one place: <em>how do you compute good probabilities?</em> Start with the simplest answer anyone could give.</p>
-
-  <h2>Just count</h2>
-  <p>Suppose that all the text we have is one short sentence, and we want to predict what comes after the letter <code>t</code>. The simplest thing to do is look at every <code>t</code> in the sentence and note what comes right after it:</p>
-
-  <figure class="fig">
-    <div class="chips center" style="justify-content:center;font-size:20px;gap:2px" aria-label="the cat sat on the mat, with every t and the character after it highlighted">
-      <span class="hot">t</span><span class="born">h</span><span>e</span><span>␣</span><span>c</span><span>a</span><span class="hot">t</span><span class="born">␣</span><span>s</span><span>a</span><span class="hot">t</span><span class="born">␣</span><span>o</span><span>n</span><span>␣</span><span class="hot">t</span><span class="born">h</span><span>e</span><span>␣</span><span>m</span><span>a</span><span class="hot">t</span>
-    </div>
-    <figcaption><b>Counting by hand.</b> Every <code>t</code> (pink) and the character after it (green). <code>␣</code> marks a space. The last <code>t</code> ends the text, so nothing follows it.</figcaption>
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/spinning-shakespeare.jpg" aria-label="Film: Spinning Shakespeare"><source src="films/spinning-shakespeare.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: Spinning Shakespeare</b> (5 min 34 s). A wheel with one sector for each letter writes text that looks like Shakespeare.</figcaption>
   </figure>
-
-  <p>Four times, something followed a <code>t</code>: an <code>h</code> twice and a space twice. Turn those tallies into fractions by dividing by the total:</p>
+  
+  <h2>The probabilities can be counted</h2>
+  <p>Take one short sentence as the only text we have. To predict what follows the letter <code>t</code>, look at each <code>t</code> and note the next character. An <code>h</code> follows twice and a space follows twice. Dividing by the total of 4 gives 0.5 for each.</p>
   <table class="mini">
     <tr><th>After <code>t</code> came</th><th>Tally</th><th>Probability</th></tr>
     <tr><td class="mono">h</td><td>2</td><td>2 / 4 = 0.5</td></tr>
     <tr><td class="mono">␣ (space)</td><td>2</td><td>2 / 4 = 0.5</td></tr>
     <tr><td>anything else</td><td>0</td><td>0</td></tr>
   </table>
-  <p>The probabilities add up to 1, so this is a distribution: a language model, made of nothing but counting. Do the same for every character, not just <code>t</code>, and you have a table with one row per character. That table is the whole model.</p>
-  <p>Now do it on real text. Over the million characters of Shakespeare used in this course, a <code>q</code> is followed by a <code>u</code> in all 563 cases, so the table says <code>u</code> with probability 1. After a space, <code>t</code> comes 14% of the time (think <i>the</i>, <i>to</i>, <i>that</i>), then <code>a</code> at 8% and <code>s</code> at 7%.</p>
-
-  <h3 style="max-width:680px;margin:30px auto 8px">Looking further back</h3>
-  <p>One character is very little to go on. After <code>n</code>, almost anything can follow. After <code>kin</code>, it is <code>g</code> four times out of five. So let the table look at the last two characters, or the last three, instead of only the last one.</p>
-
+  <p>The same count for each of the other characters gives a table with one row for each character. This table is a language model.</p>
+  <p>In the million characters of Shakespeare used here, <code>q</code> occurs 563 times and is followed by <code>u</code> each time, so <code>u</code> gets the probability 1. After a space, <code>t</code> follows in 14 % of the cases, as in "the", "to" and "that".</p>
+  <figure class="fig">
+    <div class="chips center" style="justify-content:center;font-size:20px;gap:2px" aria-label="the cat sat on the mat, with every t and the character after it highlighted">
+      <span class="hot">t</span><span class="born">h</span><span>e</span><span>␣</span><span>c</span><span>a</span><span class="hot">t</span><span class="born">␣</span><span>s</span><span>a</span><span class="hot">t</span><span class="born">␣</span><span>o</span><span>n</span><span>␣</span><span class="hot">t</span><span class="born">h</span><span>e</span><span>␣</span><span>m</span><span>a</span><span class="hot">t</span>
+    </div>
+    <figcaption><b>Counting by hand.</b> Each <code>t</code> is pink, and the character after it is green. <code>␣</code> marks a space. Nothing follows the last <code>t</code>.</figcaption>
+  </figure>
+  
+  <h2>More context makes the prediction sharper</h2>
+  <p>After <code>n</code> many characters are possible. After <code>kin</code> the next one is <code>g</code> in 79 % of the cases, as in "king". A table that looks back three characters therefore predicts better than one that looks back one character.</p>
+  <p>The part of the text that the model uses is called the <dfn>context</dfn>. The number of characters in it is the <dfn>order</dfn> of the table. A table of order 0 uses no context and knows how frequent each character is. Models made from such tables are called <dfn>n-gram models</dfn>.</p>
   <figure class="fig">
     <svg viewBox="0 0 760 205" role="img" aria-labelledby="f2t">
       <title id="f2t">Predicting the character after "the kin" with contexts of 0, 1, 2 and 3 characters.</title>
@@ -154,40 +137,29 @@
       <text x="395" y="133" class="t-small">what usually follows <tspan class="t-mono t-fwd">in</tspan>? (g 35%, space 24%)</text>
       <text x="395" y="181" class="t-small">what usually follows <tspan class="t-mono t-fwd">kin</tspan>? (g 79%, d 14%: king, kind)</text>
     </svg>
-    <figcaption><b>Order is how far back the table looks.</b> The blue cells are the context used to predict the next character (?). More context makes the guess sharper: the numbers are the real ones from the Shakespeare text.</figcaption>
+    <figcaption><b>Four tables predict the character after "the kin".</b> Blue cells are the context. The percentages come from the Shakespeare text.</figcaption>
   </figure>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>The <dfn>context</dfn> is the text the model uses to make its prediction. For a counting model it is the last few characters.</p>
-    <p>The <dfn>order</dfn> of a counting model is how many characters of context it uses. Order 0 uses none and only knows how common each character is overall. Order 3 has one row for every three-character context it has seen.</p>
-    <p>A language model made of such tallies is called an <dfn>n-gram model</dfn>, or count table. The text it learns from (here, counts) is its <dfn>training text</dfn>.</p>
-  </div>
-
+  
+  <h2>At order 5 the table copies the book</h2>
+  <p>Press Write at order 0, 1, 3 and 5. At order 0 the letters have the right frequencies and form no words. At order 3 short English words appear. At order 5 whole phrases sound like Shakespeare.</p>
+  <p>Now read the two numbers under the slider at order 5. Most contexts of five characters occur once or twice in the text. If a context occurred once, the table knows one continuation and gives it the probability 1. The program then writes the same character as the book, and the phrases are copies.</p>
+  <p>The text that the table was counted from is called the <dfn>training text</dfn>.</p>
   <section class="bench" id="w-ngram">
     <h3>A language model made of tallies</h3>
-    <p class="try"><b>Try this.</b> Press Write at order 0, then 1, then 3, then 5. The text goes from letter soup to something that looks like English. At each order, also type a context in the box and look at the bars: they are one row of the table. Then read the two numbers under the slider at order 5.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> At order 0 the output is letters in roughly the right proportions, with spaces in roughly the right places, and nothing else. At order 3, real short words appear. At order 5 whole phrases look like Shakespeare. That looks like progress, but the readout tells a different story: at order 5 most of the contexts in the table were seen only once or twice. When a context was seen once, there is exactly one continuation on record, with probability 1, and the model has no choice but to copy the book. It is not writing. It is quoting.</p>
-
-  <h2>A ruler for language models</h2>
-
+  
+  <h2>A fair test uses text the model has not seen</h2>
+  <p>A model that copies the book produces good-looking text, so its output does not show how well it predicts. A test shows it. Take a text that was not used for counting, the <dfn>held-out text</dfn>. Go through it character by character, and note the probability that the model gave to the character that really follows.</p>
+  <p>A good model gives high probabilities to these characters. The next steps turn the probabilities into one number, so that two models can be compared.</p>
   <figure class="film" id="film-2">
     <video controls playsinline preload="none" width="1280" height="800" poster="films/the-wheel-that-copies.jpg" aria-label="Film: The wheel that copies"><source src="films/the-wheel-that-copies.mp4" type="video/mp4"></video>
-    <figcaption><b>Film 2 of 2: The wheel that copies</b> (5 min 48 s, with sound and subtitles). Beyond four letters, a table of counts knows its own book better and guesses new text worse: too many wheels are nearly empty.</figcaption>
+    <figcaption><b>Film: The wheel that copies</b> (5 min 48 s). With a longer context the table knows its own book better and predicts new text worse.</figcaption>
   </figure>
-
-  <p>Looking at the output is not enough to tell a good model from a copying machine: the copying machine produces the best-looking text of all. We need a number. Here is the test that all of machine learning for language rests on.</p>
-  <p>Take some real text that the model has <em>never seen</em>. Walk through it one character at a time. At each position, ask the model for its distribution over the next character, and look up the probability it gave to the character that <em>actually</em> came next. A good model gives high probability to what really happens.</p>
-
-  <div class="def"><span class="kind">Definition</span>
-    <p>Text kept away from the model during learning, used only to test it, is called <dfn>held-out text</dfn> (also unseen, validation or test text). Testing on held-out text is the only fair test: a model can be perfect on text it has memorised and useless on anything new.</p>
-  </div>
-
-  <p>Each position gives us one probability, <i>p</i>. We need to turn it into a penalty: small when <i>p</i> is close to 1 (the model saw it coming), large when <i>p</i> is close to 0 (the model was caught out). The standard choice is:</p>
-  <div class="eq">surprise = −log <i>p</i></div>
-  <p>If you have not used a logarithm in a while, open the refresher below. Otherwise, the experiment after it shows what this formula does.</p>
-
+  
+  <h2>A low probability gives a high surprise</h2>
+  <p>If the model gave the probability p to the character that really follows, its <dfn>surprise</dfn> is</p>
+  <div class="eq">surprise = −log p</div>
+  <p>Move the slider from 1 down to 0.01. At p = 1 the surprise is 0, because the model was sure and right. At p = 0.5 it is 0.69, and at p = 0.25 it is 1.39. Each time the probability is halved, the surprise grows by 0.69.</p>
   <details class="refresher"><summary>Refresher: what a logarithm is</summary>
     <p>A logarithm answers the question "what power do I need?". Here we use the <i>natural</i> logarithm, written log, whose base is the number e ≈ 2.718. log <i>x</i> is the power you must raise e to in order to get <i>x</i>: log 1 = 0 because e<sup>0</sup> = 1, and log e = 1.</p>
     <p>Three facts are all this course needs:</p>
@@ -197,16 +169,12 @@
       <li>log(<i>a</i> × <i>b</i>) = log <i>a</i> + log <i>b</i>. Logarithms turn multiplication into addition.</li>
     </ul>
   </details>
-
   <section class="bench" id="w-curve">
     <h3>How surprise depends on probability</h3>
-    <p class="try"><b>Try this.</b> Drag the slider: it is the probability the model gave to the character that really came next. Start at 1 and move down to 0.5, 0.1, 0.01.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> The curve is flat near <i>p</i> = 1 and shoots up near 0. Going from probability 1 to 0.5 costs 0.69. Going from 0.02 to 0.01 also costs 0.69: every time the probability is halved, the surprise goes up by the same amount. Being confidently wrong is punished hardest.</p>
-
-  <h3 style="max-width:680px;margin:30px auto 8px">From one surprise to a score</h3>
-  <p>A model's score on a text is its average surprise over all positions. Here is a worked example with a text of just three characters, with made-up probabilities:</p>
+  
+  <h2>The loss is the average surprise</h2>
+  <p>A score for a whole text is the average of the surprises at its positions. The table shows a text of three characters. The third character had a probability of 0.01, and it contributes most to the average.</p>
   <table class="mini">
     <tr><th>Position</th><th>Probability given to the true character</th><th>Surprise −log <i>p</i></th></tr>
     <tr><td>1</td><td>0.5</td><td>0.69</td></tr>
@@ -214,62 +182,27 @@
     <tr><td>3</td><td>0.01 (caught out)</td><td>4.61</td></tr>
     <tr><td></td><td><b>Average</b></td><td><b>2.23</b></td></tr>
   </table>
-  <p>One bad prediction dominates the average. That is deliberate: a model that is sometimes very wrong is a bad model.</p>
-
-  <div class="def"><span class="kind">Definition</span>
-    <p>The <dfn>loss</dfn>, also called <dfn>cross-entropy</dfn>, is the average surprise of a model over a text. Lower is better. Measured on held-out text, it is the single number used to compare, and later to train, every model in this course.</p>
-  </div>
-  <div class="eq">loss = average over positions of ( −log <i>p</i>(the character that actually came next) )</div>
-
-  <p><strong>Why a logarithm, and not simply 1 − <i>p</i>?</strong> Because of the last fact in the refresher. The probability the model gives to the whole three-character text is the product 0.5 × 0.25 × 0.01 = 0.00125, and −log 0.00125 = 6.69 = 0.69 + 1.39 + 4.61. The surprise of a whole text is exactly the sum of the surprises of its characters. That is what you want from a ruler: two halves of a text add up to the whole.</p>
-
-  <p><strong>The number to beat.</strong> A model that knows nothing gives each of our 65 characters the same probability, 1/65. Its surprise is −log(1/65) = log 65 ≈ 4.17 at every position, so its loss is 4.17. Any model worth having must score below that.</p>
-
+  <p>This average is called the <dfn>loss</dfn>, or <dfn>cross-entropy</dfn>. A lower loss means better predictions. The course uses it to compare models, and from chapter 3 on to train them.</p>
+  <p>A model without any knowledge gives each of the 65 characters the probability 1/65. Its loss is log 65 ≈ 4.17. A useful model has to be below this value.</p>
+  
+  <h2>On new text the table of order 5 fails often</h2>
+  <p>Here each character is shaded by its surprise. A dark character had a low probability. Compare the training text with the held-out text, first at order 1 and then at order 5, and read the loss under the text.</p>
+  <p>At order 1 the two losses are close. At order 5 the loss on the training text is small, because the table has stored the answers. On the held-out text it is much larger, because many contexts of five characters are missing from the table.</p>
+  <p>Learning the training text by heart is called <dfn>memorisation</dfn> or overfitting. Predicting new text well is called <dfn>generalisation</dfn>.</p>
   <section class="bench" id="w-surprise">
     <h3>Where is the model surprised?</h3>
-    <p class="try"><b>Try this.</b> Each character is shaded by its surprise: darker means the model did not see it coming. Switch between text the model counted (its training text) and text it never saw (held-out text), at order 1 and then at order 5, and note the loss printed under the text each time.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> At order 1 the two texts look alike and the two losses are close: the model is equally mediocre everywhere. At order 5 the gap is plain. On text it counted, it is almost never surprised, because it has the answer on record. On new text from the same play it stumbles constantly, because many of the five-character contexts it meets were never in its table at all.</p>
-
-  <div class="def"><span class="kind">Definition</span>
-    <p>When a model does much better on its training text than on held-out text, it has learned the text instead of the patterns in it. This is called <dfn>memorisation</dfn> or overfitting. Doing well on new text is called <dfn>generalisation</dfn>. Generalisation is the only thing that matters, because new text is the only thing you will ever use a model on.</p>
-  </div>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>Build an order-1 model from this training text, then score it on three held-out texts. Write ␣ for a space.</p>
-    <p class="predict"><b>Predict first.</b> Before you count anything, look at the three held-out texts in the steps below: <code>nana</code>, <code>and</code>, <code>nab</code>. Which one will this table score worst, and why? Write your guess down.</p>
-    <pre class="code" data-lang="text">banana␣bandana</pre>
-    <ol>
-      <li>Find every <code>a</code> and write down the character that follows it. Do the same for every <code>n</code>. Turn each pair of tallies into probabilities.</li>
-      <li>Score the held-out text <code>nana</code>: for each of its three predictions, write the probability your table gives to the character that really comes next, then its surprise −log p. Average them to get the loss. A calculator is fine for the logarithms: log 0.8 ≈ −0.22, log 0.75 ≈ −0.29, log 0.25 ≈ −1.39.</li>
-      <li>Do the same for <code>and</code>, then for <code>nab</code>. What goes wrong with the last one?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li><strong>The table.</strong> After <code>a</code>: n four times, ␣ once (the last <code>a</code> ends the text), so n 0.8 and ␣ 0.2. After <code>n</code>: a three times, d once, so a 0.75 and d 0.25.</li>
-        <li><strong><code>nana</code></strong>: n→a 0.75 (surprise 0.29), a→n 0.8 (0.22), n→a 0.75 (0.29). Loss = (0.29 + 0.22 + 0.29) / 3 ≈ 0.27.</li>
-        <li><strong><code>and</code></strong>: a→n 0.8 (0.22), n→d 0.25 (1.39). Loss ≈ 0.80: the less common continuation costs most of it. <strong><code>nab</code></strong>: n→a 0.75, then a→b. Your table never saw <code>b</code> after <code>a</code>, so it gives it probability 0 and the surprise is infinite.</li>
-      </ol>
-      <p>Your prediction: <code>nab</code> was the worst, and by far. One unseen pair makes the loss of the whole text infinite. The next section shows this problem at full size, and the code at the end of the chapter shows the usual patch: add a small number to every tally, so that nothing has probability exactly 0.</p>
-    </details>
-  </section>
-
-  <h2>The wall</h2>
-  <p>The widgets above count over a 60,000-character excerpt to stay light in your browser. Here is the same experiment on the full text, run by <code>code/ch01_ngram.py</code>: count on the first 90% of the text (about a million characters), and measure the loss on the rest.</p>
-
+  
+  <h2>The loss on new text is lowest at order 4</h2>
+  <p>The experiments above use an excerpt of 60,000 characters. For this diagram the program <code>ch01_ngram.py</code> counted 90 % of the complete text, about a million characters, and measured the loss on the remaining 10 %.</p>
+  <p>The blue curve shows the loss on the counted text. It falls with each additional character of context. The pink curve shows the loss on the held-out text. It falls to 1.68 at order 4 and then rises.</p>
   <section class="bench" id="w-wall">
     <h3>Loss by order, on the full text</h3>
-    <p class="try">Blue: loss on the counted text. Pink: loss on held-out text. The dashed line is the know-nothing baseline, 4.17.</p>
   </section>
-
-  <p>Read the two curves from left to right. The blue curve, on counted text, falls forever: with more context, the table remembers its training text more and more exactly. The pink curve, on held-out text, falls until order 4, reaches its best value of 1.68, and then <em>climbs</em>. Beyond order 4, more context makes the model worse at the only thing we care about. Why?</p>
-
-  <h3 style="max-width:680px;margin:30px auto 8px">Too many rows, not enough text</h3>
-  <p>Count how many rows the table could need. With 65 possible characters there are 65 contexts of one character. For two characters, each of the 65 first characters can be followed by any of 65 second ones: 65 × 65 = 4,225 contexts. Every extra character multiplies by 65 again.</p>
-
+  
+  <h2>There are more contexts than the text can contain</h2>
+  <p>With 65 characters there are 65 contexts of length one and 65 × 65 = 4,225 contexts of length two. Each additional character multiplies the number by 65. At order 4 there are 17.9 million possible contexts, and the text has one million characters.</p>
+  <p>So most rows of the table stay empty or are filled once. At order 6, 18.5 % of the contexts in the held-out text have no row, and 58 % of the rows were seen once. Such a table is called <dfn>sparse</dfn>.</p>
   <figure class="fig">
     <svg viewBox="0 0 760 320" role="img" aria-labelledby="f3t">
       <title id="f3t">Number of possible contexts grows as 65 to the power of the order, passing the size of the training text at order 4, while the number of contexts actually seen levels off.</title>
@@ -291,29 +224,57 @@
         <text x="390" y="300">order (characters of context)</text>
       </g>
     </svg>
-    <figcaption><b>Possible contexts explode; the text does not grow.</b> Each step up the vertical axis is a thousand times more. At order 4 there are 17.9 million possible contexts for a million characters of text; at order 6, 75 billion. The text can only ever show a sliver of them.</figcaption>
+    <figcaption><b>Possible contexts and contexts seen.</b> One step on the vertical axis is a factor of 1,000. The line for the possible contexts passes the length of the text between order 3 and 4.</figcaption>
   </figure>
-
-  <p>Two things go wrong as the order grows, and you can measure both:</p>
-  <ul>
-    <li><strong>Contexts the table has never seen.</strong> At order 4, 2.8% of the contexts in the held-out text never appeared in the training text. At order 6 it is 18.5%, nearly one position in five. For those, the table has no row and can only shrug.</li>
-    <li><strong>Contexts seen too few times.</strong> At order 6, 58% of the rows in the table were seen exactly once. A row seen once claims, with total confidence, that the one thing that happened is the only thing that can happen. On new text that confidence is usually wrong, and confident mistakes are what the loss punishes hardest.</li>
-  </ul>
-  <p>Here is a real case. The held-out text contains the line <code>Good morrow, neighbour Baptista.</code> The training text contains <i>neighbour</i> many times and many words starting with <i>B</i>, but never the six characters <code>bour B</code>. An order-6 table looking at that context finds an empty row. It has nothing to say about what comes next, even though "a capital letter after <i>neighbour</i> starts a name, and names are often followed by a vowel" is exactly the kind of pattern it could have learned from elsewhere.</p>
-
-  <div class="def"><span class="kind">Definition</span>
-    <p>A table whose possible rows are mostly empty is called <dfn>sparse</dfn>. Sparsity is why the held-out loss climbs: with every extra character of context, the number of possible rows multiplies by 65, while the amount of text stays the same.</p>
+  
+  <h2>The table cannot use what similar contexts have in common</h2>
+  <p>The held-out text contains the line <code>Good morrow, neighbour Baptista.</code> The training text contains "neighbour" many times, and many names that begin with B. It does not contain the six characters <code>bour B</code>, so the table of order 6 has no row for them and cannot predict the next letter.</p>
+  <p>The knowledge about names is in the table, in other rows. A model that calculates its answer with a formula can use such knowledge for contexts it has not seen. The adjustable numbers in the formula are called <dfn>parameters</dfn>. The model of this course has 345,504 of them. Chapter 3 shows how they are found.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 10 minutes</p>
+    <p>Build an order-1 model from this training text, then score it on three held-out texts. Write ␣ for a space.</p>
+    <p class="predict"><b>Predict first.</b> Look at the three held-out texts in the steps below: <code>nana</code>, <code>and</code>, <code>nab</code>. Which one will this table score worst, and why? Write your guess down.</p>
+    <pre class="code" data-lang="text">banana␣bandana</pre>
+    <ol>
+      <li>Find every <code>a</code> and write down the character that follows it. Do the same for every <code>n</code>. Turn each pair of tallies into probabilities.</li>
+      <li>Score the held-out text <code>nana</code>: for each of its three predictions, write the probability your table gives to the character that really comes next, then its surprise −log p. Average them to get the loss. A calculator is fine for the logarithms: log 0.8 ≈ −0.22, log 0.75 ≈ −0.29, log 0.25 ≈ −1.39.</li>
+      <li>Do the same for <code>and</code>, then for <code>nab</code>. What goes wrong with the last one?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li><strong>The table.</strong> After <code>a</code>: n four times, ␣ once (the last <code>a</code> ends the text), so n 0.8 and ␣ 0.2. After <code>n</code>: a three times, d once, so a 0.75 and d 0.25.</li>
+        <li><strong><code>nana</code></strong>: n→a 0.75 (surprise 0.29), a→n 0.8 (0.22), n→a 0.75 (0.29). Loss = (0.29 + 0.22 + 0.29) / 3 ≈ 0.27.</li>
+        <li><strong><code>and</code></strong>: a→n 0.8 (0.22), n→d 0.25 (1.39). Loss ≈ 0.80: the less common continuation costs most of it. <strong><code>nab</code></strong>: n→a 0.75, then a→b. Your table never saw <code>b</code> after <code>a</code>, so it gives it probability 0 and the surprise is infinite.</li>
+      </ol>
+      <p>One pair that was not seen makes the loss of the whole text infinite. The program at the end of the chapter avoids this: add a small number to every tally, so that nothing has probability exactly 0.</p>
+    </details>
+  </section>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, a die · about 5 minutes</p>
+    <p>Play the writing loop of the first figure, with the table you built for <code>banana␣bandana</code> in "Your turn".</p>
+    <ol>
+      <li>One of you is the <b>model</b>. You may only answer with a row of the table, nothing else: "after a: n 0.8, space 0.2".</li>
+      <li>The other is the <b>program</b>. Start from <code>a</code>. Ask the model for its row, roll the die to pick a character (for the row of <code>a</code>: 1 to 4 is n, 5 is a space, roll again on 6; for <code>n</code>: 1 to 3 is a, 4 is d, roll again on 5 or 6; a row with a single entry needs no roll), write it down, and ask again about the new last character.</li>
+      <li>Write ten characters, then swap roles. Discuss which of you decided the next character.</li>
+    </ol>
+    <p>The model knows the probabilities and writes no letter. The program writes the letters and does not know the probabilities. The language models in this course divide the work in the same way.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A <a class="term" href="glossary.html#language-model">language model</a> turns a text into a <a class="term" href="glossary.html#distribution">probability distribution</a> over the next symbol. A program samples a symbol, appends it and repeats.</li>
+      <li>The <a class="term" href="glossary.html#loss">loss</a> is the average <a class="term" href="glossary.html#surprise">surprise</a>, −log p, on <a class="term" href="glossary.html#held-out">held-out text</a>. Equal probabilities for 65 characters give 4.17. The best table of counts reaches 1.68.</li>
+      <li>With more <a class="term" href="glossary.html#context">context</a> the table becomes <a class="term" href="glossary.html#sparse">sparse</a>, because the number of possible contexts grows by a factor of 65 for each character.</li>
+      <li>The next models calculate their answer with <a class="term" href="glossary.html#parameter">parameters</a>, so that similar contexts can share what was learned.</li>
+    </ul>
   </div>
-
-  <p>This is the wall, and its cause is that a table treats every context as unrelated to every other. It may have seen <code>the king</code> a hundred times and <code>the duke</code> a hundred times, and that tells it nothing about <code>the earl</code>, even though all three behave alike. To get past the wall we need a model that treats <em>similar contexts similarly</em>. Instead of looking the answer up in a table, it must <em>compute</em> it, with a formula that contains adjustable numbers, tuned on the data.</p>
-
-  <div class="def"><span class="kind">Looking ahead</span>
-    <p>Those adjustable numbers are called <dfn>parameters</dfn> (or weights). The model built in this course has 345,504 of them. Chapter 3 shows how to tune them, chapter 4 how similar characters end up with similar numbers, and chapters 5 and 6 build the formula itself.</p>
-  </div>
-
-  <h2>Build it</h2>
-  <p>Here is the whole model in Python. <code>fit</code> walks through the training text and, at each position, adds one to the tally of "this character followed this context". <code>prob</code> turns one row of tallies into a probability. <code>loss</code> is the average surprise from the ruler above.</p>
-  <pre class="code" data-src="ch01_ngram.py#fit">def fit(order):
+  <div class="note">
+    <h3>The program</h3>
+    <p><code>fit</code> goes through the training text and counts which character follows each context. <code>prob</code> turns one row of counts into a probability. <code>loss</code> is the average surprise.</p>
+<pre class="code" data-src="ch01_ngram.py#fit">def fit(order):
     """counts[context][next_char] = how often next_char followed context."""
     counts = defaultdict(Counter)
     for i in range(order, len(train)):
@@ -329,8 +290,9 @@ def loss(counts, order, s):
     """Cross-entropy: the average surprise, -log p(what actually came next)."""
     return -sum(math.log(prob(counts, s[i - order:i], s[i])) for i in range(order, len(s))) / (len(s) - order)</pre>
   <p class="src">From <code>code/ch01_ngram.py</code>. The whole model is a dictionary of counters.</p>
-  <p>One detail in <code>prob</code>: the small number <code>alpha</code> is added to every tally. Without it, a character never seen after a context would get probability exactly 0, and its surprise, −log 0, would be infinite: a single unexpected character would make the loss infinite. Adding 0.01 everywhere keeps every probability slightly above zero. The second function is the writing loop from the first figure: look up the row, roll the weighted dice, append.</p>
-  <pre class="code" data-src="ch01_ngram.py#sample">def sample(counts, order, n=120, seed=0):
+    <p><code>prob</code> adds the small number <code>alpha</code> = 0.01 to each count. Without it, a character that was never seen after a context would have the probability 0 and an infinite surprise, and the loss of the whole text would be infinite.</p>
+    <p><code>sample</code> is the writing loop: it looks up the row, picks a character and appends it.</p>
+<pre class="code" data-src="ch01_ngram.py#sample">def sample(counts, order, n=120, seed=0):
     rnd = random.Random(seed)
     out = train[:order]                        # seed with the first few characters
     for _ in range(n):
@@ -342,43 +304,19 @@ def loss(counts, order, s):
         out += rnd.choices(chars, weights)[0]  # roll the weighted dice
     return out[order:]</pre>
   <p class="src">Writing is the loop: look up, roll, append.</p>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A <a class="term" href="glossary.html#language-model">language model</a> returns a <a class="term" href="glossary.html#distribution">probability distribution</a> over the next symbol. Writing is a loop around it: sample, append, repeat.</li>
-      <li>The simplest model counts what followed each <a class="term" href="glossary.html#context">context</a> in the <a class="term" href="glossary.html#training-text">training text</a>.</li>
-      <li>Models are measured by their <a class="term" href="glossary.html#loss">loss</a>: the average <a class="term" href="glossary.html#surprise">surprise</a>, −log <i>p</i>, on <a class="term" href="glossary.html#held-out">held-out text</a>. Know-nothing guessing scores 4.17 here.</li>
-      <li>Longer contexts help until the table becomes <a class="term" href="glossary.html#sparse">sparse</a>: possible contexts multiply by 65 per character, the text does not. The best count table reaches 1.68.</li>
-      <li>To do better, a model must treat similar contexts similarly: compute its answer with tuned <a class="term" href="glossary.html#parameter">parameters</a> instead of looking it up.</li>
-    </ul>
   </div>
-
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The ruler measures imitation.</strong> A low loss means the model predicts text that resembles its training text. It says nothing about whether the text is true, kind or useful. Keep this in mind when the models get large: the ruler does not change.</p>
-    <p><strong>Units.</strong> Losses here use the natural logarithm, so the unit is the nat. You will also meet bits (log base 2) and perplexity, which is e<sup>loss</sup>: the number of equally likely options the model is effectively hesitating between. A loss of 1.68 is a perplexity of 5.4 characters: at its best, the count table is as uncertain as if it were choosing among about five equally likely characters at every step.</p>
-    <p><strong>Unseen is not impossible.</strong> A raw count of zero would mean probability zero and infinite surprise. The code adds a tiny constant to every count so that nothing is ever ruled out completely.</p>
+    <h3>Why the surprise uses a logarithm</h3>
+    <p>The probability of a whole text is the product of the probabilities of its characters: 0.5 × 0.25 × 0.01 = 0.00125. The logarithm turns the product into a sum: −log 0.00125 = 6.69 = 0.69 + 1.39 + 4.61. The surprise of a text is therefore the sum of the surprises of its characters.</p>
+    <p>The losses here use the natural logarithm, and their unit is the nat. Other texts use bits, with the logarithm to base 2, or the <dfn>perplexity</dfn>, which is e<sup>loss</sup>. A loss of 1.68 is a perplexity of 5.4: the model is as uncertain as with a choice between 5.4 equally likely characters.</p>
   </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, a die · about 5 minutes</p>
-    <p>Play the writing loop of the first figure, with the table you built for <code>banana␣bandana</code> in "Your turn".</p>
-    <ol>
-      <li>One of you is the <b>model</b>. You may only answer with a row of the table, nothing else: "after a: n 0.8, space 0.2".</li>
-      <li>The other is the <b>program</b>. Start from <code>a</code>. Ask the model for its row, roll the die to pick a character (for the row of <code>a</code>: 1 to 4 is n, 5 is a space, roll again on 6; for <code>n</code>: 1 to 3 is a, 4 is d, roll again on 5 or 6; a row with a single entry needs no roll), write it down, and ask again about the new last character.</li>
-      <li>Write ten characters, then swap roles. Which of you decided what came next? Which of you knew any English?</li>
-    </ol>
-    <p>The model never wrote a letter, and the program never knew which letter was likely. Every language model in this course splits the work the same way.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-loop" data-explain="distribution,context,held-out,loss,sparse"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>Why does uniform guessing cost exactly log 65?</summary><p>Each of the 65 characters gets probability 1/65, so the surprise at every position is −log(1/65) = log 65 ≈ 4.17, whatever the text says.</p></details>
-  <details class="check"><summary>The order-6 model scores 0.90 on counted text and 2.24 on unseen text. Which number describes the model?</summary><p>The second. The first measures memory. Only text the model has not seen tells you how it will behave on anything new, which is the only situation you will ever use it in.</p></details>
-  <details class="check"><summary>A real model reads 100,000 tokens of context. Could a count table do that?</summary><p>No. Even with our tiny 65-symbol alphabet, the table for 6 characters of context already has 75 billion possible rows. The idea has to change, not scale.</p></details>
+  <div class="note">
+    <h3>What the loss does not measure</h3>
+    <p>A low loss means that the model predicts text that resembles its training text. The loss does not show whether a text is true or useful. This is the same for large models.</p>
+  </div>
+  <details class="check"><summary>Why is the loss of equal probabilities log 65?</summary><p>Each character has the probability 1/65, so the surprise at each position is −log(1/65) = log 65 ≈ 4.17.</p></details>
+  <details class="check"><summary>The model of order 6 has a loss of 0.90 on the counted text and 2.24 on new text. Which number tells you how it will perform?</summary><p>2.24, because the model will be used on text it has not seen. The value of 0.90 shows how much of the training text it has stored.</p></details>
+  <details class="check"><summary>Some models read 100,000 symbols of context. Could a table of counts do this?</summary><p>No. For 65 characters and a context of six, the table already has 75 billion possible rows.</p></details>
 </main>
 
 <script src="assets/data.js"></script>
@@ -459,7 +397,7 @@ M.ready(function () {
         var ch = text[i], span = M.el('span', { text: ch === '\n' ? '⏎\n' : ch });
         if (i >= o && alphabet.indexOf(ch) >= 0) {
           var s = -Math.log(prob(t, text.slice(i - o, i), ch)); total += s; n++;
-          span.style.background = M.heat(Math.min(1, s / 7), '--grad');
+          span.style.background = M.heat(Math.min(1, s / 7) * 0.65, '--grad');
           span.title = 'surprise ' + s.toFixed(2);
         }
         view.appendChild(span);

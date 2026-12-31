@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Learning from its own answers | microAI</title>
+<title>Self-training | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="A model trained on its own answers, four rounds, under three rules for which answers to keep. One rule works.">
+<meta name="description" content="What happens when a model is trained on its own answers.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/33-selftraining.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Learning from its own answers · microAI">
-<meta property="og:description" content="A model trained on its own answers, four rounds, under three rules for which answers to keep. One rule works.">
+<meta property="og:title" content="Self-training · microAI">
+<meta property="og:description" content="What happens when a model is trained on its own answers.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/33-selftraining.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/33.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Learning from its own answers · microAI">
+<meta property="og:image:alt" content="Self-training · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="33">
 <main>
   <p class="where">Chapter 33</p>
-  <h1>Learning from its own answers</h1>
+  <h1>Self-training</h1>
   <p class="question">Can a model get better with nobody writing examples for it and nobody scoring it?</p>
 
   <p>Chapter 24 improved the model in two ways, and both needed someone outside it: a person to write 300 good conversations, or a grader that knew the right result of every sum. Chapter 25 improved its answers with its weights fixed, and found something on the way. A simple check, "did this answer rest on a tool result?", could tell good answers from bad without knowing the right answer.</p>

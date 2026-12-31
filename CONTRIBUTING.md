@@ -11,86 +11,65 @@ the idea with numpy. The shared runtime is `docs/assets/micro.js` (page chrome,
 widgets, and a GPT forward pass that runs the trained weights in the browser).
 The chapter list and the top bar live in `M.chapters` in that file.
 
-## How a chapter teaches
+## The form of a chapter
 
-Chapters 1 and 2 are the reference for the house style. Each section follows
-this order:
+A reader sees one step at a time: a heading, a short text and one picture, with a bar at the
+bottom that goes to the next step. `form()` in the shared script makes the steps from a plain
+page, one step for each `<h2>`.
 
-1. **Question.** The problem in plain words.
-2. **Worked example by hand.** Something small enough to follow on paper.
-3. **Diagram.** An inline SVG figure (`<figure class="fig">`) drawn with the
-   page's own colours (`.bx`, `.bx-fwd`, `.ln`, `.t-muted` …), so it works in
-   dark mode.
-4. **Definition at first use.** Every new term gets a `<div class="def">` box
-   with `<dfn>term</dfn>` where it first appears, and an entry in
-   `docs/assets/glossary.js`. Later uses link to it:
-   `<a class="term" href="glossary.html#key">term</a>`.
-5. **Experiment.** A `<section class="bench">` with a "Try this" line, followed
-   by a **"What you should have seen"** paragraph that explains the result.
-6. **Formula,** introduced only after the idea, with each symbol explained.
-7. **Code** from `code/`, with a sentence on what each function does.
-8. **Recap.** A `<div class="recap">` with three to five bullets at the end.
+1. **Opening.** Two or three sentences say what the chapter explains. A small example with a
+   picture follows. No quiz, no question to the reader, no story about a wall or a mystery.
+2. **Steps.** Six to thirteen steps with 60 to 120 words each and at most one picture, film or
+   experiment. The heading is a sentence that states what the step shows ("A learning rate that
+   is too large makes the loss grow"). Each step uses only what the steps before it have
+   explained. A step with more than 175 words is divided by the script, which is a sign that it
+   should be written again.
+3. **Experiments.** The text of the step says what to press, which numbers appear and what they
+   mean. There is no separate "Try this" and "What you should have seen".
+4. **Terms.** A new term stands in `<dfn>` in the sentence that explains it, and has an entry in
+   the glossary. Later uses link to it.
+5. **The end.** Three to five sentences to remember stand open. Exercises, questions with their
+   answers, formulas, code and what the chapter simplifies are folded under them.
 
-Two more pieces come from the
-table `M.lesson` in `docs/assets/micro.js` (one entry per chapter):
+Before writing, put the reasoning down as numbered statements and check that each one follows
+from the ones before it. Write the text from this list.
 
-- **A first question.** It opens the list of questions and answers at the end of
-  the chapter.
-- **The closing sentence.** It stands in large type where the explanation ends.
+## How the text is written
 
-A new chapter needs an entry in that table. The answer and the line to keep
-must follow from the chapter's own text and numbers.
+- Use plain sentences. "So", "because" and "therefore" stand only where the second statement
+  really follows from the first.
+- Leave out: "not x but y", closing punchlines, repeated patterns of three, questions that the
+  text answers itself, announcements ("here is the key point"), comparisons with people, and
+  words such as "simply", "crucial", "powerful", "everything", "exactly".
+- One comparison with an everyday object is enough for an idea, and the text returns from it to
+  the thing itself.
+- Every number comes from the program, the data or the experiment on the page. Run it and look.
 
-Every chapter now has the definition boxes, worked examples, glossary
-entries and recap of chapters 1 and 2. A new chapter is not finished without
-them.
+## What to check before publishing
 
-**Make it stick.** Reading an idea is not having it. The point of the
-activities is to make the reader rebuild the mechanism from memory, so every
-one of them comes from the chapter's central idea, in the forms that work:
+- Every step at a width of 320, 390 and 1280 pixels: no text cut or on top of another text, no
+  button lower than 32 pixels, no page wider than the screen, at most about two screens for a
+  step on a phone.
+- Contrast of every text in the light and the dark theme, on buttons and inside pictures too: at
+  least 4.5 to 1.
+- Drawings on the 760-wide grid become small on a phone. Prefer two narrow drawings to a wide one.
 
-- **Predict, then work it out.** Every chapter has one task for paper and a
-  pencil in a `<section class="yourturn">` (see chapter 1 for the markup). It
-  opens with `<p class="predict">`: a guess the reader commits to in ten
-  seconds about the task's punchline. Then two to four steps, and the full
-  working in `<details class="answer">` as an `<ol class="worked">` with one
-  item per step (the page reveals them one at a time), closing with "Your
-  prediction:" and the answer. It practises the central idea on new, small
-  numbers, not the worked example again. In the chapters about agents the
-  task is to trace, count or decide on paper.
-- **Act it out,** only where the mechanism has a natural physical form:
-  a `<section class="actout">` with roles or objects, two to four steps, and
-  what playing it shows. It must follow the mechanism faithfully.
+## Exercises
 
-Every number in a task and its answer is checked by running it. Made-up
-example data is labelled as such. Answers and controls are hidden when printed.
-
-Optional maths goes in a folded `<details class="refresher">`. Step-by-step
-animations use `M.stepper` (see the BPE walkthrough in chapter 2).
-
-Every number quoted in the text must come from running the code or the data,
-not from memory. If a widget's behaviour is described, check it in the browser.
-
-The course does not credit named individuals as inspiration.
+A chapter has one task for paper and pencil in a `<section class="yourturn">` with the full working
+in `<details class="answer">`. It uses new, small numbers. A `<section class="actout">` is there only
+where the mechanism has a natural physical form. Every number in a task is checked by running it.
+Made-up example data is labelled as such. The table `M.lesson` in `docs/assets/micro.js` has one entry
+for each chapter with the first question of the end and the closing sentence.
 
 ## How a page looks
 
 White paper, one typeface (Libre Franklin), and one dark picture beside the text.
 The colours are variables at the top of `docs/assets/style.css`.
 
-- **The layout is made by the shared script.** A chapter is written as a plain
-  list of paragraphs, figures, experiments and exercises. `form()` in
-  `docs/assets/micro.js` puts every figure, film, experiment or long listing on
-  the right, where it stays in view while the paragraphs around it are read. On
-  a phone the picture follows its paragraphs. A listing of up to eight lines
-  stays in the text, and a table moves to the right only when its section has no
-  other picture.
-- **The end of a chapter holds what is not the explanation**: the closing
-  sentence, the exercises, the questions with their answers, a summary, the code
-  under "Build it" and what the chapter leaves out. All but the first are folded.
-- **Write for that layout.** One idea for each section, and one picture for each
-  idea. The paragraph after an experiment says what it shows. The labels "Try
-  this" and "What you should have seen" are not displayed.
+- **The layout is made by the shared script.** On a wide screen the text stands on the left and the
+  picture on the right. On a phone the picture follows the text. A listing of up to eight lines stays
+  in the text.
 - **Three colours carry meaning** in the pictures: blue (`--fwd`) for values
   flowing forward and for the selected thing, pink (`--grad`) for gradients and
   errors, amber (`--prob`, `--prob-fill`) for probabilities. Never write a colour
@@ -112,13 +91,6 @@ follow. Its text is cut into lessons, each lesson into steps, and every step has
 its own picture that the reader can change. The text is the JSON block `#book` in
 the page, the pictures are in `docs/assets/ch04.js`, and `docs/assets/guide.js`
 shows them. A new chapter in this form needs the same three pieces.
-
-### How the text is written
-
-Say in the first lines what the chapter explains. Use plain sentences with real
-reasons between them. Leave out riddles, sentences of the form "not x but y",
-closing punchlines, repeated patterns of three, and words such as "simply" or
-"crucial" that add nothing.
 
 ## Code listings, figures and phones
 

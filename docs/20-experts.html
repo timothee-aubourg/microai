@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Many experts, few at work | microAI</title>
+<title>Mixture of experts | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="Mixture of experts: a router sends each token to a few small networks, so a model can own far more weights than it uses.">
+<meta name="description" content="How a model with many weights uses a part of them for each token.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/20-experts.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Many experts, few at work · microAI">
-<meta property="og:description" content="Mixture of experts: a router sends each token to a few small networks, so a model can own far more weights than it uses.">
+<meta property="og:title" content="Mixture of experts · microAI">
+<meta property="og:description" content="How a model with many weights uses a part of them for each token.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/20-experts.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/20.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Many experts, few at work · microAI">
+<meta property="og:image:alt" content="Mixture of experts · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="20">
 <main>
   <p class="where">Chapter 20</p>
-  <h1>Many experts, few at work</h1>
+  <h1>Mixture of experts</h1>
   <p class="question">Every token passes through every weight of the model. Does it have to?</p>
 
   <p>Chapter 18 ended on a hard rule. To write one token, the machine reads every weight once, so a model twice as large writes half as fast. That ties two things together that you would like to separate. What a model knows is stored in its weights, so knowing more means owning more of them. And the cost of each token grows with the same number.</p>

@@ -22,21 +22,28 @@ let stopAt=0;function openFilm(a,b){const f=lesson.film;
  if(video.dataset.f!==f){video.preload='auto';video.src=AT.films+f+'.mp4';video.dataset.f=f}stopAt=b||0;film.classList.add('on');const go=()=>{video.currentTime=a;video.play().catch(()=>{})};video.readyState?go():video.addEventListener('loadedmetadata',go,{once:true})}
 function stopFilm(){video.pause();film.classList.remove('on');need=true}
 video.addEventListener('timeupdate',()=>{if(stopAt&&video.currentTime>stopAt){stopAt=0;video.pause()}});
-let steps=[];function where(){const phone=innerWidth<=860,y=phone?innerHeight*.7:innerHeight*.55;let k=0;steps.forEach((s,i)=>{if(s.getBoundingClientRect().top<y)k=i});go(k)}
+let steps=[],bar=null,B0=null;const main=$('main.lesson'),end=()=>cur===steps.length;
+function step(k){k=Math.max(0,Math.min(steps.length,k));const was=main.hidden;steps.forEach((s,i)=>{s.hidden=i!==k});main.hidden=k===steps.length;$('.after').hidden=k!==steps.length;if(k<steps.length){if(was)size();go(k,was||cur<0)}else{stopFilm();cur=k}
+ const u=B0.ui,i=B0.lessons.indexOf(lesson),nx=B0.lessons[i+1],nm=s=>{const h=s&&$('h2',s);return h?h.textContent:''},fr=lang==='fr';
+ bar(k+1,steps.length+1,k<steps.length-1?[_('Next','Suivant'),nm(steps[k+1])]:k<steps.length?[_('Next','Suivant'),_('What to remember','À retenir')]:nx?[_('Next lesson','Leçon suivante'),nx.title]:[_('Next chapter','Chapitre suivant'),AT.nextTitle],k===0&&i===0);
+ const ch=+document.body.dataset.ch,L=B0.lessons.length;if(ch)M.place(ch,[location.hash,i*100+k+1,(L-1)*100+steps.length+1,i+1,k+1]);window.dispatchEvent(new Event('step'));scrollTo(0,0)}
+function move(d){const i=B0.lessons.indexOf(lesson),k=cur+d,at=(L,k)=>'#'+lang+'/'+L.id+(k?'/'+(k<0?'end':'s'+k):'');
+ if(k<0){if(i>0)location.hash=at(B0.lessons[i-1],-1);return}if(k>steps.length){if(i+1<B0.lessons.length)location.hash=at(B0.lessons[i+1],0);else location.href=AT.next;return}
+ location.hash=k===steps.length?at(lesson,-1):at(lesson,k)}
 /* address: #lesson or #lesson/s3, with ?fr in front for French, so that every lesson has a link */
-function route(){const m=location.hash.slice(1).match(/^(?:(en|fr)\/)?([a-z]*)(?:\/(\w+))?$/)||[];const l=m[1]&&BOOKS[m[1]]?m[1]:lang,B=BOOKS[l],L=B.lessons.find(x=>x.id===m[2])||B.lessons[0];if(L!==lesson||l!==lang){lang=l;show(B,L)}const t=m[3]&&document.getElementById(m[3]);t?t.scrollIntoView():scrollTo(0,0);where()}
+function route(){const m=location.hash.slice(1).match(/^(?:(en|fr)\/)?([a-z]*)(?:\/(\w+))?$/)||[];const l=m[1]&&BOOKS[m[1]]?m[1]:lang,B=BOOKS[l],L=B.lessons.find(x=>x.id===m[2])||B.lessons[0];if(L!==lesson||l!==lang){lang=l;show(B,L)}B0=B;const q=m[3]||'';step(q==='end'?steps.length:/^s\d+$/.test(q)?+q.slice(1):0)}
 function show(B,L){lesson=L;const u=B.ui,i=B.lessons.indexOf(L),nx=B.lessons[i+1];document.documentElement.lang=lang;document.title=L.title+' · '+B.brand;const h=(id,s)=>'#'+lang+'/'+id+(s?'/'+s:'');
- $('.text').innerHTML=L.main;$('.after').innerHTML='<div>'+L.end+L.asks+'</div><div>'+L.more+'<h2>'+u.next+'</h2><p>'+L.next+'</p>'+'<a class="next" href="'+(nx?h(nx.id):AT.next)+'">'+(nx?nx.title:AT.nextTitle)+'</a>'+'</div>';
+ $('.text').innerHTML=L.main;$('.after').innerHTML='<div>'+L.end+L.asks+'</div><div>'+L.more+'</div>';
  $('.film .link').textContent=u.filmclose;cover.setAttribute('aria-label',L.film?$('.play').textContent:'');if(L.film)cover.style.backgroundImage='url('+AT.films+L.film+'.jpg)';
  const S=SCENES[L.id]();sc=[S.open||{draw:S.steps[0].draw,live:S.steps[0].live,enter:S.steps[0].enter,group:S.steps[0].group},...S.steps];steps=$$('[data-step]');cur=prev=-1;last=null;
  $$('.play').forEach(b=>b.onclick=()=>openFilm(0));$$('.part').forEach(b=>b.onclick=()=>openFilm(+b.dataset.from,+b.dataset.to));
- $$('.ask').forEach(a=>{const i=$('input',a),s=$('span',a);i.addEventListener('input',()=>{const v=parseFloat(i.value.replace(/\s/g,'').replace(',','.').replace('−','-'));s.className='';if(!i.value.trim()||isNaN(v)){s.textContent='';return}const ok=Math.abs(v-+a.dataset.answer)<=+a.dataset.tol;s.textContent=ok?a.dataset.yes:a.dataset.hint;s.className=ok?'ok':''})});go(0,true)}
+ $$('.ask').forEach(a=>{const i=$('input',a),s=$('span',a);i.addEventListener('input',()=>{const v=parseFloat(i.value.replace(/\s/g,'').replace(',','.').replace('−','-'));s.className='';if(!i.value.trim()||isNaN(v)){s.textContent='';return}const ok=Math.abs(v-+a.dataset.answer)<=+a.dataset.tol;s.textContent=ok?a.dataset.yes:a.dataset.hint;s.className=ok?'ok':''})})}
 cover.onclick=()=>openFilm(0);$('.film .link').onclick=stopFilm;
 let grab=null;const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.addEventListener('pointerdown',e=>{const s=sc[cur];if(!s.drag)return;grab=s.drag.find(pt(e),W,H);if(grab!=null){cv.setPointerCapture(e.pointerId);e.preventDefault()}});
 cv.addEventListener('touchstart',e=>{const s=sc[cur];if(s.drag&&s.drag.find(pt(e.touches[0]),W,H)!=null)e.preventDefault()},{passive:false});
 cv.addEventListener('pointermove',e=>{if(grab==null)return;sc[cur].drag.move(grab,pt(e),W,H);dirty()});for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>grab=null);
-function start(){lang=Object.keys(BOOKS)[0];size();addEventListener('resize',()=>{size();where()});addEventListener('scroll',where,{passive:true});addEventListener('hashchange',route);document.fonts&&document.fonts.ready.then(()=>need=true);route();requestAnimationFrame(tick)}
+function start(){lang=Object.keys(BOOKS)[0];size();bar=M.stepBar(_,move);addEventListener('resize',()=>{if(!main.hidden)size()});addEventListener('hashchange',route);document.fonts&&document.fonts.ready.then(()=>need=true);route();requestAnimationFrame(tick)}
 /* drawing helpers */
 const TAU=2*Math.PI;
 function arrow(c,x0,y0,x1,y1,col,w=4,head=15){const L=Math.hypot(x1-x0,y1-y0);if(L<2)return;const u=[(x1-x0)/L,(y1-y0)/L],h=Math.min(head,L*.7);c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x0,y0);c.lineTo(x1-u[0]*h*.8,y1-u[1]*h*.8);c.stroke();c.beginPath();c.moveTo(x1,y1);c.lineTo(x1-u[0]*h-u[1]*h*.42,y1-u[1]*h+u[0]*h*.42);c.lineTo(x1-u[0]*h+u[1]*h*.42,y1-u[1]*h-u[0]*h*.42);c.fill()}

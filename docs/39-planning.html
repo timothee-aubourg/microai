@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A plan, then the steps | microAI</title>
+<title>Planning | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="One agent trained for chains of tool calls: one step at a time, or a plan written first. Measured by length, with checkpoints for long jobs that crash.">
+<meta name="description" content="Tool calls one after the other, or a complete plan first: accuracy and cost of both.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/39-planning.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="A plan, then the steps · microAI">
-<meta property="og:description" content="One agent trained for chains of tool calls: one step at a time, or a plan written first. Measured by length, with checkpoints for long jobs that crash.">
+<meta property="og:title" content="Planning · microAI">
+<meta property="og:description" content="Tool calls one after the other, or a complete plan first: accuracy and cost of both.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/39-planning.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/39.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A plan, then the steps · microAI">
+<meta property="og:image:alt" content="Planning · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="39">
 <main>
   <p class="where">Chapter 39</p>
-  <h1>A plan, then the steps</h1>
+  <h1>Planning</h1>
   <p class="question">A job takes four tool calls, and each needs the result of the one before. Should the model decide one call at a time, or write the whole plan first?</p>
 
   <p>The agent of chapter 19 answers one sum with one tool call. Real jobs take several calls, and the result of one is often an input of the next: find the file, then read it, then change a line in it. This chapter trains an agent for jobs like that and compares the two shapes such an agent can take.</p>

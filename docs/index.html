@@ -23,34 +23,103 @@
 </head>
 <body data-ch="0">
 <main class="page home">
-  <div class="srow">
-    <div class="tx a">
-      <h1>A language model you can hold in your head</h1>
-      <p>This course explains how a language model works, by building one that is small enough to understand completely. It has <span id="nparams">345,504</span> numbers in it and was trained on Shakespeare, with the code of this course and no deep-learning library.</p>
-      <p>The model runs on your own device while you read, and it is writing the text on this page now. Its Shakespeare is bad, but it works in the same way as the assistants that you use every day. Later chapters build the program around the model, until it can use tools and do a small job on its own.</p>
-      <p><a class="go-on" id="start" href="01-next-token.html">Start with chapter 1</a> <a href="map.html">See the whole course on one page</a></p>
+  <div class="front">
+    <div>
+      <h1>How a language model works</h1>
+      <p>In this course you build a small language model, step by step, and run it in the page. The later parts build what an assistant or an agent needs around the model.</p>
+      <p class="cost">50 chapters, read in short steps. The first part stands on its own.</p>
+      <p><a class="go-on" id="start" href="01-next-token.html">Start with chapter 1</a></p>
+      <div class="taste night">
+        <div class="hero-out" id="hero" aria-live="off"></div>
+        <p>The model of this course is writing this text now, in your browser. It has <span id="nparams">345,504</span> numbers in it and has read only Shakespeare. <span class="readout" id="herostat" hidden></span><button type="button" class="link" id="again">Write another one</button></p>
+      </div>
     </div>
-    <div class="st night"><div class="in">
-      <div class="hero-out" id="hero" aria-live="off"></div>
-      <p><button type="button" class="go" id="again">Write another passage</button> <span class="readout" id="herostat"></span></p>
-    </div></div>
-  </div>
+    <div class="side">
+      <div class="parts" aria-label="Parts of the course">
+      <details open><summary><b>A language model from scratch</b><small>Chapters 1–9</small></summary><ol>
+        <li><a href="01-next-token.html"><i>1</i><b>Predicting the next character</b></a></li>
+        <li><a href="02-tokens.html"><i>2</i><b>Tokens</b></a></li>
+        <li><a href="03-learning.html"><i>3</i><b>How a model learns</b></a></li>
+        <li><a href="04-embeddings.html"><i>4</i><b>Embeddings</b></a></li>
+        <li><a href="05-attention.html"><i>5</i><b>Attention</b></a></li>
+        <li><a href="06-transformer.html"><i>6</i><b>The transformer</b></a></li>
+        <li><a href="07-training.html"><i>7</i><b>Training the model</b></a></li>
+        <li><a href="08-sampling.html"><i>8</i><b>Sampling</b></a></li>
+        <li><a href="09-quantization.html"><i>9</i><b>Quantization</b></a></li>
+      </ol></details>
+      <details><summary><b>A useful system on your machine</b><small>Chapters 10–19</small></summary><ol>
+        <li><a href="10-local.html"><i>10</i><b>Running a model on your machine</b></a></li>
+        <li><a href="11-system.html"><i>11</i><b>Memory, retrieval and tools</b></a></li>
+        <li><a href="12-adapting.html"><i>12</i><b>Fine-tuning</b></a></li>
+        <li><a href="13-structured.html"><i>13</i><b>Structured output</b></a></li>
+        <li><a href="14-evaluation.html"><i>14</i><b>Evaluation</b></a></li>
+        <li><a href="15-harness.html"><i>15</i><b>The harness</b></a></li>
+        <li><a href="16-context.html"><i>16</i><b>The context window</b></a></li>
+        <li><a href="17-security.html"><i>17</i><b>Prompt injection</b></a></li>
+        <li><a href="18-hardware.html"><i>18</i><b>Hardware</b></a></li>
+        <li><a href="19-system.html"><i>19</i><b>The complete system</b></a></li>
+      </ol></details>
+      <details><summary><b>Larger and faster models</b><small>Chapters 20–31</small></summary><ol>
+        <li><a href="20-experts.html"><i>20</i><b>Mixture of experts</b></a></li>
+        <li><a href="21-thinking.html"><i>21</i><b>Reasoning</b></a></li>
+        <li><a href="22-memory.html"><i>22</i><b>Where the weights are stored</b></a></li>
+        <li><a href="23-small.html"><i>23</i><b>Very small models</b></a></li>
+        <li><a href="24-posttraining.html"><i>24</i><b>Post-training</b></a></li>
+        <li><a href="25-inference.html"><i>25</i><b>Better answers at inference</b></a></li>
+        <li><a href="26-drafting.html"><i>26</i><b>Speculative decoding</b></a></li>
+        <li><a href="27-serving.html"><i>27</i><b>Serving many users</b></a></li>
+        <li><a href="28-classifiers.html"><i>28</i><b>Classifiers</b></a></li>
+        <li><a href="29-distilling.html"><i>29</i><b>Distillation</b></a></li>
+        <li><a href="30-rotary.html"><i>30</i><b>Rotary positions</b></a></li>
+        <li><a href="31-pictures.html"><i>31</i><b>Images as tokens</b></a></li>
+      </ol></details>
+      <details><summary><b>Agents and safety</b><small>Chapters 32–43</small></summary><ol>
+        <li><a href="32-helpers.html"><i>32</i><b>Several agents</b></a></li>
+        <li><a href="33-selftraining.html"><i>33</i><b>Self-training</b></a></li>
+        <li><a href="34-system2.html"><i>34</i><b>The complete system, measured</b></a></li>
+        <li><a href="35-redteam.html"><i>35</i><b>Red teaming</b></a></li>
+        <li><a href="36-release.html"><i>36</i><b>Release and monitoring</b></a></li>
+        <li><a href="37-tools.html"><i>37</i><b>Tool servers</b></a></li>
+        <li><a href="38-skills.html"><i>38</i><b>Skills</b></a></li>
+        <li><a href="39-planning.html"><i>39</i><b>Planning</b></a></li>
+        <li><a href="40-recovery.html"><i>40</i><b>Recovering from errors</b></a></li>
+        <li><a href="41-workflows.html"><i>41</i><b>Workflows and agents</b></a></li>
+        <li><a href="42-notes.html"><i>42</i><b>Notes between sessions</b></a></li>
+        <li><a href="43-asking.html"><i>43</i><b>When to ask a person</b></a></li>
+      </ol></details>
+      <details><summary><b>Agents that run by themselves</b><small>Chapters 44–48</small></summary><ol>
+        <li><a href="44-inbox.html"><i>44</i><b>Events and an inbox</b></a></li>
+        <li><a href="45-timers.html"><i>45</i><b>Timers and schedules</b></a></li>
+        <li><a href="46-runstart.html"><i>46</i><b>What a run starts with</b></a></li>
+        <li><a href="47-unattended.html"><i>47</i><b>Unattended runs</b></a></li>
+        <li><a href="48-outbox.html"><i>48</i><b>Which messages to send</b></a></li>
+      </ol></details>
+      <details><summary><b>Prompting, and a look inside</b><small>Chapters 49–50</small></summary><ol>
+        <li><a href="49-prompting.html"><i>49</i><b>Prompting</b></a></li>
+        <li><a href="50-inside.html"><i>50</i><b>A look inside the model</b></a></li>
+      </ol></details>
+      </div>
   <div class="find" role="search" id="search">
-    <label for="q">Search the course</label>
+    <label for="q">Search</label>
     <input type="text" id="q" inputmode="search" enterkeyhint="search" placeholder="a chapter, a section or a term" autocomplete="off" autocapitalize="off" spellcheck="false">
     <p class="readout" id="q-count" aria-live="polite"></p>
     <ol class="hits" id="hits"></ol>
   </div>
-  <div class="toc-all" id="toc1"></div>
+      <div class="aside">
+        <a href="glossary.html">Glossary<small>Every term in plain words</small></a>
+        <a href="map.html">Map of an agent<small>All its parts on one page, with their chapters</small></a>
+      </div>
+    </div>
+  </div>
   <div class="last">
-    <h2>Run the code yourself</h2>
-    <p>Every chapter has a Python script in the folder <code>code/</code>, and it needs only numpy. The listings in the chapters are copied from these files, so they show the code that runs. Training the model takes about a quarter of an hour on a laptop.</p>
+    <details><summary>Run the code on your own computer</summary>
+    <p>Every chapter has a Python script in the folder <code>code/</code>, which needs only numpy. The listings in the chapters are copied from these files. Training the model takes about a quarter of an hour on a laptop.</p>
     <pre class="code" data-lang="text">git clone &lt;your fork of this repo&gt; &amp;&amp; cd microai
 pip install numpy
 python code/ch01_ngram.py      # every chapter has a script like this
 python code/train.py           # trains the model you see on this page
-python code/ch08_sample.py --prompt "ROMEO:"</pre>
-    <p>The text, the code and the pictures of this course are original. The training text is Shakespeare, which is in the public domain.</p>
+python code/ch08_sample.py --prompt "ROMEO:"</pre></details>
+    <p class="src">The text, the code and the pictures are original. The training text is Shakespeare, which is in the public domain.</p>
     <p id="offline"></p>
   </div>
 </main>
@@ -60,15 +129,6 @@ python code/ch08_sample.py --prompt "ROMEO:"</pre>
 <script src="assets/micro.js"></script>
 <script>
 M.ready(function () {
-  var last = 0, all = M.$('#toc1');
-  try { last = +localStorage.getItem('microai.last') || 0; } catch (e) { /* no storage */ }
-  M.parts.forEach(function (p, k) {
-    var end = M.parts[k + 1] ? M.parts[k + 1][2] - 1 : M.chapters.length, ol = M.el('ol'), name = p[1].charAt(0).toUpperCase() + p[1].slice(1);
-    for (var n = p[2]; n <= end; n++) ol.appendChild(M.el('li', null, M.el('a', { href: M.chapters[n - 1][0] }, M.el('i', { text: String(n) }), M.el('b', { text: M.chapters[n - 1][1] }), M.el('span', { text: M.blurbs[n - 1] }))));
-    all.appendChild(M.el('section', null, M.el('h2', { text: name }), ol));
-  });
-  if (last && M.chapters[last - 1]) { var s = M.$('#start'); s.href = M.chapters[last - 1][0]; s.textContent = 'Continue with chapter ' + last; }
-
   /* ---- search: chapter titles and blurbs, section headings, glossary terms. The two lists it needs are fetched on first use. ---- */
   (function () {
     var q = M.$('#q'), hits = M.$('#hits'), count = M.$('#q-count'), items = null, loading = false, MAX = 12;
@@ -116,6 +176,7 @@ M.ready(function () {
     window.addEventListener('hashchange', jump); jump();
   })();
 
+  if (window.innerWidth <= 1000) return;                 // on a phone the page starts with the list of chapters
   var m = M.loadModel(), hero = M.$('#hero'), stat = M.$('#herostat'), timer = 0, seed = 7;
   var fallback = (window.MICRO_DATA && MICRO_DATA.log.samples.slice(-1)[0][1]) || '';
   if (!m) { hero.textContent = fallback; return; }

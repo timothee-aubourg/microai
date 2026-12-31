@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Looking inside | microAI</title>
+<title>A look inside the model | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="Where a tool gets chosen among the numbers a model computes: swap one activation, test what the swap suggests, then push the choice along a direction.">
+<meta name="description" content="How an experiment inside a small model shows where it chooses a tool.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/50-inside.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Looking inside · microAI">
-<meta property="og:description" content="Where a tool gets chosen among the numbers a model computes: swap one activation, test what the swap suggests, then push the choice along a direction.">
+<meta property="og:title" content="A look inside the model · microAI">
+<meta property="og:description" content="How an experiment inside a small model shows where it chooses a tool.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/50-inside.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/50.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Looking inside · microAI">
+<meta property="og:image:alt" content="A look inside the model · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="50">
 <main>
   <p class="where">Chapter 50</p>
-  <h1>Looking inside</h1>
+  <h1>A look inside the model</h1>
   <p class="question">The agent reads "what is 12 times 30?" and writes <code>mul 12 30</code>. Where, among the numbers it computes, does "times" become "mul"? And can you change its choice without changing a weight?</p>
 
   <p>Every chapter so far judged a model from outside. Text went in, text came out, and a grader counted. Chapter 28 broke the habit once: a probe read the numbers inside the model to spot a request. This chapter goes further the same way. It reads what the agent of chapter 19 computes between a question and a tool call, finds the place where the tool is chosen, and then changes the choice by changing those numbers. No weight is touched.</p>

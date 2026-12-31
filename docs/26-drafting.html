@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A quick draft, a careful check | microAI</title>
+<title>Speculative decoding | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="A small model drafts and the large one checks several tokens in one pass: the same text, from fewer passes.">
+<meta name="description" content="How a small model speeds up a large one without a change in the text.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/26-drafting.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="A quick draft, a careful check · microAI">
-<meta property="og:description" content="A small model drafts and the large one checks several tokens in one pass: the same text, from fewer passes.">
+<meta property="og:title" content="Speculative decoding · microAI">
+<meta property="og:description" content="How a small model speeds up a large one without a change in the text.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/26-drafting.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/26.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A quick draft, a careful check · microAI">
+<meta property="og:image:alt" content="Speculative decoding · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="26">
 <main>
   <p class="where">Chapter 26</p>
-  <h1>A quick draft, a careful check</h1>
+  <h1>Speculative decoding</h1>
   <p class="question">A large model writes one token per pass, and every pass reads all of its weights. Can it write several tokens per pass without writing anything different?</p>
 
   <p>Chapter 18 gave the speed limit of a large model: one pass through the weights per token, and a pass takes as long as the memory needs to deliver them. Chapter 25 spent more passes to get better answers. This chapter goes the other way. It gets the same answer, character for character, from fewer passes.</p>

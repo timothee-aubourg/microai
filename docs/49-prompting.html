@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Telling it or showing it | microAI</title>
+<title>Prompting | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="An instruction names what a model learned in training; an example shows what has no name. One small model steered both ways, and what each way cannot do.">
+<meta name="description" content="When an instruction is enough and when a model needs examples.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/49-prompting.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Telling it or showing it · microAI">
-<meta property="og:description" content="An instruction names what a model learned in training; an example shows what has no name. One small model steered both ways, and what each way cannot do.">
+<meta property="og:title" content="Prompting · microAI">
+<meta property="og:description" content="When an instruction is enough and when a model needs examples.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/49-prompting.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/49.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Telling it or showing it · microAI">
+<meta property="og:image:alt" content="Prompting · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="49">
 <main>
   <p class="where">Chapter 49</p>
-  <h1>Telling it or showing it</h1>
+  <h1>Prompting</h1>
   <p class="question">You want a finished model to do one particular thing. You can tell it in a few words, or show it examples. Which works, when, and what does each cost?</p>
 
   <p>Chapter 15 put a system prompt at the start of every request, and chapter 16 counted what it costs to read. Neither asked what should be written in it. A prompt steers a model whose weights are fixed, and it has two means: words that say what to do, and examples of it being done. Guides to prompting recommend both. This chapter measures what each one can do, on a model small enough to test exactly.</p>
@@ -37,10 +37,10 @@
     <svg viewBox="0 0 760 216" role="img" aria-labelledby="f49a">
       <title id="f49a">The same question asked two ways. On the left, told: the first line of the prompt gives the name 3, the line of examples is empty, the question is the letter b and the model answers e. An arrow runs from the name to the answer. On the right, shown: no name is given, the line of examples holds the pairs ag, cf and hb, the question is the letter c and the model answers f. An arrow runs from the pair cf to the answer.</title>
       <defs><marker id="c49a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
-      <rect x="16" y="34" width="340" height="128" rx="8" class="bx"/><text x="30" y="24" class="t-small t-bold">Told: a name</text><text x="34" y="64" class="t-mono">R 3</text><text x="34" y="94" class="t-mono">E .. .. .. .. .. ..</text><text x="34" y="124" class="t-mono">Q b</text><text x="30" y="186" class="t-small t-muted">The name calls up what training</text><text x="30" y="204" class="t-small t-muted">attached to it: three places along.</text>
-      <rect x="404" y="34" width="340" height="128" rx="8" class="bx"/><text x="418" y="24" class="t-small t-bold">Shown: examples</text><text x="422" y="64" class="t-mono">R -</text><text x="422" y="94" class="t-mono">E ag cf hb .. .. ..</text><text x="422" y="124" class="t-mono">Q c</text><text x="418" y="186" class="t-small t-muted">The pair that starts with c is found</text><text x="418" y="204" class="t-small t-muted">and its second letter is copied.</text>
-      <rect x="48" y="48" width="14" height="22" rx="4" class="bx-fwd"/><text x="34" y="64" class="t-mono">R 3</text>
-      <rect x="461" y="78" width="23" height="22" rx="4" class="bx-fwd"/><text x="422" y="94" class="t-mono">E ag cf hb .. .. ..</text>
+      <rect x="16" y="34" width="340" height="128" rx="8" class="bx"/><rect x="48" y="48" width="14" height="22" rx="4" class="bx-fwd"/><text x="30" y="24" class="t-small t-bold">Told: a name</text><text x="34" y="64" class="t-mono">R 3</text><text x="34" y="94" class="t-mono">E .. .. .. .. .. ..</text><text x="34" y="124" class="t-mono">Q b</text><text x="30" y="186" class="t-small t-muted">The name calls up what training</text><text x="30" y="204" class="t-small t-muted">attached to it: three places along.</text>
+      <rect x="404" y="34" width="340" height="128" rx="8" class="bx"/><rect x="461" y="78" width="23" height="22" rx="4" class="bx-fwd"/><text x="418" y="24" class="t-small t-bold">Shown: examples</text><text x="422" y="64" class="t-mono">R -</text><text x="422" y="94" class="t-mono">E ag cf hb .. .. ..</text><text x="422" y="124" class="t-mono">Q c</text><text x="418" y="186" class="t-small t-muted">The pair that starts with c is found</text><text x="418" y="204" class="t-small t-muted">and its second letter is copied.</text>
+      
+      
       <rect x="276" y="106" width="58" height="30" rx="6" class="bx-prob"/><text x="305" y="126" text-anchor="middle" class="t-mono t-bold">e</text><text x="305" y="152" text-anchor="middle" class="t-small t-muted">answer</text>
       <rect x="664" y="106" width="58" height="30" rx="6" class="bx-prob"/><text x="693" y="126" text-anchor="middle" class="t-mono t-bold">f</text><text x="693" y="152" text-anchor="middle" class="t-small t-muted">answer</text>
       <path d="M65,59 C200,52 300,60 304,104" class="ln-fwd" marker-end="url(#c49a)"/>

@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fitting it in your RAM | microAI</title>
+<title>Quantization | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="Why 4 bits per weight is nearly as good as 16, and how to predict whether a model fits and how fast it runs.">
+<meta name="description" content="How weights are stored with fewer bits, what this costs in quality, and how to estimate speed and size.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/09-quantization.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Fitting it in your RAM · microAI">
-<meta property="og:description" content="Why 4 bits per weight is nearly as good as 16, and how to predict whether a model fits and how fast it runs.">
+<meta property="og:title" content="Quantization · microAI">
+<meta property="og:description" content="How weights are stored with fewer bits, what this costs in quality, and how to estimate speed and size.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/09-quantization.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/09.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Fitting it in your RAM · microAI">
+<meta property="og:image:alt" content="Quantization · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="9">
 <main>
   <p class="where">Chapter 9</p>
-  <h1>Fitting it in your RAM</h1>
+  <h1>Quantization</h1>
   <p class="question">A model with 8 billion weights, stored at 16 bits each, is a 16-gigabyte file. Many laptops have 16 gigabytes of memory in total. How do people run it anyway?</p>
 
   <p>A trained model is a file of numbers: its weights. This chapter is about the size of that file, and it needs two units first.</p>
