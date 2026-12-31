@@ -695,6 +695,8 @@
      while they are read. Exercises, questions, the listings of "Build it" and the limits of the chapter go to the
      end, folded. Nothing is taken out of the page's source. The same function serves both courses. */
   function form(main, o) {
+    // several formulas on one line: each one stays whole when the line wraps
+    main.querySelectorAll('.eq').forEach((e) => { const p = e.innerHTML.split(/(?:&nbsp;\s*){3,}/); if (p.length > 1) e.innerHTML = p.map((x) => '<span class="one">' + x + '</span>').join(' '); });
     const T = o.t, D = (cls) => M.el('div', { class: cls });
     const drop = (sel) => main.querySelectorAll(sel).forEach((e) => e.remove());
     const is = (e, s) => e.matches(s);

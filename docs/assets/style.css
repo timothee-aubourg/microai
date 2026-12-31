@@ -659,6 +659,8 @@ figure.film video { display: block; width: 100%; height: auto; border-radius: 10
 .in .cv { min-width: 0; overflow: hidden; } .in .col2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .in .ctl { flex-wrap: wrap; min-width: 0; } .in code { overflow-wrap: anywhere; }
 @media (max-width: 640px) { .in .col2 { grid-template-columns: minmax(0, 1fr); } }
 .tx .cell, .after .cell { margin-left: 0; margin-right: 0; max-width: none; }
-.srow.open > .st > .in { min-height: min(calc(100dvh - 52px), 760px); }
+@media (min-width: 1000px) { .srow.open > .st > .in { min-height: min(calc(100dvh - 52px), 760px); } }
+.tx .eq span.one { display: inline-block; margin-right: 1.6em; }
 .tx code, .after code { overflow-wrap: anywhere; } .en { white-space: normal; }
 .srow > .tx { min-width: 0; } @media (max-width: 640px) { .tx .mono { white-space: normal; } }
+.tx .eq { white-space: normal; text-wrap: balance; }
