@@ -196,7 +196,8 @@ details.refresher > :last-child { margin-bottom: 14px; }
 /* figures: inline SVG drawn with the page's own colours */
 figure.fig { margin: 26px auto 30px; max-width: 760px; }
 figure.fig svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
-@media (min-width: 641px) { figure.fig .narrow { display: none; } }
+@media (min-width: 641px) { figure.fig .narrow, .cap-phone { display: none; } }
+@media (max-width: 640px) { .cap-wide { display: none; } }
 figure.fig figcaption { font-family: var(--sans); font-size: 13.5px; line-height: 1.45; color: var(--muted); margin-top: 8px; max-width: 680px; margin-left: auto; margin-right: auto; }
 figure.fig figcaption b { color: var(--ink); }
 .fig .bx { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }

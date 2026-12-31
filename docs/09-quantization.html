@@ -129,19 +129,6 @@ block 2:   0.09   −0.15   1.20   0.03</pre>
       <p>Smaller blocks protect more weights from a large one, but every scale costs 16 bits. With blocks of four the scales take 4 bits per weight, more than the 3 bits of the weights themselves. With blocks of 32 they take half a bit, which is why the formats above use blocks of that size.</p>
     </details>
   </section>
-  <div class="scroll" id="qtable"><table>
-    <tr><th>Stored as</th><th>Bits per weight</th><th>Size</th><th>Held-out loss</th><th>Change</th></tr>
-    <tr><td>float32</td><td>32</td><td>1,344 KB</td><td>1.568</td><td></td></tr>
-    <tr><td>float16</td><td>16</td><td>672 KB</td><td>1.568</td><td>0.000</td></tr>
-    <tr><td>8 bits, scale per block</td><td>8.5</td><td>357 KB</td><td>1.568</td><td>+0.001</td></tr>
-    <tr><td>6 bits, scale per block</td><td>6.5</td><td>273 KB</td><td>1.576</td><td>+0.009</td></tr>
-    <tr><td>5 bits, scale per block</td><td>5.5</td><td>231 KB</td><td>1.592</td><td>+0.024</td></tr>
-    <tr><td>4 bits, scale per block</td><td>4.5</td><td>189 KB</td><td>1.727</td><td>+0.159</td></tr>
-    <tr><td>3 bits, scale per block</td><td>3.5</td><td>147 KB</td><td>2.800</td><td>+1.232</td></tr>
-    <tr><td>2 bits, scale per block</td><td>2.5</td><td>105 KB</td><td>5.557</td><td>+3.990</td></tr>
-    <tr><td>1 bit, scale per block</td><td>1.5</td><td>63 KB</td><td>3.726</td><td>+2.159</td></tr>
-    <tr><td>4 bits, one scale per matrix</td><td>4</td><td>168 KB</td><td>3.016</td><td>+1.448</td></tr>
-  </table></div>
   <div class="recap">
     <h3>In short</h3>
     <ul>
@@ -170,6 +157,19 @@ block 2:   0.09   −0.15   1.20   0.03</pre>
         deq = q * scale                                      # what the runtime computes with
     return deq.reshape(-1)[:len(flat)].reshape(w.shape).astype(np.float32)</pre>
   <p class="src">From <code>code/ch09_quantize.py</code>. Its output on our model, measured on 1,024 held-out characters (the same ones the experiment above uses). The two differ in the third decimal, 1.568 here against 1.567 above, because the browser does the same arithmetic in its own order and rounding:</p>
+<div class="scroll" id="qtable"><table>
+    <tr><th>Stored as</th><th>Bits per weight</th><th>Size</th><th>Held-out loss</th><th>Change</th></tr>
+    <tr><td>float32</td><td>32</td><td>1,344 KB</td><td>1.568</td><td></td></tr>
+    <tr><td>float16</td><td>16</td><td>672 KB</td><td>1.568</td><td>0.000</td></tr>
+    <tr><td>8 bits, scale per block</td><td>8.5</td><td>357 KB</td><td>1.568</td><td>+0.001</td></tr>
+    <tr><td>6 bits, scale per block</td><td>6.5</td><td>273 KB</td><td>1.576</td><td>+0.009</td></tr>
+    <tr><td>5 bits, scale per block</td><td>5.5</td><td>231 KB</td><td>1.592</td><td>+0.024</td></tr>
+    <tr><td>4 bits, scale per block</td><td>4.5</td><td>189 KB</td><td>1.727</td><td>+0.159</td></tr>
+    <tr><td>3 bits, scale per block</td><td>3.5</td><td>147 KB</td><td>2.800</td><td>+1.232</td></tr>
+    <tr><td>2 bits, scale per block</td><td>2.5</td><td>105 KB</td><td>5.557</td><td>+3.990</td></tr>
+    <tr><td>1 bit, scale per block</td><td>1.5</td><td>63 KB</td><td>3.726</td><td>+2.159</td></tr>
+    <tr><td>4 bits, one scale per matrix</td><td>4</td><td>168 KB</td><td>3.016</td><td>+1.448</td></tr>
+  </table></div>
     <p>The code was tested on 1,024 held-out characters, the same as in the experiment. The results differ in the third decimal, because the browser calculates in a different order.</p>
   </div>
   <div class="note">

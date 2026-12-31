@@ -25,20 +25,15 @@
 <main>
   <p class="where">Chapter 27</p>
   <h1>Serving many users</h1>
-  <p class="question">One model, a hundred people asking. Does each of them have to wait for the ninety-nine others?</p>
-
-  <p>Every chapter so far has had one reader and one model. A model that is offered as a service answers many people at the same moment, on the same weights. If each request had to wait for the one before it to finish, a service with a hundred users would feel a hundred times slower than the model on your own machine. It does not, and the reason is the one chapter 18 gave for the speed of a single pass.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p><dfn>Latency</dfn> is how long one request takes, as the person who made it experiences it.</p>
-    <p><dfn>Throughput</dfn> is how much work the whole system finishes per second, counted over everybody.</p>
-    <p>A <dfn>batch</dfn> is a group of texts sent through the model together, in one pass.</p>
-  </div>
-  <p>The two are in tension. A cook who makes one dish at a time serves each guest as fast as possible and few guests per hour. A cook who fills the oven serves more guests per hour, and each waits a little longer. Serving a model is the choice of how full to run the oven.</p>
-
-  <h2>What a batch costs</h2>
-  <p>A pass does two things: it reads the weights, and it does arithmetic with them for each text. Put sixteen texts in one pass and the arithmetic is done sixteen times. The weights are still read once.</p>
-  <p><code>code/ch27_serve.py</code> measures both ends of that. First the course model, whose 1.4 MB sit in the processor's cache (chapter 22), so that reading the weights costs almost nothing and the arithmetic is everything.</p>
+  <p>A service with a language model answers many people at the same time with the same weights. If each request had to wait for the one before it, a hundred users would wait a very long time. This chapter shows how several requests can be calculated together, for which models this helps, and how long the users wait in a simulated service.</p>
+  
+  <h2>Two measures: waiting time and total output</h2>
+  <p>The time from a request to the end of its answer is called <dfn>latency</dfn>. The amount of work that the whole system finishes per second is called <dfn>throughput</dfn>. Texts that go through the model together in one pass form a <dfn>batch</dfn>.</p>
+  <figure class="fig"><svg viewBox="0 0 400 226" role="img" aria-labelledby="sv-batchidea" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-batchidea">One after another: four requests take four turns, the last one ends after four. Together: all four end after a little more than one turn.</title><text x="14" y="16" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">one after another</text><rect x="34" y="24" width="74" height="14" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="28" y="36" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">1</text><rect x="110" y="42" width="74" height="14" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="28" y="54" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">2</text><rect x="186" y="60" width="74" height="14" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="28" y="72" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">3</text><rect x="262" y="78" width="74" height="14" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="28" y="90" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">4</text><text x="14" y="126" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:600">together in one batch</text><rect x="34" y="134" width="118" height="14" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="28" y="146" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">1</text><rect x="34" y="152" width="118" height="14" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="28" y="164" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">2</text><rect x="34" y="170" width="118" height="14" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="28" y="182" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">3</text><rect x="34" y="188" width="118" height="14" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="28" y="200" text-anchor="end" style="fill:var(--muted);font-size:12.5px;font-weight:400">4</text><line x1="34" y1="212" x2="325" y2="212" stroke="var(--muted)" stroke-width="2"/><path d="M330.0,212.0 L322.8,208.5 L322.8,215.5 z" fill="var(--muted)"/><text x="338" y="217" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">time</text></svg><figcaption><b>Two ways to serve four requests</b> (sketch).</figcaption></figure>
+  <p>A larger batch usually raises the throughput, but each single user waits a little longer.</p>
+  
+  <h2>A small model gains nothing</h2>
+  <p>A pass loads the weights and calculates with them for each text. Our small model lies in the fast cache (chapter 22), so loading takes almost no time.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Texts in the pass</th><th>Time of the pass</th><th>Tokens per second, everybody</th><th>Tokens per second, each</th></tr>
     <tr><td class="mono">1</td><td class="mono">1.64 ms</td><td class="mono">608</td><td class="mono">608</td></tr>
@@ -48,8 +43,10 @@
     <tr><td class="mono">16</td><td class="mono">23.04 ms</td><td class="mono">695</td><td class="mono">43</td></tr>
     <tr><td class="mono">32</td><td class="mono">50.46 ms</td><td class="mono">634</td><td class="mono">20</td></tr>
   </table></div>
-  <p>Nothing is gained. Twice the texts take about twice the time, the total stays between roughly 580 and 700 tokens per second, and each person simply gets a smaller share. For a model this small, on one processor core, a batch is no better than a queue.</p>
-  <p>Now the other end: one matrix of 1 GB, far too large for any cache, multiplied by several vectors at once. This is the situation of every full-size model: the time goes into fetching the weights.</p>
+  <p>Twice as many texts take about twice as long. The total stays between 580 and 700 tokens per second, and each user gets a smaller share.</p>
+  
+  <h2>A large model gains much</h2>
+  <p>A matrix with 1 GB is too large for the cache. Here most of the time is needed to load the weights, as in every large model.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Vectors in the pass</th><th>Time of the pass</th><th>Results per second, everybody</th></tr>
     <tr><td class="mono">1</td><td class="mono">87 ms</td><td class="mono">11.5</td></tr>
@@ -58,10 +55,10 @@
     <tr><td class="mono">8</td><td class="mono">202 ms</td><td class="mono">39.5</td></tr>
     <tr><td class="mono">16</td><td class="mono">202 ms</td><td class="mono">79.4</td></tr>
   </table></div>
-  <p>Sixteen vectors take 2.3 times as long as one, not sixteen times. The total goes from 11.5 results per second to 79.4. Once the weights are on their way to the processor, using them for fifteen more people costs little. That is the whole economy of serving a large model.</p>
-
-  <h3>By hand: sixteen requests</h3>
-  <p>Take that large matrix as a stand-in for a model, and sixteen people who each want 48 tokens.</p>
+  <p>Sixteen texts take only 2.3 times as long as one, because the weights are loaded once for all of them. The throughput is seven times as high.</p>
+  
+  <h2>An example with sixteen requests</h2>
+  <p>Sixteen people each want 48 tokens from this large matrix, which stands for a model.</p>
   <div class="scroll"><table class="mini">
     <tr><th></th><th>One at a time</th><th>All sixteen together</th></tr>
     <tr><td>Time of one pass</td><td class="mono">87 ms</td><td class="mono">202 ms</td></tr>
@@ -69,15 +66,12 @@
     <tr><td>The first person is done after</td><td class="mono">4.2 s</td><td class="mono">9.7 s</td></tr>
     <tr><td>The last person is done after</td><td class="mono">16 &times; 4.2 = 67 s</td><td class="mono">9.7 s</td></tr>
   </table></div>
-  <p>Together, the first person waits 2.3 times longer than if served alone, and the last person waits 7 times less. The system finishes sixteen requests in 9.7 seconds where it needed 67.</p>
-
-  <h2>People do not arrive together</h2>
-  <p>Real requests arrive at random moments and have different lengths. The simplest batching waits until a batch is full, runs it to the end, and starts the next. Then a request that arrives a moment late waits for a whole batch, and a short request waits for the longest one in its batch.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Continuous batching</dfn> rebuilds the batch at every pass. A request joins at the next pass after it arrives and leaves at the pass where it finishes, so nobody waits for anybody else's request to end.</p>
-  </div>
+  <p>Served together, the first person waits 2.3 times as long as before. The last person waits only a seventh of the time.</p>
+  
+  <h2>Requests can join at any time</h2>
+  <p>In a real service, requests arrive at different moments and have different lengths. With fixed batches, a request that comes a little late has to wait until all others are finished.</p>
   <figure class="fig" id="fig-batching">
-    <svg viewBox="0 0 760 250" role="img" aria-labelledby="f27a">
+    <svg class="wide-art" viewBox="0 0 760 250" role="img" aria-labelledby="f27a">
       <title id="f27a">Three requests along a line of time, served in two ways. With fixed batches, the first two run together and the third, which arrived a moment late, waits until both have finished before it starts. With continuous batching, the third joins at the next pass and all three run side by side.</title>
       <g class="t-small">
       <text x="16" y="24" class="t-big">fixed batches</text>
@@ -93,10 +87,87 @@
       </g>
       <line x1="160" y1="34" x2="160" y2="240" class="ln-dash"/><text x="166" y="30" class="t-small t-muted">request 3 arrives</text>
       <line x1="120" y1="240" x2="740" y2="240" class="ln"/><text x="740" y="232" text-anchor="end" class="t-small t-muted">time</text>
-    </svg>
-    <figcaption><b>Nobody waits for somebody else's request to end.</b> Blue: being served. Pink: waiting.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 330" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="18" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">fixed batches</text><text x="14" y="50" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">1</text><rect x="30" y="34" width="150" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="14" y="86" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">2</text><rect x="30" y="70" width="190" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="14" y="122" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">3</text><rect x="70" y="106" width="150" height="24" rx="2" fill="var(--grad)" fill-opacity="0.45"/><text x="78" y="123" text-anchor="start" style="fill:var(--ink);font-size:12.5px;font-weight:400">waits</text><rect x="220" y="106" width="110" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><line x1="70" y1="98" x2="70" y2="134" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/><text x="76" y="146" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">request 3 arrives</text><text x="14" y="182" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">continuous batches</text><text x="14" y="214" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">1</text><rect x="30" y="198" width="160" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="14" y="250" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">2</text><rect x="30" y="234" width="200" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="14" y="286" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">3</text><rect x="70" y="270" width="20" height="24" rx="2" fill="var(--grad)" fill-opacity="0.45"/><rect x="90" y="270" width="110" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><line x1="70" y1="262" x2="70" y2="298" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/><text x="76" y="310" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">request 3 arrives</text></svg></div>
+    <figcaption><b>Fixed and continuous batches.</b> Blue: the request is served. Pink: it waits.</figcaption>
   </figure>
-  <pre class="code" data-src="ch27_serve.py#queue">def serve(arrivals, step_seconds, together):
+  <p>In <dfn>continuous batching</dfn>, the batch is formed again for each pass. A new request joins at the next pass and leaves as soon as it is finished.</p>
+  
+  <h2>Waiting times in a simulated service</h2>
+  <p>The program sends 2,000 requests at random moments to two servers. One serves a single request at a time and can finish 0.24 requests per second. The other has sixteen places.</p>
+  <table class="mini"><tr><th>Requests per second</th><th>Typical wait, one at a time</th><th>Typical wait, sixteen places</th></tr><tr><td>0.12</td><td>4.2 s</td><td>5.9 s</td></tr><tr><td>0.22</td><td>14.5 s</td><td>8.0 s</td></tr><tr><td>0.36</td><td>1,335 s</td><td>8.4 s</td></tr><tr><td>0.72</td><td>2,743 s</td><td>9.5 s</td></tr></table>
+  <details class="watch"><summary>With the slowest 5 percent of the requests</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Arriving per second</th><th>One at a time: typical</th><th>slowest 5%</th><th>Sixteen together: typical</th><th>slowest 5%</th></tr>
+    <tr><td class="mono">0.12</td><td class="mono">4.2 s</td><td class="mono">12.1 s</td><td class="mono">5.9 s</td><td class="mono">8.3 s</td></tr>
+    <tr><td class="mono">0.22</td><td class="mono">14.5 s</td><td class="mono">50.1 s</td><td class="mono">8.0 s</td><td class="mono">8.6 s</td></tr>
+    <tr><td class="mono">0.36</td><td class="mono">1,334.8 s</td><td class="mono">2,566.4 s</td><td class="mono">8.4 s</td><td class="mono">9.3 s</td></tr>
+    <tr><td class="mono">0.72</td><td class="mono">2,743.3 s</td><td class="mono">5,229.7 s</td><td class="mono">9.5 s</td><td class="mono">9.8 s</td></tr>
+  </table></div>
+  </details>
+  <p>With few requests, the first server is often quicker, because each request has the whole machine. When more requests arrive than it can finish, the queue grows without end, and many users wait over forty minutes. The server with sixteen places handles three times this load and finishes almost all requests in under ten seconds.</p>
+  
+  <h2>Raise the number of requests</h2>
+  <p>Start at half the capacity of the first server and raise the number of requests step by step. Find the point where its waiting time grows quickly. Then choose the small model: both servers reach their limit at almost the same point.</p>
+  <section class="bench" id="w-queue">
+    <h3>More requests per second</h3>
+  </section>
+  <details class="watch"><summary>The simulation with the small model in numbers</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Arriving per second</th><th>One at a time: typical</th><th>slowest 5%</th><th>Sixteen together: typical</th><th>slowest 5%</th></tr>
+    <tr><td class="mono">6.34</td><td class="mono">0.1 s</td><td class="mono">0.2 s</td><td class="mono">0.1 s</td><td class="mono">0.3 s</td></tr>
+    <tr><td class="mono">11.41</td><td class="mono">0.3 s</td><td class="mono">0.9 s</td><td class="mono">0.4 s</td><td class="mono">1.1 s</td></tr>
+    <tr><td class="mono">19.01</td><td class="mono">25.3 s</td><td class="mono">48.7 s</td><td class="mono">16.3 s</td><td class="mono">30.9 s</td></tr>
+    <tr><td class="mono">38.02</td><td class="mono">52.1 s</td><td class="mono">99.3 s</td><td class="mono">42.8 s</td><td class="mono">81.4 s</td></tr>
+  </table></div>
+  </details>
+  
+  <h2>What limits the size of a batch</h2>
+  <table class="mini"><tr><th>Limit</th><th>Reason</th></tr><tr><td>memory</td><td>Each request needs its own KV cache. For long conversations, all caches together can be larger than the weights.</td></tr><tr><td>calculation</td><td>Only the loading is shared. With more texts, each pass takes longer and each user gets fewer tokens per second.</td></tr><tr><td>first token</td><td>The prompt has to be read before the answer begins, and users notice this delay most.</td></tr></table>
+  <p>Requests that begin with the same system prompt can share its cache (chapter 16). This saves memory and shortens the time to the first token.</p>
+  
+  <section class="yourturn" aria-label="Your turn, by hand">
+    <h3>Your turn, by hand</h3>
+    <p class="need">Paper and a pencil · about 10 minutes</p>
+    <p>Follow the server on paper. Three requests arrive at 0, 0.5 and 1.0 seconds, and each needs 3 tokens. A pass takes 1.0 s with one request, 1.2 s with two and 1.4 s with three.</p>
+    <p class="predict"><b>Estimate first.</b> In step 3, a new request arrives every 2 seconds, and each takes 3 seconds. Does the tenth user wait about as long as the first, a little longer or much longer?</p>
+    <ol>
+      <li>One place: write when each request finishes, and its latency, finish time minus arrival time.</li>
+      <li>Three places, continuous batching: before each pass, let in every request that has arrived. Write the clock after each pass and who is in it, then the three latencies.</li>
+      <li>Back to one place, with ten requests arriving one every 2 seconds, at 0, 2, 4 and so on. Find the latency of each. What happens to the tenth?</li>
+    </ol>
+    <details class="answer"><summary>Check your working</summary>
+      <ol class="worked">
+        <li>Request 1 runs from 0 to 3.0: latency 3.0 s. Request 2 waits until 3.0 and finishes at 6.0: latency 5.5 s. Request 3 finishes at 9.0: latency 8.0 s.</li>
+        <li>At 0 only request 1 is there: a pass alone, clock 1.0. Requests 2 and 3 have now arrived and join: a pass of three, clock 2.4, and another, clock 3.8. Request 1 has its 3 tokens and leaves, latency 3.8 s. The other two need one more token each: a pass of two, clock 5.0. Latencies 4.5 s and 4.0 s. Everything is done at 5.0 instead of 9.0.</li>
+        <li>Each request takes 3 seconds and a new one arrives every 2, so request n arrives at 2 &times; (n &minus; 1) and finishes at 3 &times; n. Latencies 3, 4, 5, … s: each waits one second longer than the one before. The tenth arrives at 18 and finishes at 30, a latency of 12 s.</li>
+      </ol>
+      <p>The tenth user waits 12 s and the first 3 s, and the waiting time keeps growing. In step 2, the first user waits 0.8 s longer, and the other two save 1.0 and 4.0 s. In step 3 more requests arrive than one place can serve. With three places, all ten requests are finished within 4.4 s of their arrival.</p>
+    </details>
+  </section>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">One or two people, three cups and a pile of coins · about 5 minutes</p>
+    <p>A cup is a request and a coin is a token. A walk to the kitchen and back is one pass, in which the weights are loaded.</p>
+    <ol>
+      <li>Put the coins at one end of a room, the kitchen, and the three cups at the other. Each cup wants three coins.</li>
+      <li>One place: each walk brings one coin, to the first cup that still needs one. Count the walks until all three cups are full.</li>
+      <li>Continuous batching: empty the cups. Each walk now brings one coin for every cup that still needs one. If a second person is there, they may put down a new cup at any moment: it gets its first coin on the next walk. Count the walks again.</li>
+    </ol>
+    <p>One place needs nine walks, and three places together need three. Carrying three coins takes hardly longer than carrying one. If the coins were next to the cups, like the weights of the small model in the cache, no walk could be saved.</p>
+  </section>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li><a class="term" href="glossary.html#latency">Latency</a> is the waiting time of one user. <a class="term" href="glossary.html#throughput">Throughput</a> is the work finished for all users.</li>
+      <li>In a <a class="term" href="glossary.html#batch">batch</a>, the weights are loaded once for several texts. For a large model this raised the throughput seven times.</li>
+      <li>A model that fits into the cache gains nothing on one processor core.</li>
+      <li>With <a class="term" href="glossary.html#continuous-batching">continuous batching</a>, requests join and leave at each pass.</li>
+      <li>The memory for the conversations limits the size of a batch.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The server in code</h3>
+<pre class="code" data-src="ch27_serve.py#queue">def serve(arrivals, step_seconds, together):
     """Requests arrive at the given times; each wants LENGTH tokens. Returns when each one finished.
     together = 1: one request at a time. together = 16: every pass advances up to 16 requests by one token."""
     waiting, active, done, clock = list(range(len(arrivals))), {}, {}, 0.0
@@ -113,62 +184,12 @@
                 done[r] = clock
                 del active[r]
     return np.array([done[r] - arrivals[r] for r in range(len(arrivals))])</pre>
-  <p class="src">From <code>code/ch27_serve.py</code>. A server in twenty lines: at each pass, let waiting requests in, advance everyone by one token, let finished ones out.</p>
-  <p>The script sends 2,000 requests at random moments through this server twice: once with one place, once with sixteen. It uses the pass times measured above for the 1 GB matrix. One at a time, that server can finish 0.24 requests per second.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Arriving per second</th><th>One at a time: typical</th><th>slowest 5%</th><th>Sixteen together: typical</th><th>slowest 5%</th></tr>
-    <tr><td class="mono">0.12</td><td class="mono">4.2 s</td><td class="mono">12.1 s</td><td class="mono">5.9 s</td><td class="mono">8.3 s</td></tr>
-    <tr><td class="mono">0.22</td><td class="mono">14.5 s</td><td class="mono">50.1 s</td><td class="mono">8.0 s</td><td class="mono">8.6 s</td></tr>
-    <tr><td class="mono">0.36</td><td class="mono">1,334.8 s</td><td class="mono">2,566.4 s</td><td class="mono">8.4 s</td><td class="mono">9.3 s</td></tr>
-    <tr><td class="mono">0.72</td><td class="mono">2,743.3 s</td><td class="mono">5,229.7 s</td><td class="mono">9.5 s</td><td class="mono">9.8 s</td></tr>
-  </table></div>
-  <p>At half its capacity the one-at-a-time server is the quicker one for most people, because it gives each request the whole machine. As arrivals approach its capacity, waits grow. Past it, they grow without limit: requests arrive faster than they leave, and the slowest of the 2,000 wait more than forty minutes. The server with sixteen places takes three times the load the other can carry, with nearly every request done in under ten seconds.</p>
-
-  <section class="bench" id="w-queue">
-    <h3>Turn up the arrivals</h3>
-    <p class="try"><b>Try this.</b> Start at half the capacity of the one-at-a-time server and raise the arrivals step by step. Find the point where its waiting time takes off. Then switch to the small model and do the same.</p>
-  </section>
-
-  <p><strong>What you should have seen.</strong> For the large model the one-at-a-time server holds up to its capacity and then fails abruptly: at one and a half times its capacity the typical wait is already over a thousand seconds, while the server with sixteen places barely moves. For the small model the two servers fail at almost the same point. Batching only helps where a pass is dominated by reading the weights. That is true of every model too large for the cache, and of none that fits in it.</p>
-  <p>The same simulation with the small model's own pass times, from the first table, in numbers:</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Arriving per second</th><th>One at a time: typical</th><th>slowest 5%</th><th>Sixteen together: typical</th><th>slowest 5%</th></tr>
-    <tr><td class="mono">6.34</td><td class="mono">0.1 s</td><td class="mono">0.2 s</td><td class="mono">0.1 s</td><td class="mono">0.3 s</td></tr>
-    <tr><td class="mono">11.41</td><td class="mono">0.3 s</td><td class="mono">0.9 s</td><td class="mono">0.4 s</td><td class="mono">1.1 s</td></tr>
-    <tr><td class="mono">19.01</td><td class="mono">25.3 s</td><td class="mono">48.7 s</td><td class="mono">16.3 s</td><td class="mono">30.9 s</td></tr>
-    <tr><td class="mono">38.02</td><td class="mono">52.1 s</td><td class="mono">99.3 s</td><td class="mono">42.8 s</td><td class="mono">81.4 s</td></tr>
-  </table></div>
-
-  <section class="yourturn" aria-label="Your turn, by hand">
-    <h3>Your turn, by hand</h3>
-    <p class="need">Paper and a pencil · about 10 minutes</p>
-    <p>Run the server of <code>serve</code> on paper. Three requests arrive at 0, 0.5 and 1.0 seconds, and each wants 3 tokens. A pass takes 1.0 s with one request in it, 1.2 s with two and 1.4 s with three: mostly reading the weights, like the large model.</p>
-    <p class="predict"><b>Predict first.</b> Look ahead to step 3: a new request every 2 seconds, each taking 3. Will the tenth person wait about as long as the first, a little longer, or far longer? Write your guess down.</p>
-    <ol>
-      <li>One place: write when each request finishes, and its latency, finish time minus arrival time.</li>
-      <li>Three places, continuous batching: before each pass, let in every request that has arrived. Write the clock after each pass and who is in it, then the three latencies.</li>
-      <li>Back to one place, with ten requests arriving one every 2 seconds, at 0, 2, 4 and so on. Find the latency of each. What happens to the tenth?</li>
-    </ol>
-    <details class="answer"><summary>Check your working</summary>
-      <ol class="worked">
-        <li>Request 1 runs from 0 to 3.0: latency 3.0 s. Request 2 waits until 3.0 and finishes at 6.0: latency 5.5 s. Request 3 finishes at 9.0: latency 8.0 s.</li>
-        <li>At 0 only request 1 is there: a pass alone, clock 1.0. Requests 2 and 3 have now arrived and join: a pass of three, clock 2.4, and another, clock 3.8. Request 1 has its 3 tokens and leaves, latency 3.8 s. The other two need one more token each: a pass of two, clock 5.0. Latencies 4.5 s and 4.0 s. Everything is done at 5.0 instead of 9.0.</li>
-        <li>Each request takes 3 seconds and a new one arrives every 2, so request n arrives at 2 &times; (n &minus; 1) and finishes at 3 &times; n. Latencies 3, 4, 5, … s: each waits one second longer than the one before. The tenth arrives at 18 and finishes at 30, a latency of 12 s.</li>
-      </ol>
-      <p>Your prediction: far longer, 12 s against 3 s, and the wait keeps growing. In step 2 the first person pays 0.8 s for sharing and the other two gain 1.0 and 4.0 s. Step 3 is a server past its capacity: half a request arrives per second and a third of one leaves, so the wait grows by a second with every request and has no limit, as in the table at 0.36 per second. With three places, the same ten requests all finish within 4.4 s of arriving.</p>
-    </details>
-  </section>
-
-  <h2>What limits the batch</h2>
-  <ul>
-    <li><strong>Memory for the context.</strong> Every request in the batch has its own KV cache (chapter 22). Sixteen requests with long contexts can need more memory than the weights. This, more than arithmetic, is what caps the batch on a graphics card.</li>
-    <li><strong>Arithmetic, eventually.</strong> Reading the weights is shared, the arithmetic is not. As the batch grows the pass slowly lengthens, and each person's tokens arrive more slowly. A service chooses the largest batch at which each user still gets an acceptable speed.</li>
-    <li><strong>Shared beginnings.</strong> Requests that start with the same system prompt can share its cached keys and values (chapter 16), which saves both time and memory.</li>
-    <li><strong>Waiting for the first token.</strong> People notice the delay before the first word more than the speed after it. That delay is the time to read the prompt, which is why chapter 16's prefix cache matters so much to a service.</li>
-  </ul>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch27_serve.py#batch">def pass_seconds(model, batch, repeats=7):
+  <p class="src"><code>code/ch27_serve.py</code></p>
+    <p>At each pass, waiting requests join, every active request gets one token, and finished ones leave.</p>
+  </div>
+  <div class="note">
+    <h3>Measuring one pass in code</h3>
+<pre class="code" data-src="ch27_serve.py#batch">def pass_seconds(model, batch, repeats=7):
     """One pass of the model over `batch` texts of 64 tokens at once. Best of several timings."""
     x = np.random.default_rng(0).integers(0, model.vocab_size, (batch, model.block_size))
     best = 1e9
@@ -177,48 +198,21 @@
         model.forward(x)
         best = min(best, time.perf_counter() - t0)
     return best</pre>
-  <p class="src">Timing one pass on several texts.</p>
-  <pre class="code" data-lang="text">python code/ch27_serve.py        # every table of this chapter, about 2 minutes</pre>
-
+    <p>It measures the time of one pass for several texts.</p>
+<pre class="code" data-lang="text">python code/ch27_serve.py        # every table of this chapter, about 2 minutes</pre>
+    <p>All tables take about two minutes.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The queue is a simulation.</strong> It uses pass times that were measured, and requests that were invented: 2,000 of them, 48 tokens each, arriving at random. Real requests vary in length and come in bursts.</p>
-    <p><strong>A matrix is not a model.</strong> The 1 GB matrix stands for a model in which reading the weights dominates. A real model adds attention over each request's own context, which is not shared.</p>
-    <p><strong>One core, no graphics processor.</strong> On a graphics processor the arithmetic for a batch runs in parallel, so batching helps even more than the second table shows. The small model would also gain there.</p>
-    <p><strong>The two-vector row.</strong> Two vectors took twice as long as one, and four took no longer than two. The library switches to a different routine above one vector. The row is reported as measured.</p>
-    <p><strong>Left out.</strong> Several machines behind one address, deciding which machine takes a request, and what a token costs to serve.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The queue is a simulation with measured pass times and invented requests of 48 tokens. Real requests differ in length and often come in groups.</p>
+    <p>The matrix of 1 GB stands for a large model. A real model also calculates the attention for each conversation, and this part is not shared.</p>
+    <p>A graphics card does the calculations of a batch at the same time, so batches help there even more, also for small models.</p>
+    <p>Two texts took twice as long as one, and four took no longer than two, because the library uses another method for more than one text.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#latency">Latency</a> is one person's wait. <a class="term" href="glossary.html#throughput">Throughput</a> is the work finished for everybody. Serving trades one against the other.</li>
-      <li>A pass reads the weights once however many texts are in the <a class="term" href="glossary.html#batch">batch</a>. For a 1 GB matrix, sixteen vectors took 2.3 times as long as one: 7 times the throughput.</li>
-      <li>For a model that fits in the cache there is nothing to share, and batching gained nothing: about 600 tokens per second in total at every batch size.</li>
-      <li><a class="term" href="glossary.html#continuous-batching">Continuous batching</a> lets requests join and leave at every pass. In the simulation it carried three times the load the one-at-a-time server can carry, with nearly every request done in under ten seconds.</li>
-      <li>The batch is limited by the memory each request's context needs, and by the speed each user will accept.</li>
-    </ul>
-  </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">One or two people, three cups and a pile of coins · about 5 minutes</p>
-    <p>Play the server: a cup is a request, a coin is a token, and a walk to the kitchen and back is one pass, the part that reads the weights.</p>
-    <ol>
-      <li>Put the coins at one end of a room, the kitchen, and the three cups at the other. Each cup wants three coins.</li>
-      <li>One place: each walk brings one coin, to the first cup that still needs one. Count the walks until all three cups are full.</li>
-      <li>Continuous batching: empty the cups. Each walk now brings one coin for every cup that still needs one. If a second person is there, they may put down a new cup at any moment: it gets its first coin on the next walk. Count the walks again.</li>
-    </ol>
-    <p>With three cups it is nine walks against three, and carrying three coins takes hardly longer than carrying one: the walk is paid once per pass, whoever is served. If the coins sat beside the cups, as the small model's weights sit in the cache, there would be no walk to share and nothing to gain.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-batching" data-explain="latency,throughput,batch,continuous-batching,memory-bandwidth"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>Why does a batch of sixteen cost little more than a batch of one for a large model, and sixteen times more for our small one?</summary><p>For the large model most of a pass is spent fetching the weights from memory, and that happens once per pass whatever the batch. For the small model the weights sit in the cache, fetching is free, and all the time is arithmetic, which is done once per text.</p></details>
-  <details class="check"><summary>With sixteen together, each person's request took 9.7 seconds, not 4.2. Is the batched server worse for users?</summary><p>For a user who would otherwise be served at once, yes, a little. For the sixteenth user of a busy server it is far better: 9.7 seconds against 67. Which matters depends on how busy the server is, which is what the experiment shows.</p></details>
-  <details class="check"><summary>A graphics card has room for the weights and 20 GB more. Each request's context needs 2 GB of KV cache. How large can the batch be?</summary><p>Ten. Each request in the batch needs its own cache, and ten of them fill the 20 GB. Shorter contexts, or a shared prefix, allow more.</p></details>
-  <details class="check"><summary>Why does a server past its capacity get slower and slower, instead of settling at a slow speed?</summary><p>Requests arrive faster than they are finished, so the line of waiting requests grows for as long as that lasts. Each new arrival waits for a longer line than the one before.</p></details>
+  <details class="check"><summary>Why does a batch of sixteen take only a little longer than one text for a large model, but about sixteen times as long for our small one?</summary><p>The large model needs most of the time to load its weights, and this happens once per pass. The weights of the small model are already in the cache, so all the time is calculation, which is done for each text.</p></details>
+  <details class="check"><summary>In the batch of sixteen, each request takes 9.7 seconds in place of 4.2. Is this worse for the users?</summary><p>For a user who would be served at once, it is. For the sixteenth user it is much better: 9.7 seconds in place of 67. It depends on how many requests arrive.</p></details>
+  <details class="check"><summary>A graphics card has 20 GB left beside the weights. The conversation of each request needs 2 GB. How large can the batch be?</summary><p>Ten requests. Shorter conversations or a shared beginning allow more.</p></details>
+  <details class="check"><summary>Why does a server with too many requests become slower and slower?</summary><p>More requests arrive than are finished, so the queue grows. Each new request waits longer than the one before.</p></details>
 </main>
 
 <script src="assets/glossary.js"></script>

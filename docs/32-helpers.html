@@ -25,29 +25,12 @@
 <main>
   <p class="where">Chapter 32</p>
   <h1>Several agents</h1>
-  <p class="question">A job is too big for one context. Can it be split among several agents, and what does the split cost?</p>
-
-  <p>Chapter 16 showed the context filling up as an agent works, and what it costs to carry everything along. Our own agent makes the limit easy to see. Its window is 73 characters, and one sum with its tool call and its answer takes about 66 of them. Ask it to "add up: 23 times 45, 17 minus 3, 8 plus 9" and no arrangement of that work fits in one window.</p>
-  <p>The way out is the one people use. Nobody holds a whole project in their head. One person splits it, hands each piece to someone who works on that piece alone, and collects the results. For agents the pieces are called sub-agents, and the idea is in every current coding and research assistant.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>sub-agent</dfn> is an agent started by another agent to do one part of a job. It begins with an empty context, receives only its part, and returns only its result.</p>
-    <p>The <dfn>lead</dfn> is the agent that splits the job, starts the sub-agents and combines what they return. It is also called an orchestrator.</p>
-  </div>
-
-  <h3>By hand: three parts</h3>
-  <p>The job is "add up: 23 times 45, 17 minus 3, 8 plus 9".</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Who</th><th>Sees</th><th>Does</th><th>Hands back</th></tr>
-    <tr><td>Helper 1</td><td class="mono">what is 23 times 45?</td><td>calls the calculator, writes its sentence</td><td class="mono">1035</td></tr>
-    <tr><td>Helper 2</td><td class="mono">what is 17 minus 3?</td><td>the same</td><td class="mono">14</td></tr>
-    <tr><td>Helper 3</td><td class="mono">what is 8 plus 9?</td><td>the same</td><td class="mono">17</td></tr>
-    <tr><td>Lead</td><td class="mono">the job, and 1035, 14, 17</td><td>adds them with the calculator</td><td class="mono">1066</td></tr>
-  </table></div>
-  <p>Each helper filled most of a window with its own question, call, result and sentence. None of that reaches the lead. The lead receives three numbers. Its own notes hold the job and the results, and nothing of how they were found.</p>
-
+  <p>A large job can need more text than fits into the context of one agent. The job can then be divided: one agent distributes the parts, other agents work on them, and the first one combines the results. This chapter shows how much context this division saves and how many tokens it costs. It also shows why every single agent has to be more reliable.</p>
+  
+  <h2>The job does not fit into one context</h2>
+  <p>The context of our agent has 73 characters. One sum with its question, call, result and answer already needs about 66. The job "add up: 23 times 45, 17 minus 3, 8 plus 9" does not fit.</p>
   <figure class="fig" id="fig-split">
-    <svg viewBox="0 0 760 230" role="img" aria-labelledby="f32a">
+    <svg class="wide-art" viewBox="0 0 760 230" role="img" aria-labelledby="f32a">
       <title id="f32a">A lead splits a job into three parts. Each part goes to a helper with its own empty context. Each helper works with the tool and hands back one number. The lead adds the numbers.</title>
       <defs><marker id="c32a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <rect x="16" y="86" width="150" height="58" rx="8" class="bx-fwd"/><text x="91" y="112" text-anchor="middle" class="t-big">lead</text><text x="91" y="130" text-anchor="middle" class="t-small t-muted">splits, then adds up</text>
@@ -58,12 +41,26 @@
       <g class="ln-fwd"><line x1="554" y1="45" x2="626" y2="45" marker-end="url(#c32a)"/><line x1="554" y1="115" x2="626" y2="115" marker-end="url(#c32a)"/><line x1="554" y1="185" x2="626" y2="185" marker-end="url(#c32a)"/></g>
       <g class="t-mono"><rect x="630" y="28" width="80" height="34" rx="6" class="bx-prob"/><text x="670" y="50" text-anchor="middle">1035</text><rect x="630" y="98" width="80" height="34" rx="6" class="bx-prob"/><text x="670" y="120" text-anchor="middle">14</text><rect x="630" y="168" width="80" height="34" rx="6" class="bx-prob"/><text x="670" y="190" text-anchor="middle">17</text></g>
       <text x="670" y="224" text-anchor="middle" class="t-small">only these go back</text>
-    </svg>
-    <figcaption><b>One job, three contexts.</b> Each helper sees one part and hands back one number. The working stays where it was done.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 360" style="min-width:0;max-width:540px;margin:0 auto;display:block"><rect x="120" y="6" width="160" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="200" y="26" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">lead</text><text x="200" y="43" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">divides the job</text><line x1="150" y1="56" x2="76.4491" y2="93.7184" stroke="var(--muted)" stroke-width="2"/><path d="M72.0,96.0 L80.0,95.8 L76.8,89.6 z" fill="var(--muted)"/><rect x="14" y="98" width="116" height="84" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="72" y="118" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">helper 1</text><text x="72" y="135" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400"></text><text x="72" y="152" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">23 times 45</text><text x="72" y="169" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">own context</text><line x1="72" y1="184" x2="72" y2="211" stroke="var(--muted)" stroke-width="2"/><path d="M72.0,216.0 L75.5,208.8 L68.5,208.8 z" fill="var(--muted)"/><text x="72" y="236" text-anchor="middle" style="fill:var(--fwd);font-size:16px;font-weight:700">1035</text><line x1="72" y1="246" x2="145.505" y2="281.81" stroke="var(--muted)" stroke-width="2"/><path d="M150.0,284.0 L145.0,277.7 L142.0,284.0 z" fill="var(--muted)"/><line x1="200" y1="56" x2="200" y2="91" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,96.0 L203.5,88.8 L196.5,88.8 z" fill="var(--muted)"/><rect x="142" y="98" width="116" height="84" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="200" y="118" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">helper 2</text><text x="200" y="135" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400"></text><text x="200" y="152" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">17 minus 3</text><text x="200" y="169" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">own context</text><line x1="200" y1="184" x2="200" y2="211" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,216.0 L203.5,208.8 L196.5,208.8 z" fill="var(--muted)"/><text x="200" y="236" text-anchor="middle" style="fill:var(--fwd);font-size:16px;font-weight:700">14</text><line x1="200" y1="246" x2="200" y2="279" stroke="var(--muted)" stroke-width="2"/><path d="M200.0,284.0 L203.5,276.8 L196.5,276.8 z" fill="var(--muted)"/><line x1="250" y1="56" x2="323.551" y2="93.7184" stroke="var(--muted)" stroke-width="2"/><path d="M328.0,96.0 L323.2,89.6 L320.0,95.8 z" fill="var(--muted)"/><rect x="270" y="98" width="116" height="84" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="328" y="118" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">helper 3</text><text x="328" y="135" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400"></text><text x="328" y="152" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">8 plus 9</text><text x="328" y="169" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">own context</text><line x1="328" y1="184" x2="328" y2="211" stroke="var(--muted)" stroke-width="2"/><path d="M328.0,216.0 L331.5,208.8 L324.5,208.8 z" fill="var(--muted)"/><text x="328" y="236" text-anchor="middle" style="fill:var(--fwd);font-size:16px;font-weight:700">17</text><line x1="328" y1="246" x2="254.495" y2="281.81" stroke="var(--muted)" stroke-width="2"/><path d="M250.0,284.0 L258.0,284.0 L255.0,277.7 z" fill="var(--muted)"/><rect x="110" y="286" width="180" height="48" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="200" y="306" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">lead: 1066</text><text x="200" y="323" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">adds 1035, 14 and 17</text></svg></div>
+    <figcaption><b>One job, three helpers.</b> Each helper has its own empty context and returns one number.</figcaption>
   </figure>
-
-  <h2>What it does to the context</h2>
-  <p><code>code/ch32_helpers.py</code> runs jobs of one to six parts, 200 of each. The lead here is a few lines of code: it splits the request at the commas, starts a helper for each part, and adds up what comes back. The helpers are the agents of chapter 24.</p>
+  <p>The agent that divides the job is called the <dfn>lead</dfn>. An agent that works on one part is called a <dfn>sub-agent</dfn>.</p>
+  
+  <h2>What each agent sees</h2>
+  <p>Each helper receives one question. The lead receives only the three results.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Who</th><th>Sees</th><th>Does</th><th>Hands back</th></tr>
+    <tr><td>Helper 1</td><td class="mono">what is 23 times 45?</td><td>calls the calculator, writes its sentence</td><td class="mono">1035</td></tr>
+    <tr><td>Helper 2</td><td class="mono">what is 17 minus 3?</td><td>the same</td><td class="mono">14</td></tr>
+    <tr><td>Helper 3</td><td class="mono">what is 8 plus 9?</td><td>the same</td><td class="mono">17</td></tr>
+    <tr><td>Lead</td><td class="mono">the job, and 1035, 14, 17</td><td>adds them with the calculator</td><td class="mono">1066</td></tr>
+  </table></div>
+  <p>Each helper uses almost its whole context. How the results were calculated does not appear in the notes of the lead.</p>
+  
+  <h2>The contexts stay small</h2>
+  <p>Jobs with one to six parts were tested, 200 of each size.</p>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-ctxsize" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-ctxsize">The longest context against the number of parts. One shared context: 81, 157, 230, 305, 378, 456 characters. A helper: 70 for one part and 66 for all others. The limit is 73.</title><line x1="40" y1="206" x2="388" y2="206" stroke="var(--line)" stroke-width="1"/><text x="34" y="210" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="40" y1="130.167" x2="388" y2="130.167" stroke="var(--line)" stroke-width="1"/><text x="34" y="134.167" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">200</text><line x1="40" y1="54.3333" x2="388" y2="54.3333" stroke="var(--line)" stroke-width="1"/><text x="34" y="58.3333" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">400</text><line x1="40" y1="206" x2="388" y2="206" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">1</text><text x="109.6" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">2</text><text x="179.2" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">3</text><text x="248.8" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">4</text><text x="318.4" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">5</text><text x="388" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">6</text><text x="214" y="242" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">parts in the job</text><text x="40" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">characters</text><line x1="40" y1="178.321" x2="388" y2="178.321" stroke="var(--prob)" stroke-width="1.8" stroke-dasharray="5 4"/><polyline points="40.0,175.3 109.6,146.5 179.2,118.8 248.8,90.4 318.4,62.7 388.0,33.1" fill="none" stroke="var(--grad)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="40.0,179.5 109.6,181.0 179.2,181.0 248.8,181.0 318.4,181.0 388.0,181.0" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="175.287" r="4.5" fill="var(--grad)"/><circle cx="40" cy="179.458" r="4.5" fill="var(--fwd)"/><circle cx="109.6" cy="146.471" r="4.5" fill="var(--grad)"/><circle cx="109.6" cy="180.975" r="4.5" fill="var(--fwd)"/><circle cx="179.2" cy="118.792" r="4.5" fill="var(--grad)"/><circle cx="179.2" cy="180.975" r="4.5" fill="var(--fwd)"/><circle cx="248.8" cy="90.3542" r="4.5" fill="var(--grad)"/><circle cx="248.8" cy="180.975" r="4.5" fill="var(--fwd)"/><circle cx="318.4" cy="62.675" r="4.5" fill="var(--grad)"/><circle cx="318.4" cy="180.975" r="4.5" fill="var(--fwd)"/><circle cx="388" cy="33.1" r="4.5" fill="var(--grad)"/><circle cx="388" cy="180.975" r="4.5" fill="var(--fwd)"/><text x="238.8" y="80.875" text-anchor="end" style="fill:var(--grad);font-size:13px;font-weight:600">one shared context</text><text x="388" y="200.975" text-anchor="end" style="fill:var(--fwd);font-size:13px;font-weight:600">longest helper</text><text x="388" y="170.321" text-anchor="end" style="fill:var(--prob);font-size:12.5px;font-weight:400">limit: 73</text></svg><figcaption><b>Longest context in characters.</b> The dashed line is the limit of our agent.</figcaption></figure>
+  <details class="watch"><summary>All numbers</summary>
   <div class="scroll"><table class="mini">
     <tr><th>Parts in the job</th><th>Largest helper context</th><th>The lead's notes</th><th>One shared context would need</th></tr>
     <tr><td class="mono">1</td><td class="mono">70</td><td class="mono">42</td><td class="mono">81</td></tr>
@@ -73,10 +70,17 @@
     <tr><td class="mono">5</td><td class="mono">66</td><td class="mono">121</td><td class="mono">378</td></tr>
     <tr><td class="mono">6</td><td class="mono">66</td><td class="mono">140</td><td class="mono">456</td></tr>
   </table></div>
-  <p>The window is 73 characters. With helpers, no context ever exceeds 70, however large the job. Without them, the working of every part would have to sit in one context: 230 characters for three parts, 456 for six. The lead's notes grow too, by about twenty characters a part, because a result is short. This is the first thing sub-agents buy: the working of a part is thrown away when the part is done, and only its result is kept.</p>
-
-  <h2>What it does to reliability</h2>
-  <p>A job is right only if every part is right. The same 200 jobs were run with three kinds of helper.</p>
+  </details>
+  <p>No helper needs more than 70 characters, even in the largest job. One shared context would need 456 characters for six parts.</p>
+  <p>The notes of the lead also grow, but only by about 20 characters for each part. In our program the lead is ordinary code, so the limit does not apply to it.</p>
+  
+  <h2>Every part has to be right</h2>
+  <p>A helper that is right in half of the cases solves three parts with a probability of 0.5 × 0.5 × 0.5 = 0.125.</p>
+  <figure class="fig"><svg viewBox="0 0 400 262" role="img" aria-labelledby="sv-chain" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-chain">Probability that a job is right against the number of parts. With helpers right in half of the cases: 0.49, 0.29, 0.11, 0.06, 0.03, 0.02 measured. With helpers right in 98.5 percent: 0.99, 0.99, 0.97, 0.98, 0.94, 0.94.</title><line x1="40" y1="206" x2="388" y2="206" stroke="var(--line)" stroke-width="1"/><text x="34" y="210" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0</text><line x1="40" y1="115" x2="388" y2="115" stroke="var(--line)" stroke-width="1"/><text x="34" y="119" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">0.5</text><line x1="40" y1="24" x2="388" y2="24" stroke="var(--line)" stroke-width="1"/><text x="34" y="28" text-anchor="end" style="fill:var(--muted);font-size:12px;font-weight:400">1</text><line x1="40" y1="206" x2="388" y2="206" stroke="var(--muted)" stroke-width="1.5"/><text x="40" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">1</text><text x="109.6" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">2</text><text x="179.2" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">3</text><text x="248.8" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">4</text><text x="318.4" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">5</text><text x="388" y="223" text-anchor="middle" style="fill:var(--muted);font-size:12px;font-weight:400">6</text><text x="214" y="242" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">parts in the job</text><text x="40" y="14" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">probability</text><polyline points="40.0,115.0 42.9,117.6 45.8,120.1 48.7,122.6 51.6,124.9 54.5,127.2 57.4,129.5 60.3,131.7 63.2,133.8 66.1,135.8 69.0,137.8 71.9,139.8 74.8,141.7 77.7,143.5 80.6,145.3 83.5,147.0 86.4,148.7 89.3,150.3 92.2,151.9 95.1,153.4 98.0,154.9 100.9,156.4 103.8,157.8 106.7,159.2 109.6,160.5 112.5,161.8 115.4,163.1 118.3,164.3 121.2,165.5 124.1,166.6 127.0,167.7 129.9,168.8 132.8,169.9 135.7,170.9 138.6,171.9 141.5,172.9 144.4,173.8 147.3,174.7 150.2,175.6 153.1,176.5 156.0,177.3 158.9,178.2 161.8,178.9 164.7,179.7 167.6,180.5 170.5,181.2 173.4,181.9 176.3,182.6 179.2,183.2 182.1,183.9 185.0,184.5 187.9,185.1 190.8,185.7 193.7,186.3 196.6,186.9 199.5,187.4 202.4,187.9 205.3,188.5 208.2,189.0 211.1,189.4 214.0,189.9 216.9,190.4 219.8,190.8 222.7,191.2 225.6,191.7 228.5,192.1 231.4,192.5 234.3,192.9 237.2,193.2 240.1,193.6 243.0,193.9 245.9,194.3 248.8,194.6 251.7,194.9 254.6,195.3 257.5,195.6 260.4,195.9 263.3,196.2 266.2,196.4 269.1,196.7 272.0,197.0 274.9,197.2 277.8,197.5 280.7,197.7 283.6,198.0 286.5,198.2 289.4,198.4 292.3,198.6 295.2,198.8 298.1,199.0 301.0,199.2 303.9,199.4 306.8,199.6 309.7,199.8 312.6,200.0 315.5,200.1 318.4,200.3 321.3,200.5 324.2,200.6 327.1,200.8 330.0,200.9 332.9,201.1 335.8,201.2 338.7,201.4 341.6,201.5 344.5,201.6 347.4,201.7 350.3,201.9 353.2,202.0 356.1,202.1 359.0,202.2 361.9,202.3 364.8,202.4 367.7,202.5 370.6,202.6 373.5,202.7 376.4,202.8 379.3,202.9 382.2,203.0 385.1,203.1 388.0,203.2" fill="none" stroke="var(--grad)" stroke-width="2.5" stroke-linejoin="round"/><polyline points="40.0,26.7 42.9,26.8 45.8,27.0 48.7,27.1 51.6,27.2 54.5,27.3 57.4,27.4 60.3,27.5 63.2,27.6 66.1,27.7 69.0,27.9 71.9,28.0 74.8,28.1 77.7,28.2 80.6,28.3 83.5,28.4 86.4,28.5 89.3,28.6 92.2,28.8 95.1,28.9 98.0,29.0 100.9,29.1 103.8,29.2 106.7,29.3 109.6,29.4 112.5,29.5 115.4,29.6 118.3,29.8 121.2,29.9 124.1,30.0 127.0,30.1 129.9,30.2 132.8,30.3 135.7,30.4 138.6,30.5 141.5,30.6 144.4,30.7 147.3,30.9 150.2,31.0 153.1,31.1 156.0,31.2 158.9,31.3 161.8,31.4 164.7,31.5 167.6,31.6 170.5,31.7 173.4,31.8 176.3,32.0 179.2,32.1 182.1,32.2 185.0,32.3 187.9,32.4 190.8,32.5 193.7,32.6 196.6,32.7 199.5,32.8 202.4,32.9 205.3,33.1 208.2,33.2 211.1,33.3 214.0,33.4 216.9,33.5 219.8,33.6 222.7,33.7 225.6,33.8 228.5,33.9 231.4,34.0 234.3,34.1 237.2,34.2 240.1,34.4 243.0,34.5 245.9,34.6 248.8,34.7 251.7,34.8 254.6,34.9 257.5,35.0 260.4,35.1 263.3,35.2 266.2,35.3 269.1,35.4 272.0,35.5 274.9,35.6 277.8,35.8 280.7,35.9 283.6,36.0 286.5,36.1 289.4,36.2 292.3,36.3 295.2,36.4 298.1,36.5 301.0,36.6 303.9,36.7 306.8,36.8 309.7,36.9 312.6,37.0 315.5,37.1 318.4,37.2 321.3,37.4 324.2,37.5 327.1,37.6 330.0,37.7 332.9,37.8 335.8,37.9 338.7,38.0 341.6,38.1 344.5,38.2 347.4,38.3 350.3,38.4 353.2,38.5 356.1,38.6 359.0,38.7 361.9,38.8 364.8,38.9 367.7,39.0 370.6,39.1 373.5,39.3 376.4,39.4 379.3,39.5 382.2,39.6 385.1,39.7 388.0,39.8" fill="none" stroke="var(--fwd)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="117.73" r="4.5" fill="var(--grad)"/><circle cx="40" cy="26.73" r="4.5" fill="var(--fwd)"/><circle cx="109.6" cy="153.22" r="4.5" fill="var(--grad)"/><circle cx="109.6" cy="26.73" r="4.5" fill="var(--fwd)"/><circle cx="179.2" cy="185.98" r="4.5" fill="var(--grad)"/><circle cx="179.2" cy="30.37" r="4.5" fill="var(--fwd)"/><circle cx="248.8" cy="195.99" r="4.5" fill="var(--grad)"/><circle cx="248.8" cy="28.55" r="4.5" fill="var(--fwd)"/><circle cx="318.4" cy="200.54" r="4.5" fill="var(--grad)"/><circle cx="318.4" cy="34.92" r="4.5" fill="var(--fwd)"/><circle cx="388" cy="203.27" r="4.5" fill="var(--grad)"/><circle cx="388" cy="34.92" r="4.5" fill="var(--fwd)"/><text x="109.6" y="57.48" text-anchor="start" style="fill:var(--fwd);font-size:13px;font-weight:600">each helper right in 98.5 %</text><text x="119.6" y="147.4" text-anchor="start" style="fill:var(--grad);font-size:13px;font-weight:600">each helper right in 50 %</text></svg><figcaption><b>Probability that the whole job is right.</b> The curves are calculated, the points are measured.</figcaption></figure>
+  <p>The trained helper is right in 98.5 percent of the cases. With five parts, this gives 0.985<sup>5</sup> = 0.93. About one job in fourteen is then wrong.</p>
+  
+  <h2>A check makes the helpers more reliable</h2>
+  <p>The helper that is right in half of the cases can be checked and asked again, as in chapter 25. The table shows the right results of 200 jobs.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Parts</th><th>Careless helper: pre-trained only</th><th>Careless helper, checked and asked again</th><th>Trained helper</th></tr>
     <tr><td class="mono">1</td><td class="mono">97</td><td class="mono">191</td><td class="mono">197</td></tr>
@@ -86,24 +90,41 @@
     <tr><td class="mono">5</td><td class="mono">6</td><td class="mono">170</td><td class="mono">188</td></tr>
     <tr><td class="mono">6</td><td class="mono">3</td><td class="mono">164</td><td class="mono">188</td></tr>
   </table></div>
-  <h3>By hand: chances multiply</h3>
-  <p>The careless helper is right about half the time. For a job of three parts, all three must be right.</p>
-  <div class="eq">0.5 &times; 0.5 &times; 0.5 = 0.125, or 25 jobs in 200</div>
-  <p>The measurement gives 22. The trained helper is right about 98.5% of the time, which sounds like enough. Over five parts it is 0.985 multiplied by itself five times, 0.93: about 185 jobs in 200, and the measurement gives 188. A helper that is nearly always right is not nearly always right five times running.</p>
-  <p>This is the second thing to know about splitting a job. Long jobs demand far more reliable steps than short ones, and every method of the last chapters that made one step more reliable matters more here than anywhere: training (chapter 24), and a check that asks again (chapter 25), which takes the careless helper from 22 to 181 on three parts.</p>
-
+  <p>With three parts, the check raises the number from 22 to 181. Training the helper has a similar effect.</p>
+  
+  <h2>Divide a job yourself</h2>
+  <p>Run jobs with one, three and six parts, first with the careless helper and then with the trained one.</p>
   <section class="bench" id="w-jobs">
     <h3>Split a job</h3>
-    <p class="try"><b>Try this.</b> Run jobs of one part with the careless helper, then of three, then of six. Then switch to the trained helper and repeat.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> With the careless helper about half the one-part jobs are right, and almost none of the six-part jobs: each extra part halves the chance again. With the trained helper nearly every job is right at one part and a few fail at six. Look at the contexts printed under a job. Each helper's is short and separate, and the lead's line holds only numbers.</p>
-
+  <p>With the careless helper, almost no job with six parts is right. The contexts under a job show that each helper sees only its own part.</p>
+  
+  <h2>More tokens, less waiting</h2>
+  <p>Several agents need more tokens in total, because each one reads its own question and writes its own answer.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Parts</th><th>Tokens per job: careless</th><th>careless, checked</th><th>trained</th></tr>
+    <tr><td class="mono">1</td><td class="mono">53</td><td class="mono">102</td><td class="mono">62</td></tr>
+    <tr><td class="mono">2</td><td class="mono">108</td><td class="mono">206</td><td class="mono">125</td></tr>
+    <tr><td class="mono">3</td><td class="mono">159</td><td class="mono">296</td><td class="mono">186</td></tr>
+    <tr><td class="mono">4</td><td class="mono">214</td><td class="mono">406</td><td class="mono">250</td></tr>
+    <tr><td class="mono">5</td><td class="mono">267</td><td class="mono">525</td><td class="mono">311</td></tr>
+    <tr><td class="mono">6</td><td class="mono">319</td><td class="mono">614</td><td class="mono">374</td></tr>
+  </table></div>
+  <p>A check that asks again needs about twice as many.</p>
+  <p>The helpers can work at the same time (chapter 27). The job then takes as long as its slowest part.</p>
+  <p>A helper knows only what the lead has told it. In our jobs, each part is a complete question. In real jobs, the lead can forget to pass on something important.</p>
+  
+  <h2>Two ways to connect agents</h2>
+  <p>In this chapter, the lead calls each helper like a tool and continues the conversation itself. In a <dfn>handoff</dfn>, one agent passes the whole conversation to another one, which then answers the person.</p>
+  <figure class="fig"><svg viewBox="0 0 400 300" role="img" aria-labelledby="sv-callhand" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-callhand">Call: the person talks to the lead, the lead calls a helper and receives a result. Handoff: the first agent passes the whole conversation to a second agent, which answers the person.</title><text x="14" y="18" text-anchor="start" style="fill:var(--fwd);font-size:14.5px;font-weight:650">call</text><rect x="14" y="32" width="88" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="58" y="56" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">person</text><rect x="150" y="32" width="88" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="194" y="56" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">lead</text><rect x="296" y="32" width="90" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="341" y="56" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">helper</text><line x1="104" y1="44" x2="143" y2="44" stroke="var(--muted)" stroke-width="2"/><path d="M148.0,44.0 L140.8,40.5 L140.8,47.5 z" fill="var(--muted)"/><line x1="148" y1="58" x2="109" y2="58" stroke="var(--muted)" stroke-width="2"/><path d="M104.0,58.0 L111.2,61.5 L111.2,54.5 z" fill="var(--muted)"/><line x1="240" y1="44" x2="289" y2="44" stroke="var(--muted)" stroke-width="2"/><path d="M294.0,44.0 L286.8,40.5 L286.8,47.5 z" fill="var(--muted)"/><line x1="294" y1="58" x2="245" y2="58" stroke="var(--muted)" stroke-width="2"/><path d="M240.0,58.0 L247.2,61.5 L247.2,54.5 z" fill="var(--muted)"/><text x="267" y="34" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">task</text><text x="267" y="76" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">result</text><text x="14" y="100" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">The lead keeps the conversation.</text><line x1="14" y1="122" x2="386" y2="122" stroke="var(--line)" stroke-width="1.5"/><text x="14" y="152" text-anchor="start" style="fill:var(--prob);font-size:14.5px;font-weight:650">handoff</text><rect x="14" y="166" width="88" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="58" y="190" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">person</text><rect x="150" y="166" width="100" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="200" y="190" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">first agent</text><rect x="282" y="232" width="104" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="334" y="256" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">specialist</text><text x="14" y="18" text-anchor="start" style="fill:var(--fwd);font-size:14.5px;font-weight:650">call</text><rect x="14" y="32" width="88" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="58" y="56" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">person</text><rect x="150" y="32" width="88" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="194" y="56" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">lead</text><rect x="296" y="32" width="90" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="341" y="56" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">helper</text><line x1="104" y1="44" x2="143" y2="44" stroke="var(--muted)" stroke-width="2"/><path d="M148.0,44.0 L140.8,40.5 L140.8,47.5 z" fill="var(--muted)"/><line x1="148" y1="58" x2="109" y2="58" stroke="var(--muted)" stroke-width="2"/><path d="M104.0,58.0 L111.2,61.5 L111.2,54.5 z" fill="var(--muted)"/><line x1="240" y1="44" x2="289" y2="44" stroke="var(--muted)" stroke-width="2"/><path d="M294.0,44.0 L286.8,40.5 L286.8,47.5 z" fill="var(--muted)"/><line x1="294" y1="58" x2="245" y2="58" stroke="var(--muted)" stroke-width="2"/><path d="M240.0,58.0 L247.2,61.5 L247.2,54.5 z" fill="var(--muted)"/><text x="267" y="34" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">task</text><text x="267" y="76" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">result</text><text x="14" y="100" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">The lead keeps the conversation.</text><line x1="14" y1="122" x2="386" y2="122" stroke="var(--line)" stroke-width="1.5"/><text x="14" y="152" text-anchor="start" style="fill:var(--prob);font-size:14.5px;font-weight:650">handoff</text><rect x="14" y="166" width="88" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="58" y="190" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">person</text><rect x="150" y="166" width="100" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="200" y="190" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">first agent</text><rect x="282" y="232" width="104" height="38" rx="6" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="334" y="256" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">specialist</text><line x1="104" y1="185" x2="143" y2="185" stroke="var(--muted)" stroke-width="2"/><path d="M148.0,185.0 L140.8,181.5 L140.8,188.5 z" fill="var(--muted)"/><polyline points="252.0,185.0 334.0,185.0 334.0,216.0" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linejoin="round"/><line x1="334" y1="212" x2="334" y2="225" stroke="var(--muted)" stroke-width="2"/><path d="M334.0,230.0 L337.5,222.8 L330.5,222.8 z" fill="var(--muted)"/><text x="260" y="178" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">whole conversation</text><polyline points="280.0,251.0 58.0,251.0 58.0,216.0" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linejoin="round"/><line x1="58" y1="220" x2="58" y2="211" stroke="var(--muted)" stroke-width="2"/><path d="M58.0,206.0 L54.5,213.2 L61.5,213.2 z" fill="var(--muted)"/><text x="170" y="244" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">answers</text><text x="14" y="292" text-anchor="start" style="fill:var(--muted);font-size:13px;font-weight:400">The specialist continues the conversation.</text></svg><figcaption><b>Call and handoff.</b> The difference is who keeps the conversation.</figcaption></figure>
+  <p>In large assistants, the lead is usually a model. It writes a task for each helper and reads a summary. A helper can read twenty files and return one paragraph, so the files never enter the context of the lead.</p>
+  <p>If the division is always the same, ordinary code is the better lead. It is easier to test and makes no errors of its own.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper, a pencil and a calculator · about 10 minutes</p>
     <p>Split a job of four parts as in the table above, then work out how reliable each helper has to be when the job grows.</p>
-    <p class="predict"><b>Predict first.</b> The trained helper is right 98.5% of the time. Will it still get a job of 20 parts right 9 times in 10? Write your guess down.</p>
+    <p class="predict"><b>Estimate first.</b> The trained helper is right in 98.5 percent of the cases. Is a job with 20 parts right in 9 of 10 cases?</p>
     <pre class="code" data-lang="text">add up: 12 plus 30, 7 times 8, 50 minus 6, 9 plus 9</pre>
     <ol>
       <li>Write what each of the four helpers sees and hands back, then what the lead's notes hold and what it answers.</li>
@@ -116,74 +137,9 @@
         <li>Careless: 0.5 &times; 0.5 &times; 0.5 &times; 0.5 = 0.0625, about 12 of 200 (the table above measured 11). Trained: 0.985<sup>4</sup> = 0.941, about 188 of 200.</li>
         <li>0.985<sup>20</sup> = 0.739: about one job in four is wrong. 0.99<sup>20</sup> = 0.818, still short. 0.995<sup>20</sup> = 0.905: this is the first to reach 9 in 10.</li>
       </ol>
-      <p>Your prediction: no, only about 3 times in 4 (0.739). A helper right 99.5% of the time is wrong once in 200 parts, where the trained helper is wrong three times in 200. Making the job 5 times longer asked for a helper 3 times less often wrong.</p>
+      <p>With 98.5 percent, only about 3 of 4 jobs with 20 parts are right (0.739). To reach 9 of 10, a helper may be wrong only once in 200 parts. The trained helper is wrong three times in 200.</p>
     </details>
   </section>
-
-  <h2>What it costs</h2>
-  <div class="scroll"><table class="mini">
-    <tr><th>Parts</th><th>Tokens per job: careless</th><th>careless, checked</th><th>trained</th></tr>
-    <tr><td class="mono">1</td><td class="mono">53</td><td class="mono">102</td><td class="mono">62</td></tr>
-    <tr><td class="mono">2</td><td class="mono">108</td><td class="mono">206</td><td class="mono">125</td></tr>
-    <tr><td class="mono">3</td><td class="mono">159</td><td class="mono">296</td><td class="mono">186</td></tr>
-    <tr><td class="mono">4</td><td class="mono">214</td><td class="mono">406</td><td class="mono">250</td></tr>
-    <tr><td class="mono">5</td><td class="mono">267</td><td class="mono">525</td><td class="mono">311</td></tr>
-    <tr><td class="mono">6</td><td class="mono">319</td><td class="mono">614</td><td class="mono">374</td></tr>
-  </table></div>
-  <ul>
-    <li><strong>More tokens in total.</strong> Each helper reads its own question and writes its own answer, and a check that asks again roughly doubles that. Sub-agents save the lead's context. They do not save work.</li>
-    <li><strong>Less waiting.</strong> The parts do not depend on each other, so the helpers can run at the same time, in one batch (chapter 27). The job then takes as long as its slowest part, not the sum of all of them.</li>
-    <li><strong>A narrow hand-off.</strong> A helper knows only what the lead wrote down for it. Here that is the whole of its part. In real work the lead knows things it did not think to pass on, and the helper cannot ask.</li>
-  </ul>
-
-  <h2>At full size</h2>
-  <p>In current assistants the lead is a model. It reads the request, writes a short brief for each sub-agent, and reads back their summaries. A sub-agent may read twenty files or run a long search to produce a paragraph. Those files never enter the lead's context, which is how one assistant can work through far more material than its window holds (chapter 16).</p>
-  <p>The same three facts hold. The working is thrown away and only the result is kept, so the brief and the summary have to carry everything that matters. The total cost in tokens goes up. And reliability multiplies, so systems of this kind lean on checks at every hand-off: tests that are run, results that are verified before they are combined.</p>
-  <p>When the split is fixed in advance, as here, the lead can be ordinary code, and the result is easier to predict and to test. A model as lead is for jobs whose split cannot be known beforehand.</p>
-  <p>There are two ways to connect several agents, and guides name them. In the first, the lead keeps the conversation and calls each helper as it would call a tool: this chapter, and what OpenAI's guide to building agents calls the manager pattern. In the second, called a <dfn>handoff</dfn>, one agent passes the whole conversation to another, which then answers the person itself. A first agent that only sorts requests and hands each one to a specialist is a handoff, and it is the routing of chapter 41 with agents at the end of each path. The difference is who holds the context afterwards. After a call the lead still has its notes. After a handoff the first agent is out of the exchange, so everything the second one needs must travel with the conversation.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch32_helpers.py#helper">def helper(run, part, rng, tries=1):
-    """One helper: a fresh context, one part of the job. Returns its number (or None) and the text it used.
-    With tries &gt; 1 it is asked again until its answer rests on a tool result (the check of chapter 25)."""
-    used = 0
-    for _ in range(tries):
-        e = post.episode(run, f'what is {part}?', rng)
-        used += len(e['text'])
-        if tries == 1 or e['call'] is not None:
-            break
-    last = e['answer'].rstrip('.').split(' ')[-1]
-    return (int(last) if last.lstrip('-').isdigit() else None), used, len(e['text'])</pre>
-  <pre class="code" data-src="ch32_helpers.py#lead">def lead(run, request, rng, tries=1):
-    """The lead: split the job, hand out the parts, add up what comes back. It never sees a helper's working."""
-    parts = request[len('add up: '):].split(', ')
-    results = [helper(run, part, rng, tries) for part in parts]        # each could run at the same time
-    numbers = [r[0] for r in results]
-    total = None if None in numbers else sum(numbers)                  # the lead's own tool call
-    return {'total': total, 'tokens': sum(r[1] for r in results), 'largest': max(r[2] for r in results),
-            'lead_context': len(request) + sum(len(str(n)) + 3 for n in numbers) + len(str(total)) + 12}</pre>
-  <p class="src">From <code>code/ch32_helpers.py</code>. A helper is the agent of chapter 24 with a fresh context. The lead splits, hands out and adds up.</p>
-  <pre class="code" data-lang="text">python code/ch24_posttrain.py --train    # if not done: the helpers
-python code/ch32_helpers.py              # every table of this chapter, about 5 minutes</pre>
-
-  <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The lead is code.</strong> Splitting at commas needs no model. Our small model could not plan a split, and a lead that is a model makes mistakes of its own: a bad split, a missing brief.</p>
-    <p><strong>The parts were independent.</strong> No helper needed another's result. When parts depend on each other they must run in order, and a mistake early on spoils everything after it.</p>
-    <p><strong>Nothing was lost in the hand-off.</strong> A sum is a complete brief. The losses of real hand-offs, where the helper lacks context the lead had, are not measured here.</p>
-    <p><strong>One run.</strong> 200 jobs for each size and each helper, one seed. Counts move by a few with another.</p>
-  </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A <a class="term" href="glossary.html#sub-agent">sub-agent</a> does one part of a job in its own empty context and returns only its result. The <a class="term" href="glossary.html#lead">lead</a> splits the job and combines the results.</li>
-      <li>Contexts stay small: never more than 70 characters here, where one shared context would have needed 456 for six parts.</li>
-      <li>Reliability multiplies. A helper right half the time gets 22 of 200 three-part jobs right. A helper right 98.5% of the time gets 188 of 200 five-part jobs right.</li>
-      <li>The total number of tokens goes up, the waiting time can go down because helpers run together, and a helper knows only what the lead wrote for it.</li>
-    </ul>
-  </div>
-
   <section class="actout" aria-label="Act it out">
     <h3>Act it out</h3>
     <p class="need">Two people, slips of paper, a coin · about 10 minutes</p>
@@ -195,14 +151,59 @@ python code/ch32_helpers.py              # every table of this chapter, about 5 
     </ol>
     <p>The lead's notes never hold any working, only four numbers, so they stay short however long the job is. And the lead cannot tell a wrong number from a right one, because the working that would show it is in the bin: the job is right only when all four tosses are heads, one time in 16.</p>
   </section>
-
-  <div class="stick" data-draw="fig-split" data-explain="sub-agent,lead,context-window,token,probability"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The helpers did all the work with the calculator. Why does the lead's context not contain any tool calls for the parts?</summary><p>Each helper worked in its own context and handed back one number. The calls and results that produced the number stayed in the helper's context, which is discarded when it finishes.</p></details>
-  <details class="check"><summary>A helper is right 90% of the time. How often is a job of seven parts right?</summary><p>0.9 multiplied by itself seven times is 0.48: less than half. Each part must be right for the job to be right, so the chances multiply.</p></details>
-  <details class="check"><summary>Splitting a job among helpers used more tokens than doing it in one context would have. What was gained?</summary><p>The job became possible at all, since no single context could hold it, and the parts can run at the same time. Sub-agents trade tokens for context and for time.</p></details>
-  <details class="check"><summary>The lead tells a helper "fix the failing test" and nothing else. What can go wrong that could not go wrong in this chapter's jobs?</summary><p>The helper lacks what the lead knew: which test, what was already tried, what must not be changed. Here each part was a complete question. A real brief has to carry that context in words, and what is left out is lost.</p></details>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A <a class="term" href="glossary.html#sub-agent">sub-agent</a> works on one part of a job in its own context and returns only the result.</li>
+      <li>The <a class="term" href="glossary.html#lead">lead</a> divides the job and combines the results.</li>
+      <li>The contexts stay small: 70 characters for each helper, in place of 456 in one context.</li>
+      <li>The job is right only if all parts are right. The probabilities are multiplied, so long jobs need very reliable helpers.</li>
+      <li>The total number of tokens rises. The waiting time can fall, because the helpers work at the same time.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The helper in code</h3>
+<pre class="code" data-src="ch32_helpers.py#helper">def helper(run, part, rng, tries=1):
+    """One helper: a fresh context, one part of the job. Returns its number (or None) and the text it used.
+    With tries &gt; 1 it is asked again until its answer rests on a tool result (the check of chapter 25)."""
+    used = 0
+    for _ in range(tries):
+        e = post.episode(run, f'what is {part}?', rng)
+        used += len(e['text'])
+        if tries == 1 or e['call'] is not None:
+            break
+    last = e['answer'].rstrip('.').split(' ')[-1]
+    return (int(last) if last.lstrip('-').isdigit() else None), used, len(e['text'])</pre>
+    <p>A helper is the agent of chapter 24 with an empty context.</p>
+  </div>
+  <div class="note">
+    <h3>The lead in code</h3>
+<pre class="code" data-src="ch32_helpers.py#lead">def lead(run, request, rng, tries=1):
+    """The lead: split the job, hand out the parts, add up what comes back. It never sees a helper's working."""
+    parts = request[len('add up: '):].split(', ')
+    results = [helper(run, part, rng, tries) for part in parts]        # each could run at the same time
+    numbers = [r[0] for r in results]
+    total = None if None in numbers else sum(numbers)                  # the lead's own tool call
+    return {'total': total, 'tokens': sum(r[1] for r in results), 'largest': max(r[2] for r in results),
+            'lead_context': len(request) + sum(len(str(n)) + 3 for n in numbers) + len(str(total)) + 12}</pre>
+  <p class="src"><code>code/ch32_helpers.py</code></p>
+  </div>
+  <div class="note">
+    <h3>Run it yourself</h3>
+<pre class="code" data-lang="text">python code/ch24_posttrain.py --train    # if not done: the helpers
+python code/ch32_helpers.py              # every table of this chapter, about 5 minutes</pre>
+    <p>The second program takes about 5 minutes.</p>
+  </div>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>The lead is a program and divides the job at the commas. A model as lead also makes errors, for example a bad division or an incomplete task.</p>
+    <p>The parts did not depend on each other. Otherwise they would have to run one after the other, and an early error would affect all later parts.</p>
+    <p>There were 200 jobs for each size and each helper, with one starting value for the random numbers.</p>
+  </div>
+  <details class="check"><summary>The helpers used the calculator for every part. Why are these calls not in the context of the lead?</summary><p>Each helper has its own context, which is deleted at the end. Only the result returns to the lead.</p></details>
+  <details class="check"><summary>A helper is right in 90 percent of the cases. How often is a job with seven parts right?</summary><p>0.9<sup>7</sup> = 0.48, so in less than half of the cases.</p></details>
+  <details class="check"><summary>The division needs more tokens than one context would. What is its advantage?</summary><p>The job becomes possible, because no single context is large enough. The parts can also be worked on at the same time.</p></details>
+  <details class="check"><summary>The lead writes only "fix the failing test" to a helper. What is the problem?</summary><p>The helper does not know which test fails, what was already tried and what must not be changed. The task has to contain this information.</p></details>
 </main>
 
 <script src="assets/post.js"></script>

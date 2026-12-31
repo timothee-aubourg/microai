@@ -25,19 +25,12 @@
 <main>
   <p class="where">Chapter 29</p>
   <h1>Distillation</h1>
-  <p class="question">A small model is cheap to run and has learned less. Can it be taught by a large model, instead of by the text?</p>
-
-  <p>Small models keep turning up in this course as helpers: the draft model of chapter 26, the classifier of chapter 28, the packed agent of chapter 23. Each was trained the ordinary way, on text. There is another teacher available. A large model that has already read a great deal can tell a small one what it expects, and that turns out to say more than the text does.</p>
-
-  <h2>What the text says, and what the teacher says</h2>
-  <p>Training shows a model a piece of text and the character that came next (chapter 7). That next character is one fact. In "the kin", the text had "g".</p>
-  <p>Ask the large model of chapter 7 the same question and it does not answer "g". It answers with a list of probabilities (chapter 1): mostly "g", some "d", a little "s". The list holds the fact and more. It says that "kind" was possible here too, and how likely, and that "kinz" was not. The text can only ever say what happened once. The model says what tends to happen.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p><dfn>Distillation</dfn> is training a small model, the student, to reproduce the outputs of a large one, the teacher.</p>
-    <p>A <dfn>soft target</dfn> is a list of probabilities used as the answer in training, in place of one right token.</p>
-  </div>
+  <p>A small model costs little to run but has learned less than a large one. The large model can help to train it: instead of only showing the next character of a text, it shows how probable each possible character is. This chapter trains the same small model in both ways and compares the results, first with much text and then with very little.</p>
+  
+  <h2>The text gives one answer, the large model gives many</h2>
+  <p>In normal training, the model sees a text and the character that came next. After "the kin" this was "g". The large model of chapter 7 gives a probability for every character: a high one for "g", some for "d" and a little for "s".</p>
   <figure class="fig" id="fig-soft">
-    <svg viewBox="0 0 760 210" role="img" aria-labelledby="f29a">
+    <svg class="wide-art" viewBox="0 0 760 210" role="img" aria-labelledby="f29a">
       <title id="f29a">Two answers to the same question, what follows "the kin". On the left, the text: one bar, all of it on g. On the right, the teacher: a tall bar on g, a shorter one on d, a small one on s and almost nothing on z. Both are shown to the student as the answer to learn.</title>
       <defs><marker id="c29a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
       <g class="t-small">
@@ -50,52 +43,59 @@
       <rect x="600" y="70" width="144" height="60" rx="8" class="bx-soft"/><text x="672" y="96" text-anchor="middle" class="t-big">the student</text><text x="672" y="116" text-anchor="middle">learns one or the other</text>
       </g>
       <line x1="516" y1="100" x2="596" y2="100" class="ln" marker-end="url(#c29a)"/>
-    </svg>
-    <figcaption><b>One fact, or a list.</b> After "the kin". The heights on the right are drawn to show the idea; the experiment below shows the teacher's real numbers.</figcaption>
+    </svg><div class="narrow" aria-hidden="true"><svg viewBox="0 0 400 330" style="min-width:0;max-width:540px;margin:0 auto;display:block"><text x="14" y="20" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">the text</text><text x="14" y="38" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">one character</text><text x="24" y="65" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">g</text><rect x="44" y="50" width="250" height="18" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="24" y="91" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">d</text><line x1="44" y1="85" x2="48" y2="85" stroke="var(--muted)" stroke-width="2"/><text x="24" y="117" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">s</text><line x1="44" y1="111" x2="48" y2="111" stroke="var(--muted)" stroke-width="2"/><text x="24" y="143" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">z</text><line x1="44" y1="137" x2="48" y2="137" stroke="var(--muted)" stroke-width="2"/><text x="14" y="182" text-anchor="start" style="fill:var(--ink);font-size:14px;font-weight:650">the teacher</text><text x="14" y="200" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">a probability for each</text><text x="24" y="227" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">g</text><rect x="44" y="212" width="180" height="18" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="24" y="253" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">d</text><rect x="44" y="238" width="50" height="18" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="24" y="279" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">s</text><rect x="44" y="264" width="17.5" height="18" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="24" y="305" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:600;font-family:var(--mono)">z</text><rect x="44" y="290" width="3" height="18" rx="2" fill="var(--prob)" fill-opacity="0.9"/></svg></div>
+    <figcaption><b>Two answers to the same question.</b> The heights on the right are a sketch. The experiment in the next step shows real values.</figcaption>
   </figure>
-
+  <p>Training a small model with the outputs of a large one is called <dfn>distillation</dfn>. The large model is the teacher, and the small one is the student. A list of probabilities used as the answer is called a <dfn>soft target</dfn>.</p>
+  
+  <h2>Compare the two answers</h2>
+  <p>In the middle of a word, the teacher is almost certain and agrees with the text. At the beginning of a word, it gives probability to many characters, and the text shows only one of them.</p>
   <section class="bench" id="w-soft">
-    <h3>One position, two answers</h3>
-    <p class="try"><b>Try this.</b> For each piece of text, compare what the text had next with what the teacher expects. Find one where the teacher is nearly certain, and one where it spreads its bets.</p>
+    <h3>The text and the teacher</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> In the middle of a word the teacher is nearly certain and agrees with the text, so the two answers say the same thing. At the start of a word it spreads its probability over many characters, and the text's single character is only one draw from that spread. A student told only that one character has to see the same situation many times before it learns the spread. A student shown the spread learns it at once.</p>
-
-  <h3>By hand: the loss against a list</h3>
-  <p>The loss of chapter 1 was &minus;log of the probability the model gave to the right character. Against a list, each character counts in proportion to the teacher's probability for it. Say the teacher gives g 0.8 and d 0.2, and the student gives g 0.5 and d 0.1.</p>
-  <div class="eq">loss = &minus;(0.8 &times; log 0.5 + 0.2 &times; log 0.1) = 0.8 &times; 0.69 + 0.2 &times; 2.30 = 1.01</div>
-  <p>The student is pushed to raise both, "g" more than "d". If the teacher's list were a single 1 on "g", this would be the usual loss exactly.</p>
-  <pre class="code" data-src="ch29_distill.py#soft">def soft_loss(logits, target):
-    """The loss of chapter 1 against a whole list of probabilities instead of one right answer.
-    target: one row of probabilities per position (the teacher's). A row with a single 1 gives the usual loss."""
-    z = logits.data - logits.data.max(axis=-1, keepdims=True)
-    logp = z - np.log(np.exp(z).sum(axis=-1, keepdims=True))
-    out = Tensor(-(target * logp).sum() / len(target), (logits,))
-    def _backward(g):
-        logits._accumulate(g * (np.exp(logp) - target) / len(target))   # "p - y" again, with y a list of probabilities
-    out._backward = _backward
-    return out</pre>
-  <p class="src">From <code>code/ch29_distill.py</code>. The gradient is the same "p minus y" as in chapter 3, with a list where y was.</p>
-
-  <h2>Measured</h2>
-  <p>The student has 16,608 weights, the size of chapter 26's draft model. It is trained twice from the same starting weights, on the same batches, for the same 3,000 steps. Once it is told the character the text had. Once it is told the teacher's probabilities. Then both trainings are repeated with only 5,000 characters of text to learn from, where the teacher learned from a million.</p>
+  <p>A student that sees only one character has to meet the same situation many times to learn how frequent each continuation is. The teacher shows this at once.</p>
+  
+  <h2>The loss with a list of probabilities</h2>
+  <p>The loss of chapter 1 uses the probability of one right character. With a list, every character counts in proportion to the probability given by the teacher.</p>
+  <figure class="fig"><svg viewBox="0 0 400 250" role="img" aria-labelledby="sv-softloss" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-softloss">The teacher gives g 0.8 and d 0.2. The student gives g 0.5 and d 0.1. The loss is 0.8 times 0.69 plus 0.2 times 2.30, which is 1.01.</title><text x="58" y="16" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">teacher</text><text x="218" y="16" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">student</text><rect x="14" y="26" width="30" height="32" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="29" y="48" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">g</text><rect x="58" y="30" width="96" height="24" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="160" y="47" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">0.8</text><rect x="218" y="30" width="60" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="284" y="47" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">0.5</text><rect x="14" y="70" width="30" height="32" rx="5" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="29" y="92" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650;font-family:var(--mono)">d</text><rect x="58" y="74" width="24" height="24" rx="2" fill="var(--prob)" fill-opacity="0.9"/><text x="88" y="91" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">0.2</text><rect x="218" y="74" width="12" height="24" rx="2" fill="var(--fwd)" fill-opacity="0.9"/><text x="236" y="91" text-anchor="start" style="fill:var(--ink);font-size:13px;font-weight:400">0.1</text><line x1="14" y1="122" x2="344" y2="122" stroke="var(--line)" stroke-width="1.5"/><text x="29" y="148" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650;font-family:var(--mono)">g</text><text x="58" y="148" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:400">0.8 × −log(0.5) = 0.8 × 0.69 = 0.55</text><text x="29" y="174" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:650;font-family:var(--mono)">d</text><text x="58" y="174" text-anchor="start" style="fill:var(--ink);font-size:13.5px;font-weight:400">0.2 × −log(0.1) = 0.2 × 2.30 = 0.46</text><text x="58" y="214" text-anchor="start" style="fill:var(--ink);font-size:14.5px;font-weight:650">loss = 0.55 + 0.46 = 1.01</text></svg><figcaption><b>An example with two characters.</b></figcaption></figure>
+  <p>The student learns to raise both probabilities, "g" more than "d".</p>
+  
+  <h2>With little text, the teacher helps a lot</h2>
+  <p>The student has 16,608 weights. It was trained four times with the same number of steps.</p>
   <div class="scroll"><table class="mini">
-    <tr><th>Text to learn from</th><th>Taught by</th><th>Loss on unseen text</th><th>Same first choice as the teacher</th></tr>
+    <tr><th>Text to learn from</th><th>Trained with</th><th>Loss on unseen text</th><th>Same first choice as the teacher</th></tr>
     <tr><td>1,003,854 characters</td><td>the text</td><td class="mono">1.960</td><td class="mono">62.8%</td></tr>
     <tr><td>1,003,854 characters</td><td>the teacher</td><td class="mono">1.929</td><td class="mono">65.1%</td></tr>
     <tr><td>5,000 characters</td><td>the text</td><td class="mono">6.573</td><td class="mono">32.9%</td></tr>
     <tr><td>5,000 characters</td><td>the teacher</td><td class="mono">2.654</td><td class="mono">54.5%</td></tr>
   </table></div>
-  <p>The teacher itself scores 1.569, and a model that knows nothing scores 4.174.</p>
-  <p><strong>With plenty of text, the teacher adds a little.</strong> The student goes from 1.960 to 1.929 and agrees with the teacher two points more often. With a million characters the text already shows each situation many times, and what holds the student back is its size.</p>
-  <p><strong>With little text, the teacher changes everything.</strong> Taught by 5,000 characters of text alone, the student scores 6.573, which is worse than knowing nothing. It has memorised its 5,000 characters, and on new text it is confident and wrong. Taught by the teacher on those same 5,000 characters, it scores 2.654.</p>
-  <p>Nothing new was read. The student saw the same 5,000 characters both times. What changed is the answer it was given at each one. The teacher never says "certainly this", so the student cannot learn to be certain, and at every position it is handed a summary of the two hundred times more text the teacher once read.</p>
-
+  <p>With a million characters, the teacher improves the loss only a little. The text already contains most situations many times.</p>
+  <p>With 5,000 characters of text alone, the loss is 6.573. This is worse than a model that knows nothing, which has 4.174. The student has memorised its text and is certain about wrong answers. With the teacher, the same 5,000 characters give 2.654.</p>
+  
+  <h2>Why the teacher helps</h2>
+  <figure class="fig"><svg viewBox="0 0 400 250" role="img" aria-labelledby="sv-teachflow" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-teachflow">The teacher has learned from 1,000,000 characters. For 5,000 characters it gives probabilities to the student.</title><rect x="14" y="6" width="150" height="50" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--prob)" stroke-width="1.5"/><text x="89" y="27" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">much text</text><text x="89" y="45" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">1,000,000 characters</text><line x1="89" y1="58" x2="89" y2="81" stroke="var(--muted)" stroke-width="2"/><path d="M89.0,86.0 L92.5,78.8 L85.5,78.8 z" fill="var(--muted)"/><rect x="14" y="88" width="150" height="42" rx="7" fill="var(--prob)" fill-opacity="0.25" stroke="var(--prob)" stroke-width="1.5"/><text x="89" y="114" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:650">teacher</text><rect x="190" y="6" width="150" height="50" rx="7" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="265" y="27" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:650">little text</text><text x="265" y="45" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">5,000 characters</text><line x1="186" y1="46" x2="153.439" y2="80.3702" stroke="var(--muted)" stroke-width="2"/><path d="M150.0,84.0 L157.5,81.2 L152.4,76.4 z" fill="var(--muted)"/><line x1="89" y1="132" x2="146.008" y2="174.99" stroke="var(--muted)" stroke-width="2"/><path d="M150.0,178.0 L146.3,170.9 L142.2,176.4 z" fill="var(--muted)"/><line x1="265" y1="58" x2="216.923" y2="173.385" stroke="var(--muted)" stroke-width="2"/><path d="M215.0,178.0 L221.0,172.7 L214.6,170.0 z" fill="var(--muted)"/><text x="14" y="166" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">probabilities</text><rect x="100" y="180" width="160" height="42" rx="7" fill="var(--fwd)" fill-opacity="0.28" stroke="var(--fwd)" stroke-width="1.5"/><text x="180" y="206" text-anchor="middle" style="fill:var(--ink);font-size:14.5px;font-weight:650">student</text><text x="256" y="140" text-anchor="start" style="fill:var(--muted);font-size:12.5px;font-weight:400">characters</text></svg><figcaption><b>What the student learns from.</b> The teacher has read two hundred times as much text.</figcaption></figure>
+  <p>The student read the same text in both cases, but it got other answers. The probabilities contain what the teacher learned from a million characters. The teacher is rarely completely certain, so the student does not become too certain either.</p>
+  
+  <h2>A distilled model makes better suggestions</h2>
+  <p>The draft model of chapter 26 should agree with the large model as often as possible. This is exactly what distillation trains.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Text to learn from</th><th>Trained with</th><th>Drafted tokens kept</th></tr>
+    <tr><td>1,003,854 characters</td><td>the text</td><td class="mono">60.4%</td></tr>
+    <tr><td>1,003,854 characters</td><td>the teacher</td><td class="mono">60.9%</td></tr>
+    <tr><td>5,000 characters</td><td>the text</td><td class="mono">34.8%</td></tr>
+    <tr><td>5,000 characters</td><td>the teacher</td><td class="mono">55.4%</td></tr>
+  </table></div>
+  <p>The training takes longer, because the teacher has to calculate its probabilities in each step: 219 seconds in place of 50.</p>
+  
+  <h2>Where distillation is used</h2>
+  <table class="mini"><tr><th>Use</th><th>What the student learns from</th></tr><tr><td>small versions of a large model</td><td>probabilities or texts of the large model</td></tr><tr><td>draft models (chapter 26)</td><td>probabilities of the large model</td></tr><tr><td>classifiers (chapter 28)</td><td>examples written by a large model</td></tr><tr><td>thinking before the answer (chapter 21)</td><td>solutions written by a large model</td></tr></table>
+  <p>If the probabilities are not available, the student can learn from texts of the teacher. Each example then contains less information. The student also learns the errors of its teacher and usually does not become better than it.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper, a pencil and a calculator · about 10 minutes</p>
-    <p>One position, where the text had "g". Compare two students, first against the text and then against the teacher. Use &minus;log 0.97 &asymp; 0.03, &minus;log 0.02 &asymp; 3.91, &minus;log 0.01 &asymp; 4.61, &minus;log 0.6 &asymp; 0.51, &minus;log 0.3 &asymp; 1.20, &minus;log 0.1 &asymp; 2.30.</p>
-    <p class="predict"><b>Predict first.</b> Student A is nearly certain of g. Student B copies the teacher. Which one will the text prefer, which will the teacher prefer, and which will lose less when the next character turns out to be d? Write your guess down.</p>
+    <p>After "the kin", the text had "g". Compare two students, first with the text and then with the teacher. Use −log 0.97 ≈ 0.03, −log 0.02 ≈ 3.91, −log 0.01 ≈ 4.61, −log 0.6 ≈ 0.51, −log 0.3 ≈ 1.20, −log 0.1 ≈ 2.30.</p>
+    <p class="predict"><b>Estimate first.</b> Student A is almost certain of g. Student B copies the teacher. Which one has the lower loss with the text, which one with the teacher, and which one if the next character is d?</p>
     <div class="scroll"><table class="mini">
       <tr><th></th><th class="mono">g</th><th class="mono">d</th><th class="mono">s</th></tr>
       <tr><td>teacher</td><td class="mono">0.6</td><td class="mono">0.3</td><td class="mono">0.1</td></tr>
@@ -113,32 +113,36 @@
         <li>A: 0.6 &times; 0.03 + 0.3 &times; 3.91 + 0.1 &times; 4.61 = 0.018 + 1.173 + 0.461 = 1.65. B: 0.6 &times; 0.51 + 0.3 &times; 1.20 + 0.1 &times; 2.30 = 0.306 + 0.360 + 0.230 = 0.90. The teacher prefers B. No student can score lower than 0.90 against this list: the best a student can do is copy it.</li>
         <li>A: 3.91. B: 1.20.</li>
       </ol>
-      <p>Your prediction: the text prefers A, the teacher prefers B, and on the "d" B loses far less, 1.20 against 3.91. Against the text, certainty wins every time, and a student that sees each situation only once or twice learns to be certain about what it saw. On new text it pays for it, as the 6.573 above shows. Against the teacher, certainty is punished at every position, before any new text is seen.</p>
+      <p>With the text, A has the lower loss, and with the teacher B. If the next character is d, B loses much less, 1.20 against 3.91. The text rewards certainty, so a student with little text becomes too certain. The teacher prevents this at every position.</p>
     </details>
   </section>
-
-  <h2>What it buys in practice</h2>
-  <p>Chapter 26 needed a draft model that the large model agrees with. That is what "same first choice as the teacher" measures, so the two chapters meet. Used as draft models with drafts of 2:</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Text to learn from</th><th>Taught by</th><th>Drafted tokens kept</th></tr>
-    <tr><td>1,003,854 characters</td><td>the text</td><td class="mono">60.4%</td></tr>
-    <tr><td>1,003,854 characters</td><td>the teacher</td><td class="mono">60.9%</td></tr>
-    <tr><td>5,000 characters</td><td>the text</td><td class="mono">34.8%</td></tr>
-    <tr><td>5,000 characters</td><td>the teacher</td><td class="mono">55.4%</td></tr>
-  </table></div>
-  <p>The price is the teacher's time. Every training step now includes a pass of the large model, and the training took 219 seconds where the ordinary one took 50.</p>
-
-  <h2>At full size</h2>
-  <ul>
-    <li><strong>Small tiers of a model family.</strong> The fast, cheap models offered beside a large one are commonly trained with the help of the large one's outputs, not only on raw text.</li>
-    <li><strong>Draft models and classifiers.</strong> A draft model is useful in proportion to its agreement with the large model (chapter 26), which is exactly what distillation trains. The examples that train a classifier are often written by a large model (chapter 28).</li>
-    <li><strong>Text in place of probabilities.</strong> When the teacher's probabilities are not available, the student is trained on text the teacher wrote. This is distillation too, with less information per example.</li>
-    <li><strong>Thinking, handed down.</strong> A large model's worked-out answers (chapter 21) are used as training text for smaller ones, which then imitate the working.</li>
-  </ul>
-  <p>The student does not usually pass its teacher. It learns the teacher's view of the text, mistakes included, with fewer weights to hold it.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch29_distill.py#teach">def train_student(teacher, data, chars, from_teacher, steps=3000, batch=32, lr=3e-3):
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>In <a class="term" href="glossary.html#distillation">distillation</a>, a small student learns from the outputs of a large teacher.</li>
+      <li>A <a class="term" href="glossary.html#soft-target">soft target</a> gives the probability of every possible continuation. The text shows only one.</li>
+      <li>With a million characters the teacher helped a little (loss 1.929 against 1.960). With 5,000 characters it helped a lot (2.654 against 6.573).</li>
+      <li>The training takes longer, because the teacher calculates in each step.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The loss in code</h3>
+<pre class="code" data-src="ch29_distill.py#soft">def soft_loss(logits, target):
+    """The loss of chapter 1 against a whole list of probabilities instead of one right answer.
+    target: one row of probabilities per position (the teacher's). A row with a single 1 gives the usual loss."""
+    z = logits.data - logits.data.max(axis=-1, keepdims=True)
+    logp = z - np.log(np.exp(z).sum(axis=-1, keepdims=True))
+    out = Tensor(-(target * logp).sum() / len(target), (logits,))
+    def _backward(g):
+        logits._accumulate(g * (np.exp(logp) - target) / len(target))   # "p - y" again, with y a list of probabilities
+    out._backward = _backward
+    return out</pre>
+  <p class="src"><code>code/ch29_distill.py</code></p>
+    <p>The gradient is the same difference as in chapter 3, with a list in place of one right answer.</p>
+  </div>
+  <div class="note">
+    <h3>The training in code</h3>
+<pre class="code" data-src="ch29_distill.py#teach">def train_student(teacher, data, chars, from_teacher, steps=3000, batch=32, lr=3e-3):
     rng = np.random.default_rng(0)                            # the same batches whichever way it is taught
     student = GPT(len(chars), n_layer=1, n_head=2, d_model=32)
     T, params = student.block_size, student.parameters()
@@ -162,35 +166,21 @@
             v[i] = 0.99 * v[i] + 0.01 * p.grad * p.grad
             p.data -= rate * (m[i] / (1 - 0.9 ** (step + 1))) / (np.sqrt(v[i] / (1 - 0.99 ** (step + 1))) + 1e-8)
     return student</pre>
-  <p class="src">The training loop of chapter 7 with one branch: the answer comes from the text or from the teacher.</p>
-  <pre class="code" data-lang="text">python code/ch29_distill.py        # four trainings and their measurements, about 10 minutes</pre>
-
+    <p>It is the loop of chapter 7. The answer comes from the text or from the teacher.</p>
+<pre class="code" data-lang="text">python code/ch29_distill.py        # four trainings and their measurements, about 10 minutes</pre>
+    <p>The four trainings take about ten minutes.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The usual refinements.</strong> In practice the teacher's probabilities are flattened a little before use, and the two kinds of answer are mixed. Neither was done here.</p>
-    <p><strong>One student size.</strong> A larger student would gain more from a million characters of teaching than this one, which is limited by its 16,608 weights.</p>
-    <p><strong>The teacher had already seen the 5,000 characters.</strong> They are part of its own training text. Distillation is normally done on text the teacher may or may not have seen, and works either way.</p>
-    <p><strong>One run each.</strong> Four trainings, one seed. The small gain with plenty of text, 0.03, is within what another seed could move. The large gain with little text is not.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>In practice, the probabilities of the teacher are often made more even, and both kinds of answers are mixed. This was not done here.</p>
+    <p>Only one size of student was tested. A larger one could gain more from a million characters.</p>
+    <p>The teacher had already seen the 5,000 characters in its own training.</p>
+    <p>Each training was run once. The small gain of 0.03 could be chance, while the large one could not.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#distillation">Distillation</a> trains a small student on a large teacher's outputs. The teacher's probabilities are a <a class="term" href="glossary.html#soft-target">soft target</a>: they say what could come next, and the text says only what did.</li>
-      <li>With a million characters to learn from, teaching by the teacher helped a little: 1.929 against 1.960.</li>
-      <li>With 5,000 characters it was decisive: 2.654 against 6.573. The student taught by text alone memorised it. The one taught by the teacher inherited what the teacher learned from two hundred times more text.</li>
-      <li>A distilled student agrees with its teacher more often, which is what a draft model needs: 55.4% of drafts kept against 34.8%.</li>
-      <li>The cost is a pass of the teacher at every training step.</li>
-    </ul>
-  </div>
-
-  <div class="stick" data-draw="fig-soft" data-explain="distillation,soft-target,loss,memorisation,distribution"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>Both students saw the same 5,000 characters. Where did the second one get its extra knowledge?</summary><p>From the answers. At each position it was given the teacher's probabilities, and those were shaped by everything the teacher read. The text was the same; what was said about it was not.</p></details>
-  <details class="check"><summary>The student taught by 5,000 characters of text scored 6.573, worse than a model that knows nothing at 4.174. How can training make a model worse than no training?</summary><p>It memorised its small text and became certain about what follows what. On new text those certainties are often wrong, and the loss punishes a confident wrong answer far more than an honest "I do not know".</p></details>
-  <details class="check"><summary>With a million characters, the teacher helped only a little. Why?</summary><p>Because the text itself was enough to show each situation many times, so the student could work out the spread for itself. What limits it then is its size, and a better teacher does not add weights.</p></details>
-  <details class="check"><summary>You need a draft model for chapter 26. Would you train it on text or distil it?</summary><p>Distil it. A draft is kept when it matches the large model's choice, and distillation trains for exactly that match. With plenty of text the gain was small here, and with less text it was large. It was never worse.</p></details>
+  <details class="check"><summary>Both students read the same 5,000 characters. Where does the additional knowledge of the second one come from?</summary><p>From the answers. The probabilities of the teacher contain what it learned from a million characters.</p></details>
+  <details class="check"><summary>The student that learned from 5,000 characters of text has a loss of 6.573. A model that knows nothing has 4.174. How can training make a model worse?</summary><p>It memorised the small text and became certain. In new text it is often wrong, and the loss is very large for a certain and wrong answer.</p></details>
+  <details class="check"><summary>Why did the teacher help so little with a million characters?</summary><p>The text already shows most situations many times. Then the small size of the student is the limit, and a teacher adds no weights.</p></details>
+  <details class="check"><summary>You need a draft model for chapter 26. Do you train it with text or with the large model?</summary><p>With the large model. Its suggestions should agree with the large model, and distillation trains this. In our test it was never worse.</p></details>
 </main>
 
 <script src="assets/weights.js"></script>
