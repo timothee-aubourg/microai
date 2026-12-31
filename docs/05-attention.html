@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Letting tokens look at each other | microAI</title>
+<title>Attention | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="Queries, keys, values, a softmax and a square root. Each one is there to fix a specific problem.">
+<meta name="description" content="How a model uses the earlier tokens of a text to predict the next one.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/05-attention.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Letting tokens look at each other · microAI">
-<meta property="og:description" content="Queries, keys, values, a softmax and a square root. Each one is there to fix a specific problem.">
+<meta property="og:title" content="Attention · microAI">
+<meta property="og:description" content="How a model uses the earlier tokens of a text to predict the next one.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/05-attention.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/05.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Letting tokens look at each other · microAI">
+<meta property="og:image:alt" content="Attention · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,73 +24,10 @@
 <body data-ch="5">
 <main>
   <p class="where">Chapter 5</p>
-  <h1>Letting tokens look at each other</h1>
-  <p class="question">After chapter 4, each token's vector knows about that token and nothing else. The next character depends on everything before it. How does information travel from where it is to where it is needed?</p>
-
-  <p>The count table of chapter 1 had a fixed answer: look at the last few characters, always the same ones. That is rigid. To continue <code>KING RICHARD:</code> the model needs the line break that follows a speaker's name. To finish a word it needs the letters since the last space. What is relevant changes from position to position.</p>
-  <p>So let each position <em>choose</em> what to read, based on content.</p>
-
-  <div class="def"><span class="kind">Definition</span>
-    <p><dfn>Attention</dfn> is the step in which every token collects information from the tokens before it, taking more from the ones that matter to it and less from the others.</p>
-  </div>
-  <p>It is built from the dot product of chapter 4, plus two new tools. Take the tools first.</p>
-
-  <h2>Tool one: a matrix turns a vector into another vector</h2>
-  <div class="def"><span class="kind">Definition</span>
-    <p>A <dfn>matrix</dfn> is a table of numbers. Multiplying a vector by a matrix gives a new vector: each entry of the new vector is the dot product of the old vector with one column of the table.</p>
-  </div>
-  <h3>By hand</h3>
-  <p>Take the vector (2, 1) and a matrix whose two columns are (1, 0) and (0.5, −1).</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Entry of the new vector</th><th>Dot product of (2, 1) with</th><th>Result</th></tr>
-    <tr><td>first</td><td class="mono">column 1: (1, 0)</td><td class="mono">2 × 1 + 1 × 0 = 2</td></tr>
-    <tr><td>second</td><td class="mono">column 2: (0.5, −1)</td><td class="mono">2 × 0.5 + 1 × −1 = 0</td></tr>
-  </table></div>
-  <p>The vector (2, 1) has become (2, 0). A matrix is a way to compute a new vector from an old one, and what it computes depends on the numbers in the table. In a model those numbers are parameters, so training decides what each matrix does. Most of the 345,504 parameters of our model sit in matrices.</p>
-
-  <h2>Tool two: the softmax turns scores into shares</h2>
-  <p>The second tool takes a list of scores, any numbers at all, and turns it into shares: positive numbers that add up to 1, larger for larger scores.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p>The <dfn>softmax</dfn> of a list of scores: raise e ≈ 2.718 to the power of each score, then divide each result by their total.</p>
-  </div>
-  <div class="eq">share<sub><i>i</i></sub> = <span class="frac"><span>e<sup>score<sub><i>i</i></sub></sup></span><span>e<sup>score<sub>1</sub></sup> + e<sup>score<sub>2</sub></sup> + …</span></span></div>
-  <h3>By hand</h3>
-  <p>Three scores: 2, 0 and 1.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Score</th><th>e to that power</th><th>Divided by the total, 11.11</th></tr>
-    <tr><td class="mono">2</td><td class="mono">7.39</td><td class="mono">0.67</td></tr>
-    <tr><td class="mono">0</td><td class="mono">1.00</td><td class="mono">0.09</td></tr>
-    <tr><td class="mono">1</td><td class="mono">2.72</td><td class="mono">0.24</td></tr>
-  </table></div>
-  <p>The shares add up to 1, and the highest score has the largest share. Each part of the recipe answers a need:</p>
-  <ul>
-    <li><strong>Positive, and adding up to 1.</strong> A power of e is never negative, and dividing by the total makes the sum 1. So the shares can be used as the weights of an average, or as probabilities.</li>
-    <li><strong>Smooth.</strong> A small change in a score gives a small change in the shares. Gradient descent needs that: it follows slopes, and a rule like "give everything to the largest" has none.</li>
-    <li><strong>Only differences count.</strong> Add 10 to every score and the shares do not change. A gap of 1 between two scores always means that one share is e ≈ 2.7 times the other, as with 0.24 and 0.09 above.</li>
-  </ul>
-  <p>The softmax is used in two places. Inside attention, as you are about to see. And at the very end of the model, where it turns the 65 scores of chapter 4 into the 65 probabilities that chapter 1 asked for.</p>
-
-  <h2>Ask, advertise, hand over</h2>
-  <p>Now attention itself. From its vector, every token produces three new vectors, each by multiplying with its own learned matrix:</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A token's <dfn>query</dfn> says what it is looking for.</p>
-    <p>Its <dfn>key</dfn> says what it can offer.</p>
-    <p>Its <dfn>value</dfn> is what it hands over if it is chosen.</p>
-  </div>
-  <p>A token compares its query with the key of every token before it, using the dot product. A high score means "this is what I was looking for". The softmax turns the scores into shares. The token then receives the average of the values, each weighted by its share. That average is added to the token's own vector, and the token now knows something about its context.</p>
-
-  <h3>By hand: one token reads three others</h3>
-  <p>A token has the query (1, 0). Three tokens stand before it:</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Earlier token</th><th>Key</th><th>Score: query · key</th><th>Share (softmax)</th><th>Value</th></tr>
-    <tr><td>first</td><td class="mono">(2, 0)</td><td class="mono">1 × 2 + 0 × 0 = 2</td><td class="mono">0.67</td><td class="mono">(1, 0)</td></tr>
-    <tr><td>second</td><td class="mono">(0, 1)</td><td class="mono">1 × 0 + 0 × 1 = 0</td><td class="mono">0.09</td><td class="mono">(0, 1)</td></tr>
-    <tr><td>third</td><td class="mono">(1, 1)</td><td class="mono">1 × 1 + 0 × 1 = 1</td><td class="mono">0.24</td><td class="mono">(1, 1)</td></tr>
-  </table></div>
-  <p>The scores are 2, 0 and 1, the same three as in the softmax example, so the shares are 0.67, 0.09 and 0.24. What the token receives is the weighted average of the values:</p>
-  <div class="eq">0.67 × (1, 0) + 0.09 × (0, 1) + 0.24 × (1, 1) = (0.91, 0.33)</div>
-  <p>Two thirds of what it received came from the first token, whose key pointed the same way as its query. Nothing was looked up by position. The first token was chosen for what it contained.</p>
-
+  <h1>Attention: how tokens exchange information</h1>
+  <p>After chapter 4, each token is a vector that describes this token alone. To predict the next character, the model needs information from the text before it. This chapter explains <dfn>attention</dfn>, the step in which each token collects information from the tokens before it.</p>
+  <p>Which earlier tokens are useful changes with the text. After <code>KING RICHARD:</code> a line break follows, so the name matters. Inside a word, the letters since the last space matter. In attention, each token gives every earlier token a share, and it takes more from tokens with a large share.</p>
+  <p>In the figure, one token reads three earlier ones and gives them shares of 0.67, 0.09 and 0.24. The next steps explain how these numbers are calculated.</p>
   <figure class="fig" id="fig-attn">
     <svg viewBox="0 0 760 250" role="img" aria-labelledby="f5a">
       <title id="f5a">One token with a query reads three earlier tokens. Each earlier token has a key and a value. The query is compared with each key, giving scores 2, 0 and 1. The softmax turns them into shares of 0.67, 0.09 and 0.24. The values, weighted by these shares, are added up into one vector that the reading token receives.</title>
@@ -109,41 +46,80 @@
       <line x1="442" y1="125" x2="570" y2="125" class="ln-fwd" style="stroke-width:1" marker-end="url(#c5a)"/>
       <line x1="442" y1="160" x2="570" y2="140" class="ln-fwd" style="stroke-width:2.5" marker-end="url(#c5a)"/>
     </svg>
-    <figcaption><b>One token reads three.</b> Scores come from comparing the query with each key. The softmax turns them into shares, and the shares decide how much of each value arrives.</figcaption>
+    <figcaption><b>One token reads three earlier tokens.</b> Its query is compared with each key. The scores become shares, and the shares decide how much of each value arrives.</figcaption>
   </figure>
-
+  
+  <h2>A matrix turns one vector into another</h2>
+  <p>Attention needs several versions of each vector. They are made by multiplying the vector by a <dfn>matrix</dfn>, a table of numbers. Each number of the new vector is the dot product of the old vector with one column of the table.</p>
+  <p>The vector (2, 1) and a matrix with the columns (1, 0) and (0.5, −1) give the new vector (2, 0):</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Entry of the new vector</th><th>Dot product of (2, 1) with</th><th>Result</th></tr>
+    <tr><td>first</td><td class="mono">column 1: (1, 0)</td><td class="mono">2 × 1 + 1 × 0 = 2</td></tr>
+    <tr><td>second</td><td class="mono">column 2: (0.5, −1)</td><td class="mono">2 × 0.5 + 1 × −1 = 0</td></tr>
+  </table></div>
+  <p>The numbers in a matrix are parameters, and the training adjusts them. Most of the 345,504 parameters of the course model stand in matrices.</p>
+  
+  <h2>Each token makes a query, a key and a value</h2>
+  <p>Three matrices make three new vectors from the vector of each token:</p>
+  <p>The <dfn>query</dfn> describes what the token is looking for. The <dfn>key</dfn> describes what the token contains. The <dfn>value</dfn> is the information that it passes on.</p>
+  <p>The dot product of a query with a key gives a <b>score</b>. As in chapter 4, it is large when both vectors point in a similar direction. In the example, the reading token has the query (1, 0), and the keys (2, 0), (0, 1) and (1, 1) give the scores 2, 0 and 1.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Earlier token</th><th>Key</th><th>Score: query · key</th><th>Share (softmax)</th><th>Value</th></tr>
+    <tr><td>first</td><td class="mono">(2, 0)</td><td class="mono">1 × 2 + 0 × 0 = 2</td><td class="mono">0.67</td><td class="mono">(1, 0)</td></tr>
+    <tr><td>second</td><td class="mono">(0, 1)</td><td class="mono">1 × 0 + 0 × 1 = 0</td><td class="mono">0.09</td><td class="mono">(0, 1)</td></tr>
+    <tr><td>third</td><td class="mono">(1, 1)</td><td class="mono">1 × 1 + 0 × 1 = 1</td><td class="mono">0.24</td><td class="mono">(1, 1)</td></tr>
+  </table></div>
+  
+  <h2>The softmax turns scores into shares</h2>
+  <p>Scores can be any numbers. The <dfn>softmax</dfn> changes them into shares that are positive and add up to 1. It calculates e ≈ 2.718 to the power of each score and divides each result by the sum of all of them.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Score</th><th>e to that power</th><th>Divided by the total, 11.11</th></tr>
+    <tr><td class="mono">2</td><td class="mono">7.39</td><td class="mono">0.67</td></tr>
+    <tr><td class="mono">0</td><td class="mono">1.00</td><td class="mono">0.09</td></tr>
+    <tr><td class="mono">1</td><td class="mono">2.72</td><td class="mono">0.24</td></tr>
+  </table></div>
+  <p>A higher score always gets a larger share. A difference of 1 between two scores makes one share 2.7 times as large as the other, for example 0.24 and 0.09.</p>
+  <p>The softmax is used a second time at the end of the model. There it turns the 65 scores of chapter 4 into the 65 probabilities for the next character.</p>
+  
+  <h2>The token receives a weighted average of the values</h2>
+  <p>Each value is multiplied by its share, and the results are added:</p>
+  <div class="eq">0.67 × (1, 0) + 0.09 × (0, 1) + 0.24 × (1, 1) = (0.91, 0.33)</div>
+  <p>The result is added to the vector of the reading token, which now contains information about the text before it.</p>
+  <p>In the experiment, the value of each token is its colour. The query points near the key of <code>sun</code>, which gets a share of 87 %, and the result is close to its colour. Turn the query to another key, and the result changes to that colour. With sharpness 0 all shares are 20 %, and the result is the average of the five colours.</p>
   <section class="bench" id="w-toy">
     <h3>Attention with five tokens, in two dimensions</h3>
-    <p class="try"><b>Try this.</b> The white arrow is one token's query. The coloured dots are the keys of five other tokens, and each token's value is simply its colour. Read the bars as they stand. Swing the query toward another key and watch the output take that colour. Then pull sharpness to 0, and to 5.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> At the start the query points near the key of <code>sun</code>: its score is 4.0 and its share 87.1%, with 6.7% for <code>rose</code> and 6.0% for <code>ash</code>, so the output is close to the colour of <code>sun</code>. At sharpness 0 every score is 0 and every share is 20.0%: the output is the plain average of all five colours, and the token reads everything and learns little. At sharpness 5 <code>sun</code> has 100.0%: the output is a copy of one value. Attention can sit anywhere between a soft blend and a precise lookup, and the model learns which it needs.</p>
-
-  <h2>Why divide by a square root?</h2>
-  <p>The attention formula in every implementation divides the scores by √<i>d</i>, where <i>d</i> is the number of dimensions of the queries and keys. It looks like a fussy detail. It is there because of a fact about dot products that you can check by experiment.</p>
-  <p>A dot product is a sum of <i>d</i> terms. Suppose the entries of the two vectors are unrelated numbers of a typical size of 1. Each term is then as likely to be positive as negative. Such a sum does not stay near zero, and it does not grow as fast as <i>d</i> either, because the terms partly cancel: its typical size grows as √<i>d</i>. With 2 dimensions the scores are around ±1.4. With 1,024 they are around ±32. Feed scores that far apart to a softmax and one share becomes 1 and the rest 0.</p>
-
+  
+  <h2>The scores are divided by the square root of the length</h2>
+  <p>Longer vectors give larger scores, because a dot product adds up more terms. For vectors of random numbers of size 1, the typical score grows as √d, where d is the number of dimensions. In the experiment it is 1.3 for 2 dimensions and 31 for 1,024.</p>
+  <p>With such large scores the softmax gives almost all of the share to one token: 97 % at 1,024 dimensions. The slopes of chapter 3 are then close to zero, and the model learns very slowly.</p>
+  <p>For this reason the scores are divided by √d before the softmax. The largest share then stays near 35 % at every length.</p>
   <section class="bench" id="w-sqrt">
     <h3>Random queries and keys, at different widths</h3>
-    <p class="try"><b>Try this.</b> Eight random keys, one random query. Move the slider from 2 dimensions to 8, 64 and 1,024, and compare the two sets of bars and the line under them.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> The typical size of a score follows √<i>d</i>: 1.3 at 2 dimensions, 2.8 at 8, 7.7 at 64 and 31.3 at 1,024. Without the division, the largest of the eight shares grows from 41% to 64%, 88% and 97%: attention collapses onto one token as the vectors get wider. With the division it stays near 35% at every width.</p>
-  <p>A collapsed softmax is a problem for learning, and not only for reading. Where a share is pinned at 0 or 1 the slope is nearly flat, so the gradient has nothing to say, and at the start of training the model would be stuck with hard choices it made by accident. Dividing by √<i>d</i> brings the scores back to a typical size of 1 whatever the width, and leaves it to training to sharpen them where sharpness helps.</p>
-
-  <h2>No looking ahead</h2>
-  <p>One rule is missing. During training the model sees a whole passage and must predict, at every position, the character that follows. If position 5 could read position 6, it would just read the answer.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p>The <dfn>causal mask</dfn> stops every position from reading the positions after it: before the softmax, their scores are replaced by minus infinity, which gives them a share of exactly 0.</p>
-  </div>
-  <p>By hand: take the three scores 2, 0 and 1 again, and suppose the third token comes <em>after</em> the reading token. Its score is replaced by minus infinity, and e to that power is 0. The softmax is then taken over 7.39, 1.00 and 0: the shares are 0.88, 0.12 and 0. The later token contributes nothing.</p>
-  <p>The mask is what lets one pass over a passage of 64 characters count as 64 honest predictions, each made from the characters before it and nothing else.</p>
-
+  
+  <h2>The causal mask hides the later tokens</h2>
+  <p>During training the model receives a passage of 64 characters and predicts the next character at every position. The passage contains the answers: the character after position 5 stands at position 6. So position 5 must not read position 6.</p>
+  <p>The <dfn>causal mask</dfn> prevents this. It replaces the scores of all later positions by minus infinity, and the softmax then gives them a share of 0. With the scores 2, 0 and 1, of which the last belongs to a later token, the shares are 0.88, 0.12 and 0.</p>
+  <p>With the mask, one passage gives 64 separate exercises.</p>
+  
+  <h2>Several heads read different things</h2>
+  <p>A token may need the letter before it and also the start of the line. One set of shares cannot serve both well. The model therefore does the attention step several times side by side. Each copy is called a <dfn>head</dfn> and has its own queries, keys and values.</p>
+  <p>The course model has 4 heads. Each works with 24 of the 96 numbers of a vector. Their results are put together again and mixed by one more matrix. The whole step is repeated in three layers, which chapter 6 explains.</p>
+  
+  <h2>What two heads of the trained model read</h2>
+  <p>The experiment shows the shares inside the trained model for the last character, the <code>r</code> of <code>our</code>.</p>
+  <p>In layer 1, head 2 gives 67 % to the <code>u</code> just before it. In layer 2, head 2 gives 50 % to a line break 24 places back, the one after <code>KING RICHARD:</code>.</p>
+  <p>The same was measured over 2,500 characters of text that the model had not seen. The heads of layer 1 mostly read the last few characters. Head 2 of layer 2 gives about half of its share to the last line break, even when it is far back. A table of the last few characters, as in chapter 1, cannot do this.</p>
+  <section class="bench" id="w-real">
+    <h3>Attention inside the trained model</h3>
+  </section>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 15 minutes</p>
     <p>Run a whole attention step for a text of three tokens: every position reads, with the mask and the division by √<i>d</i>. Queries and keys have <i>d</i> = 4 numbers, so √<i>d</i> = 2. To keep the work short, the values have only two numbers.</p>
-    <p class="predict"><b>Predict first.</b> In the table below, the query of position 1 scores 2 against every key, a perfect tie. Will position 1 take a third of its reading from each position? Write your guess down.</p>
+    <p class="predict"><b>Estimate first.</b> In the table below, the query of position 1 gives the score 2 with every key. Does position 1 take a third of its information from each position?</p>
     <div class="scroll"><table class="mini">
       <tr><th>Position</th><th>Query</th><th>Key</th><th>Value</th></tr>
       <tr><td>1</td><td>(1, 1, 0, 0)</td><td>(2, 0, 2, 0)</td><td>(1, 0)</td></tr>
@@ -163,27 +139,35 @@
         <li>Position 1: 1 × (1, 0) = (1, 0). Position 2: 0.27 × (1, 0) + 0.73 × (0, 1) = (0.27, 0.73). Position 3: 0.58 × (1, 0) + 0.21 × (0, 1) + 0.21 × (1, 1) = (0.79, 0.42).</li>
         <li>Row 2: scores 0 and 2 give 1 and 7.39, total 8.39, shares 0.12 and 0.88. Row 3: scores 2, 0 and 0 give 7.39, 1 and 1, total 9.39, shares 0.79, 0.11 and 0.11. The favourite gains in both rows. Row 1 still gives a share of 1 to its only key.</li>
       </ol>
-      <p>Your prediction: no, position 1 takes everything from itself. The first position can only ever read itself, so it receives its own value whatever the scores are. Without the division the shares are sharper already at 4 numbers, and the gap grows with the width.</p>
+      <p>Position 1 takes all of its information from itself, because the mask hides the other two. So it receives its own value, whatever the scores are. Without the division the shares are sharper already at 4 numbers, and the gap grows with the width.</p>
     </details>
   </section>
-
-  <h2>Several heads</h2>
-  <p>One pattern of shares per position is limiting: a token may want its previous letter <em>and</em> the start of the line.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p>A <dfn>head</dfn> is one complete copy of the attention step, with its own queries, keys and values. Several heads run side by side on the same tokens, and each can look for something different.</p>
-  </div>
-  <p>In our model the 96 numbers of each vector are split into 4 groups of 24, and each group is one head. Their outputs are put back side by side into 96 numbers and mixed by one more matrix. The model also applies the whole attention step three times in a row, in three layers. Chapter 6 explains the layers; here you only need to know that the widget below lets you pick one.</p>
-
-  <section class="bench" id="w-real">
-    <h3>Attention inside the trained model</h3>
-    <p class="try"><b>Try this.</b> The last character, the <code>r</code> of <code>our</code>, is selected. The shading shows how much it reads from each earlier position, in the chosen layer and head. Step through the four heads of layer 1. Then choose layer 2, head 2. Tap other characters as you go.</p>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Four cards, a pencil and 20 beans or coins · about 10 minutes</p>
+    <p>Play the reading token of the figure, with query (1, 0), and the three tokens before it.</p>
+    <ol>
+      <li>Make three cards. On the front write a key, on the back a value: (2, 0) and (1, 0), then (0, 1) and (0, 1), then (1, 1) and (1, 1). Lay them in a row, keys up. Put a fourth card to the right of your place: a token that comes after you.</li>
+      <li>Read only the keys. Score each one against your query with the dot product: 2, 0 and 1. The fourth card gets no score at all: the mask.</li>
+      <li>The softmax of 2, 0 and 1 gives shares of 0.67, 0.09 and 0.24. Put 13, 2 and 5 of your 20 beans on the three cards.</li>
+      <li>Now turn the cards over. Each bean brings a twentieth of its card's value: 13 × (1, 0) + 2 × (0, 1) + 5 × (1, 1) = (18, 7), divided by 20 is (0.9, 0.35).</li>
+    </ol>
+    <p>You chose what to take by looking at keys, before you saw a single value, and you never looked at where a card lay. What you received is (0.91, 0.33) of the figure up to the rounding of the beans: a blend of values, weighted by how well each key matched.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> In layer 1, head 2 reads the character just before: the <code>r</code> takes 67% from the <code>u</code> one place back and 17% from the <code>o</code> two back. The other heads of layer 1 also read the last few characters, in different proportions. Layer 2, head 2 does something else: the same <code>r</code> takes 50% from the line break 24 places back, the one after <code>KING RICHARD:</code>.</p>
-  <p>This holds beyond one example. Measured over 2,500 characters of held-out text, the heads of layer 1 all do a version of the same job: they read the last few characters. Head 2 is the sharpest, with about half its weight on the character immediately before. The model has rebuilt for itself the local context that the count table of chapter 1 was given by construction. Layer 2, head 2 does something a table cannot: it sends about half its attention to the most recent line break, however far back that is. In a play script that is worth knowing, because what comes next depends on whether a line has just begun.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="gpt.py#attention">def attention(self, x, i, trace=None):
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li><a class="term" href="glossary.html#attention">Attention</a> lets each token collect information from itself and from the tokens before it.</li>
+      <li>Three <a class="term" href="glossary.html#matrix">matrices</a> make the query, the key and the value of a token. Query · key gives a score, and the <a class="term" href="glossary.html#softmax">softmax</a> turns the scores into shares. The token receives the average of the values, weighted by these shares.</li>
+      <li>The scores are divided by √d. Otherwise long vectors would give almost all of the share to one token.</li>
+      <li>The <a class="term" href="glossary.html#causal-mask">causal mask</a> gives later tokens a share of 0.</li>
+      <li>Several <a class="term" href="glossary.html#head">heads</a> work side by side and read different parts of the text.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The program</h3>
+    <p>The function calculates the queries, keys, values, scores, mask, shares and averages for all positions and all heads at once. The sign <code>@</code> is a multiplication by a matrix, <code>wq</code>, <code>wk</code> and <code>wv</code> are the matrices for queries, keys and values, and <code>wo</code> mixes the heads at the end.</p>
+<pre class="code" data-src="gpt.py#attention">def attention(self, x, i, trace=None):
     B, T, d = x.shape
     h, hd = self.n_head, d // self.n_head
     split = lambda t: t.reshape(B, T, h, hd).transpose(0, 2, 1, 3)   # (B, heads, T, hd)
@@ -199,45 +183,21 @@
     mixed = mixed.transpose(0, 2, 1, 3).reshape(B, T, d)             # glue the heads back
     return mixed @ self.p[f'h{i}.attn.wo']</pre>
   <p class="src">From <code>code/gpt.py</code>. Queries, keys, values, scores, the scale, the mask, the softmax and the weighted average, for all positions and all heads at once. <code>x</code> holds the vectors of every position, <code>@</code> is multiplication by a matrix, and <code>wq</code>, <code>wk</code>, <code>wv</code> are the three matrices that make queries, keys and values. <code>wo</code> is the matrix that mixes the heads at the end.</p>
-
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The √<i>d</i> argument has an assumption.</strong> It holds when the entries of queries and keys are roughly independent with similar spread. That is true at the start of training, and a step described in chapter 6 helps keep it approximately true later. It is a statement about typical size, not a guarantee.</p>
-    <p><strong>An attention map is not an explanation.</strong> It shows where a head reads from. It does not show what was read or how it was used afterwards. Treat pretty patterns as hints.</p>
-    <p><strong>The cost grows with the square of the length.</strong> Every position scores every earlier position, so doubling the context quadruples the work in this step. This is the main reason long contexts are expensive, and chapter 8 shows the trick that makes generation affordable anyway.</p>
+    <h3>Why the softmax is used</h3>
+    <p>Its results are positive and add up to 1, so they can serve as weights of an average and as probabilities. A small change of a score gives a small change of the shares, and gradient descent needs this to measure slopes. Adding the same number to all scores changes nothing, because only differences count.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li><a class="term" href="glossary.html#attention">Attention</a> lets each token collect information from itself and the tokens before it, chosen by content. Each token makes a query, a key and a value by multiplying its vector with three learned <a class="term" href="glossary.html#matrix">matrices</a>.</li>
-      <li>Query · key gives a score for every earlier token. The <a class="term" href="glossary.html#softmax">softmax</a> turns scores into shares that add up to 1. The token receives the values, averaged with those shares. By hand, scores of 2, 0 and 1 gave shares of 0.67, 0.09 and 0.24.</li>
-      <li>Scores are divided by √<i>d</i>, or wide vectors would make the softmax pick one token and ignore the rest: 97% on one token at 1,024 dimensions without it, about 35% with it.</li>
-      <li>The <a class="term" href="glossary.html#causal-mask">causal mask</a> gives later positions a share of 0, so every position predicts from what came before.</li>
-      <li>Several <a class="term" href="glossary.html#head">heads</a> run side by side. In our model one reads the previous character, and another finds the last line break.</li>
-    </ul>
+  <div class="note">
+    <h3>What this chapter simplifies</h3>
+    <p>The rule with √d holds for numbers that are independent and of similar size. This is true at the start of the training, and a step in chapter 6 helps to keep it nearly true later.</p>
+    <p>The shares show where a head reads. They do not show how the information is used afterwards.</p>
+    <p>Every position gives a score to every earlier position, so a text twice as long needs four times as much work. Chapter 8 shows how this work is reduced when the model writes text.</p>
   </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Four cards, a pencil and 20 beans or coins · about 10 minutes</p>
-    <p>Play the reading token of the figure, with query (1, 0), and the three tokens before it.</p>
-    <ol>
-      <li>Make three cards. On the front write a key, on the back a value: (2, 0) and (1, 0), then (0, 1) and (0, 1), then (1, 1) and (1, 1). Lay them in a row, keys up. Put a fourth card to the right of your place: a token that comes after you.</li>
-      <li>Read only the keys. Score each one against your query with the dot product: 2, 0 and 1. The fourth card gets no score at all: the mask.</li>
-      <li>The softmax of 2, 0 and 1 gives shares of 0.67, 0.09 and 0.24. Put 13, 2 and 5 of your 20 beans on the three cards.</li>
-      <li>Now turn the cards over. Each bean brings a twentieth of its card's value: 13 × (1, 0) + 2 × (0, 1) + 5 × (1, 1) = (18, 7), divided by 20 is (0.9, 0.35).</li>
-    </ol>
-    <p>You chose what to take by looking at keys, before you saw a single value, and you never looked at where a card lay. What you received is (0.91, 0.33) of the figure up to the rounding of the beans: a blend of values, weighted by how well each key matched.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-attn" data-explain="attention,dot-product,softmax,causal-mask"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The scores are 3 and 1. Without a calculator: which share is larger, and by what factor?</summary><p>The first, by a factor of e × e ≈ 7.4. A gap of 1 between scores is a factor of e between shares, and the gap here is 2. The shares are 0.88 and 0.12.</p></details>
-  <details class="check"><summary>In the first widget, what is the output when sharpness is 0?</summary><p>All scores become 0, the softmax gives every token a share of 1/5, and the output is the plain average of the five values, whatever the query is.</p></details>
-  <details class="check"><summary>Our heads use 24 dimensions. What are the scores multiplied by?</summary><p>1/√24 ≈ 0.204. You can see it in the code as <code>1.0 / np.sqrt(hd)</code>.</p></details>
-  <details class="check"><summary>What would happen if you trained without the mask and then asked the model to generate?</summary><p>Training loss would drop to almost zero, because every position could copy its answer from the next one. At generation time there is no next one. The model would have learned to cheat and nothing else.</p></details>
+  <details class="check"><summary>Two scores are 3 and 1. How much larger is the first share?</summary><p>By a factor of e × e ≈ 7.4. The shares are 0.88 and 0.12.</p></details>
+  <details class="check"><summary>What does a token receive when all scores are 0?</summary><p>Every token has the same share, so it receives the plain average of the values.</p></details>
+  <details class="check"><summary>The heads of the course model have 24 dimensions. By which number are the scores divided?</summary><p>By √24 ≈ 4.9.</p></details>
+  <details class="check"><summary>What would happen in training without the mask?</summary><p>Each position could read its answer from the next one, so the loss would fall almost to zero. When the model writes new text, there is no next character to read, and its predictions would be poor.</p></details>
 </main>
 
 <script src="assets/data.js"></script>

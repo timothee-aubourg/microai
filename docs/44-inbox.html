@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Asleep most of the time | microAI</title>
+<title>Events and an inbox | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="An agent that sleeps until an event wakes it: direct calls lose and repeat events and overwrite memory; an inbox with one worker does not.">
+<meta name="description" content="How an agent is started by events without losing or repeating any.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/44-inbox.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Asleep most of the time · microAI">
-<meta property="og:description" content="An agent that sleeps until an event wakes it: direct calls lose and repeat events and overwrite memory; an inbox with one worker does not.">
+<meta property="og:title" content="Events and an inbox · microAI">
+<meta property="og:description" content="How an agent is started by events without losing or repeating any.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/44-inbox.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/44.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Asleep most of the time · microAI">
+<meta property="og:image:alt" content="Events and an inbox · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -23,7 +23,7 @@
 <body data-ch="44">
 <main>
   <p class="where">Chapter 44</p>
-  <h1>Asleep most of the time</h1>
+  <h1>Events and an inbox</h1>
   <p class="question">An agent that works for you all day is not running all day. What wakes it, and what stops two wake-ups from trampling each other?</p>
 
   <p>Every agent so far was called by someone who then waited for the answer. An always-on agent works while nobody waits: it answers a message that came in at night, reacts when a payment fails, checks on something it promised to check. It runs the same loop as the agent of chapter 15. What changes is everything around the loop.</p>

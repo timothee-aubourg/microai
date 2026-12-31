@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Memory, books and hands | microAI</title>
+<title>Memory, retrieval and tools | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="Context as working memory, retrieval as an open book, tools as hands: the loop behind every agent.">
+<meta name="description" content="How a model gets access to notes, documents and tools.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/11-system.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Memory, books and hands · microAI">
-<meta property="og:description" content="Context as working memory, retrieval as an open book, tools as hands: the loop behind every agent.">
+<meta property="og:title" content="Memory, retrieval and tools · microAI">
+<meta property="og:description" content="How a model gets access to notes, documents and tools.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/11-system.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/11.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Memory, books and hands · microAI">
+<meta property="og:image:alt" content="Memory, retrieval and tools · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="11">
 <main>
   <p class="where">Chapter 11</p>
-  <h1>Memory, books and hands</h1>
+  <h1>Memory, retrieval and tools</h1>
   <p class="question">The model's weights are fixed, it has never seen your documents, it forgets everything between calls, and all it can do is write text. How do you build something useful out of that?</p>
 
   <p>By accepting one limit and working inside it. While it runs, the model knows exactly two things: what training left in its weights, and what is written in its context window. Your program cannot change the weights. So everything a system does to make a model useful in <em>your</em> situation comes down to choosing what text to put in the window.</p>
@@ -293,7 +293,7 @@ M.ready(function () {
       var sc = dv.map(function (d, i) { var s = 0; for (var k in qv) if (d[k]) s += qv[k] * d[k]; return [i, s]; }).sort(function (a, b) { return b[1] - a[1]; });
       M.bars(bars, sc.slice(0, 5).map(function (s, r) { return { label: notes[s[0]].title, p: s[1], hl: r < 2 && s[1] > 0, text: s[1].toFixed(2) }; }), 1);
       bars.style.gridTemplateColumns = 'minmax(0,55%) minmax(50px,1fr) auto';
-      bars.querySelectorAll('.lab').forEach(function (l) { l.style.overflow = 'hidden'; l.style.textOverflow = 'ellipsis'; l.style.fontFamily = 'var(--sans)'; l.title = l.textContent; });
+      bars.querySelectorAll('.lab').forEach(function (l) { l.style.whiteSpace = 'normal'; l.style.lineHeight = '1.2'; l.style.fontFamily = 'var(--sans)'; l.title = l.textContent; });
       var hits = sc.slice(0, 2).filter(function (s) { return s[1] > 0; });
       if (!hits.length) { stat.innerHTML = '<span class="grad">No note shares a single word with the question, so every score is 0 and nothing useful can be retrieved.</span>'; out.textContent = ''; return; }
       stat.innerHTML = 'The two best passages go into the prompt. This is the text the model would receive:';

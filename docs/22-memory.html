@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Where the weights live | microAI</title>
+<title>Where the weights are stored | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="Cache, RAM, VRAM and unified memory: what each holds, how fast it delivers, and what happens when a model does not fit.">
+<meta name="description" content="Cache, RAM, graphics memory: how much they hold, how fast they are, and what happens when a model does not fit.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/22-memory.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Where the weights live · microAI">
-<meta property="og:description" content="Cache, RAM, VRAM and unified memory: what each holds, how fast it delivers, and what happens when a model does not fit.">
+<meta property="og:title" content="Where the weights are stored · microAI">
+<meta property="og:description" content="Cache, RAM, graphics memory: how much they hold, how fast they are, and what happens when a model does not fit.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/22-memory.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/22.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Where the weights live · microAI">
+<meta property="og:image:alt" content="Where the weights are stored · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="22">
 <main>
   <p class="where">Chapter 22</p>
-  <h1>Where the weights live</h1>
+  <h1>Where the weights are stored</h1>
   <p class="question">A model writes as fast as memory delivers its weights. Which memory, and what happens when the model is too big for it?</p>
 
   <p>Chapter 18 gave one rule for the speed of a large model: tokens per second is at most the memory's speed divided by the model's size. It treated memory as one thing. A real computer has several memories, and they differ a great deal in size and in speed. Three questions sort them out. How much does it hold? How fast does it deliver? And which processor can reach it?</p>

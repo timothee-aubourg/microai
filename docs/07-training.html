@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Watching it learn | microAI</title>
+<title>Training the model | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="The training loop, minute by minute, on the real loss curve of this model.">
+<meta name="description" content="How the small model of this course was trained, with its real loss curve.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/07-training.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Watching it learn · microAI">
-<meta property="og:description" content="The training loop, minute by minute, on the real loss curve of this model.">
+<meta property="og:title" content="Training the model · microAI">
+<meta property="og:description" content="How the small model of this course was trained, with its real loss curve.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/07-training.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/07.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Watching it learn · microAI">
+<meta property="og:image:alt" content="Training the model · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="7">
 <main>
   <p class="where">Chapter 7</p>
-  <h1>Watching it learn</h1>
+  <h1>Training the model</h1>
   <p class="question">The model is built and its 345,504 parameters are random numbers. What does learning actually look like, step by step?</p>
 
   <p>Chapter 6 built the model, and chapter 3 gave the method for tuning it. This chapter runs the method on the model and watches. Nothing new is needed to start. Training repeats four moves, thousands of times:</p>
@@ -228,7 +228,7 @@ M.ready(function () {
       var t = s.value; chips.textContent = '';
       Array.from(text).forEach(function (ch, i) {
         var sp = M.el('span', { text: M.show(ch) });
-        if (i < t) sp.style.background = M.heat(0.45); else if (i === t) { sp.style.outline = '2.5px solid ' + M.css('--grad'); sp.style.background = M.css('--panel'); } else sp.style.opacity = 0.3;
+        if (i < t) sp.style.background = M.heat(0.45); else if (i === t) { sp.style.outline = '2.5px solid ' + M.css('--grad'); sp.style.background = M.css('--panel'); } else sp.style.color = M.css('--muted');
         chips.appendChild(sp);
       });
       stat.innerHTML = 'Given <b>' + text.slice(0, t).replace(/ /g, '␣') + '</b> predict <b>' + M.show(text[t]) + '</b>. This passage holds ' + (text.length - 1) + ' such questions.';

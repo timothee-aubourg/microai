@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Learning by rolling downhill | microAI</title>
+<title>How a model learns | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="How to tune hundreds of thousands of numbers at once: the gradient, and the chain rule that computes it.">
+<meta name="description" content="How 345,504 numbers are adjusted so that the predictions improve: gradient descent and backpropagation.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/03-learning.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Learning by rolling downhill · microAI">
-<meta property="og:description" content="How to tune hundreds of thousands of numbers at once: the gradient, and the chain rule that computes it.">
+<meta property="og:title" content="How a model learns · microAI">
+<meta property="og:description" content="How 345,504 numbers are adjusted so that the predictions improve: gradient descent and backpropagation.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/03-learning.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/03.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Learning by rolling downhill · microAI">
+<meta property="og:image:alt" content="How a model learns · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,47 +24,9 @@
 <body data-ch="3">
 <main>
   <p class="where">Chapter 3</p>
-  <h1>Learning by rolling downhill</h1>
-  <p class="question">The model of this course will have 345,504 adjustable numbers. How do you find good values for all of them at once?</p>
-
-  <p>Chapter 1 ended at a wall, and with one sentence about the way past it: stop looking the answer up in a table, and compute it with a formula that contains adjustable numbers. Chapter 1 gave those numbers a name and nothing more. This chapter is where they become real, so start again from the beginning.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <a class="term" href="glossary.html#parameter">parameter</a>, also called a weight, is one adjustable number inside a model. The two words mean the same thing in this course.</p>
-    <p><dfn>Training</dfn> is the search for parameter values that make the loss of chapter 1 low. A model that has been trained is nothing more than its list of parameter values.</p>
-  </div>
-
-  <p>Here is the smallest example. Take the formula <i>prediction = w × x</i>. It has one parameter, <i>w</i>. Set <i>w</i> to 1 and the formula copies its input. Set it to 3 and it triples it. The formula stays the same, and the value of <i>w</i> decides what it does. The model built in chapters 4 to 6 is a much longer formula of the same kind, with 345,504 parameters instead of one. Nobody has built it yet. All this chapter needs from it is that number.</p>
-  <p>Trying values at random is hopeless. With 345,504 parameters, even testing just "a bit higher" and "a bit lower" for each one, in every combination, is more experiments than there are atoms in the universe.</p>
-  <p>The way out is to stop searching and start asking. For each parameter, ask one local question: <em>if I nudge you up a hair, does the loss go up or down, and how steeply?</em></p>
-
-  <figure class="film" id="film-1">
-    <video controls playsinline preload="none" width="1280" height="800" poster="films/downhill-in-the-fog.jpg" aria-label="Film: Downhill in the fog"><source src="films/downhill-in-the-fog.mp4" type="video/mp4"></video>
-    <figcaption><b>Film 1 of 2: Downhill in the fog</b> (5 min 47 s, with sound and subtitles). Training measures the slope of the loss for each number and moves all of them a little downhill, again and again.</figcaption>
-  </figure>
-
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>The <dfn>slope</dfn> of the loss for a parameter is how much the loss changes when that parameter goes up by a small amount, divided by that amount. A negative slope means that raising the parameter lowers the loss.</p>
-    <p>The <dfn>gradient</dfn> is the list of slopes, one for every parameter.</p>
-    <p><dfn>Gradient descent</dfn> is the method of this chapter: compute the gradient, move every parameter a little against its slope, repeat.</p>
-    <p>The <dfn>learning rate</dfn> is the number that sets how far each step goes.</p>
-  </div>
-  <div class="eq">each weight ← weight − learning rate × slope of the loss for that weight</div>
-
-  <h3>By hand: one parameter, two steps</h3>
-  <p>Keep the formula <i>prediction = w × x</i>. Give it one example: when <i>x</i> is 2, the right answer is 6. Measure how wrong it is by the squared distance: <i>loss = (prediction − 6)²</i>. Start at <i>w</i> = 1.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>w</th><th>Prediction, w × 2</th><th>Loss</th></tr>
-    <tr><td class="mono">1</td><td class="mono">2</td><td class="mono">(2 − 6)² = 16</td></tr>
-    <tr><td class="mono">1.01 (nudged)</td><td class="mono">2.02</td><td class="mono">(2.02 − 6)² = 15.84</td></tr>
-  </table></div>
-  <p>Raising <i>w</i> by 0.01 changed the loss by −0.16. The slope is −0.16 / 0.01 = <b>−16</b>. It is negative, so raising <i>w</i> helps. Take a step with a learning rate of 0.1:</p>
-  <div class="eq">w ← 1 − 0.1 × (−16) = 2.6</div>
-  <p>The loss at 2.6 is (5.2 − 6)² = 0.64, down from 16. Ask again. Nudging 2.6 to 2.61 changes the loss by about −0.03, so the slope is about −3.2. Step:</p>
-  <div class="eq">w ← 2.6 − 0.1 × (−3.2) = 2.92</div>
-  <p>The loss is now (5.84 − 6)² = 0.03. Two questions and two steps took the loss from 16 to 0.03, and <i>w</i> from 1 to 2.92. The value that makes the loss zero is 3. Notice that the steps got smaller without anyone deciding so: near the bottom the slope is small, and the step is the slope times the rate.</p>
-
+  <h1>How a model learns</h1>
+  <p>A model calculates its predictions with a formula that contains adjustable numbers, the <dfn>parameters</dfn> or weights. <dfn>Training</dfn> means finding values for them that make the loss of chapter 1 small. This chapter shows how this is done for one parameter, for two, and for the 345,504 parameters of the course model.</p>
+  <p>The smallest example is the formula prediction = w × x with one parameter w. The input is x = 2, and the right answer is 6. The loss is the squared error, (prediction − 6)². The curve shows this loss for each value of w. The aim is its lowest point, at w = 3.</p>
   <figure class="fig" id="fig-downhill">
     <svg viewBox="0 0 760 250" role="img" aria-labelledby="f3a">
       <title id="f3a">The loss of the by-hand example drawn against the parameter w. It is a bowl with its lowest point at w equals 3. A point at w equals 1 sits high on the left wall, where the slope is minus 16. One step carries it to w equals 2.6, near the bottom, and a second to 2.92.</title>
@@ -83,40 +45,45 @@
       <text x="380" y="60" text-anchor="middle" class="t-small t-muted">lowest loss at w = 3</text>
       <line x1="380" y1="68" x2="380" y2="188" class="ln-dash"/>
     </svg>
-    <figcaption><b>Rolling downhill.</b> The curve is the loss for every value of w. The slope says which way is down and how steep it is. Each step moves against it.</figcaption>
+    <figcaption><b>The loss for each value of w.</b> Two steps lead from w = 1 to w = 2.92, close to the lowest point.</figcaption>
   </figure>
-
-  <h2>Two numbers</h2>
-  <p>Now a model with two parameters: a straight line, <i>prediction = w × x + b</i>. Its loss is the average squared distance between the line and six data points. With one parameter the loss was a curve. With two it is a landscape: every point on the right-hand map below is one possible line, one pair (<i>w</i>, <i>b</i>), and the shading is how wrong that line is. The gradient now has two slopes, one for <i>w</i> and one for <i>b</i>.</p>
-
+  
+  <h2>A small change of w shows the direction</h2>
+  <p>At w = 1 the prediction is 2 and the loss is 16. Raise w a little, to 1.01. The loss becomes 15.84, which is 0.16 less.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>w</th><th>Prediction, w × 2</th><th>Loss</th></tr>
+    <tr><td class="mono">1</td><td class="mono">2</td><td class="mono">(2 − 6)² = 16</td></tr>
+    <tr><td class="mono">1.01</td><td class="mono">2.02</td><td class="mono">(2.02 − 6)² = 15.84</td></tr>
+  </table></div>
+  <p>Dividing the change of the loss by the change of w gives −0.16 / 0.01 = −16. This number is the <dfn>slope</dfn> of the loss at w = 1. A negative slope means that a larger w gives a smaller loss, so w should go up. With a positive slope it should go down. A slope far from zero means that the loss changes quickly.</p>
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/downhill-in-the-fog.jpg" aria-label="Film: Downhill in the fog"><source src="films/downhill-in-the-fog.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: Downhill in the fog</b> (5 min 47 s). It measures the slope of the loss and moves the numbers downhill, step by step.</figcaption>
+  </figure>
+  
+  <h2>Each step goes against the slope</h2>
+  <p>The new value of w is calculated from the slope:</p>
+  <div class="eq">w ← w − learning rate × slope</div>
+  <p>The <dfn>learning rate</dfn> is a number that sets the length of the steps. With 0.1, the first step gives w = 1 − 0.1 × (−16) = 2.6, and the loss falls from 16 to 0.64.</p>
+  <p>At 2.6 the slope is about −3.2, so the next step gives w = 2.6 + 0.32 = 2.92. The loss is now 0.03. The second step is shorter, because the curve is less steep near its lowest point.</p>
+  <p>Repeating this calculation is called <dfn>gradient descent</dfn>.</p>
+  
+  <h2>With two parameters the loss is a landscape</h2>
+  <p>A straight line, prediction = w × x + b, has two parameters. The left side of the experiment shows six data points and the line. The right side is a map: each point on it stands for one pair of w and b, and the shading shows the loss of this line.</p>
+  <p>There are now two slopes, one for w and one for b. The list of all slopes is called the <dfn>gradient</dfn>. A step changes both parameters at once.</p>
+  <p>Run it with a learning rate of 0.05. In 40 steps the loss falls from 13.68 to 0.05. On the map the point moves into the valley, and on the left the line moves to the data.</p>
   <section class="bench" id="w-descent">
     <h3>Gradient descent on a line</h3>
-    <p class="try"><b>Try this.</b> Run with the learning rate at 0.05 and watch the dot slide into the valley while the line settles on the points. Reset, set the rate to 0.30 and run: it zigzags. Reset, set it to 0.33 and run. Tap the map to start somewhere else.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> At 0.05 the loss falls from 13.68 to 0.05 in 40 steps, and the line ends close to the points, with <i>w</i> = 1.97 and <i>b</i> = −0.91. At 0.30 the dot jumps from one side of the valley to the other, and after 40 steps the loss is still 0.45. At 0.33 each jump is larger than the last: the loss passes a million and the widget says the run has diverged.</p>
-  <p>These are two views of one process. On the left, a line moving toward the data. On the right, a dot rolling downhill. The right-hand view is the one that scales: with a million parameters you cannot draw the landscape, but "compute the slope, step against it" works unchanged.</p>
-  <p>The learning rate matters more than you might expect. Too small and training takes forever. Too large and each step lands higher up the opposite wall than where it started, and the loss grows without limit. For this little bowl the limit can be computed exactly, and it sits just above 0.30. For a real model nobody can compute it, so it is found by trial.</p>
-
-  <h2>Getting all the slopes in one pass</h2>
-
-  <figure class="film" id="film-2">
-    <video controls playsinline preload="none" width="1280" height="800" poster="films/one-pass-back.jpg" aria-label="Film: One pass back"><source src="films/one-pass-back.mp4" type="video/mp4"></video>
-    <figcaption><b>Film 2 of 2: One pass back</b> (5 min 50 s, with sound and subtitles). One pass back from the loss, multiplying factor by factor, gives the slopes of all numbers at once.</figcaption>
-  </figure>
-
-  <p>There is still a cost problem. The by-hand method measures one slope by nudging one parameter and computing the loss again. Doing that for 345,504 parameters means 345,504 runs of the model for a single step.</p>
-  <p>The fix rests on one fact about slopes. A computation, however large, is built from small operations in a row: a multiplication here, an addition there. When operations follow one another, their slopes multiply.</p>
-
-  <div class="def"><span class="kind">Definitions</span>
-    <p>The <dfn>chain rule</dfn>: if a nudge to <i>a</i> changes <i>b</i> at a rate of 3, and a nudge to <i>b</i> changes <i>c</i> at a rate of 2, then a nudge to <i>a</i> changes <i>c</i> at a rate of 3 × 2 = 6.</p>
-    <p>The <dfn>forward pass</dfn> is the computation from the inputs to the loss, keeping every intermediate value.</p>
-    <p>The <dfn>backward pass</dfn> walks the same operations in reverse, from the loss to the parameters, multiplying slopes along the way.</p>
-    <p><dfn>Backpropagation</dfn> is the name of the whole method: one forward pass, then one backward pass, gives the slope for every parameter.</p>
-  </div>
-
-  <h3>By hand: forward, then backward</h3>
-  <p>Take the line with <i>w</i> = 0.5 and <i>b</i> = 0.5, and one example: <i>x</i> = 2, right answer <i>y</i> = 3. Forward, one small operation at a time:</p>
+  
+  <h2>A learning rate that is too large makes the loss grow</h2>
+  <p>Reset the experiment and set the learning rate to 0.30. The point jumps from one side of the valley to the other, and after 40 steps the loss is still 0.45. At 0.33 each jump ends higher than the one before, and the loss passes a million.</p>
+  <p>A learning rate that is too small has a cost too: the training needs more steps.</p>
+  <p>For this line the limit can be calculated, and it is a little above 0.30. For a large model it is found by trying.</p>
+  
+  <h2>A calculation is a chain of small operations</h2>
+  <p>Measuring each slope by a small change would need a run of the model for each parameter: 345,504 runs for one step. A faster way uses the structure of the calculation.</p>
+  <p>The line with w = 0.5 and b = 0.5 is used with the example x = 2 and the right answer y = 3. The loss is calculated in four small operations:</p>
   <div class="scroll"><table class="mini">
     <tr><th>Operation</th><th>Value</th></tr>
     <tr><td class="mono">p = w × x</td><td class="mono">0.5 × 2 = 1</td></tr>
@@ -124,7 +91,11 @@
     <tr><td class="mono">e = s − y</td><td class="mono">1.5 − 3 = −1.5</td></tr>
     <tr><td class="mono">L = e²</td><td class="mono">2.25</td></tr>
   </table></div>
-  <p>Now backward, from the loss <i>L</i>. At each operation ask: if this value went up a little, how fast would <i>L</i> change?</p>
+  <p>This calculation from the input to the loss is the <dfn>forward pass</dfn>. Each intermediate result is kept, because the next step needs it.</p>
+  
+  <h2>The slopes of a chain multiply</h2>
+  <p>Suppose that a change of a changes b three times as much, and a change of b changes c twice as much. A change of a then changes c six times as much. This is the <dfn>chain rule</dfn>.</p>
+  <p>So the slopes can be calculated backwards, from the loss to the parameters:</p>
   <div class="scroll"><table class="mini">
     <tr><th>Value</th><th>Its slope</th><th>Why</th></tr>
     <tr><td class="mono">e</td><td class="mono">−3</td><td>L = e², and the slope of a square is twice the number: 2 × −1.5</td></tr>
@@ -133,21 +104,24 @@
     <tr><td class="mono">p</td><td class="mono">−3</td><td>the same addition</td></tr>
     <tr><td class="mono">w</td><td class="mono">−6</td><td>p = w × x: multiplication scales the slope by the other input, −3 × 2</td></tr>
   </table></div>
-  <p>One walk forward and one walk back gave both slopes: −6 for <i>w</i> and −3 for <i>b</i>. Both are negative, so both parameters should go up. With a learning rate of 0.05, <i>w</i> becomes 0.5 − 0.05 × (−6) = 0.8 and <i>b</i> becomes 0.5 − 0.05 × (−3) = 0.65. The loss falls from 2.25 to 0.56.</p>
-
+  <p>An addition passes the slope on unchanged. A multiplication multiplies it by the other factor. This calculation is the <dfn>backward pass</dfn>. It gives −6 for w and −3 for b.</p>
+  <figure class="film" id="film-2">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/one-pass-back.jpg" aria-label="Film: One pass back"><source src="films/one-pass-back.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: One pass back</b> (5 min 50 s). One way back from the loss gives the slopes of all the numbers.</figcaption>
+  </figure>
+  
+  <h2>One pass back gives all the slopes</h2>
+  <p>Press Backward five times and compare the pink numbers with the table. Then press Take a step. With a learning rate of 0.05, w becomes 0.80 and b becomes 0.65. The loss falls from 2.25 to 0.56.</p>
+  <p>One forward and one backward pass together are called <dfn>backpropagation</dfn>. The backward pass takes about as long as the forward pass, for two parameters as for billions. For the model of this course it replaces 345,504 runs.</p>
   <section class="bench" id="w-graph">
     <h3>One forward pass, one backward pass</h3>
-    <p class="try"><b>Try this.</b> The widget starts on the by-hand example. The blue numbers are values computed left to right. Press Backward five times and watch the pink slopes travel right to left. Then press Take a step and read the new loss in the box marked L.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> The loss starts at 2.25. The slopes appear in the order of the by-hand table: −3 at <i>e</i>, −3 at <i>s</i>, −3 for <i>b</i>, and last −6 for <i>w</i>. After the step the sliders read 0.80 and 0.65, and the loss is 0.56.</p>
-  <p>Only two rules were needed. Addition passes the incoming slope to both of its inputs unchanged. Multiplication passes it to each input scaled by the <em>other</em> input's value. Every operation in the model of chapters 4 to 6 has a rule of this kind, and the backward pass costs about as much as the forward pass, whether there are two parameters or two billion.</p>
-
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 10 minutes</p>
     <p>Run forward, backward and one step for the line <i>prediction</i> = <i>w</i> × <i>x</i> + <i>b</i> on a new example, then try two learning rates. Start at <i>w</i> = 1 and <i>b</i> = 0. The example is <i>x</i> = 3, right answer <i>y</i> = 2.</p>
-    <p class="predict"><b>Predict first.</b> Steps 3 and 4 take one step from the same start with a learning rate of 0.1, then of 0.05. Which one will leave the lower loss? Write your guess down.</p>
+    <p class="predict"><b>Estimate first.</b> Steps 3 and 4 take one step from the same start with a learning rate of 0.1, then of 0.05. Which one gives the lower loss?</p>
     <ol>
       <li>Forward: compute <i>p</i> = <i>w</i> × <i>x</i>, <i>s</i> = <i>p</i> + <i>b</i>, <i>e</i> = <i>s</i> − <i>y</i> and <i>L</i> = <i>e</i>², as in the table above.</li>
       <li>Backward: find the slope of <i>L</i> at <i>e</i>, <i>s</i>, <i>b</i>, <i>p</i> and <i>w</i>, with the two rules for addition and multiplication.</li>
@@ -157,21 +131,26 @@
     <details class="answer"><summary>Check your working</summary>
       <ol class="worked">
         <li><i>p</i> = 1 × 3 = 3, <i>s</i> = 3 + 0 = 3, <i>e</i> = 3 − 2 = 1, <i>L</i> = 1² = 1.</li>
-        <li>At <i>e</i>: 2 × 1 = 2. At <i>s</i>: 2, since a nudge to <i>s</i> moves <i>e</i> by the same amount. At <i>b</i> and at <i>p</i>: 2, since addition passes the slope on unchanged. At <i>w</i>: 2 × 3 = 6, scaled by the other input, <i>x</i>. Both slopes are positive, so both parameters should go down.</li>
+        <li>At <i>e</i>: 2 × 1 = 2. At <i>s</i>: 2, since <i>e</i> changes by the same amount as <i>s</i>. At <i>b</i> and at <i>p</i>: 2, since addition passes the slope on unchanged. At <i>w</i>: 2 × 3 = 6, scaled by the other input, <i>x</i>. Both slopes are positive, so both parameters should go down.</li>
         <li><i>w</i> ← 1 − 0.1 × 6 = 0.4 and <i>b</i> ← 0 − 0.1 × 2 = −0.2. Forward: <i>p</i> = 0.4 × 3 = 1.2, <i>s</i> = 1.2 − 0.2 = 1, <i>e</i> = 1 − 2 = −1, <i>L</i> = 1. The loss has not changed. The prediction went from 1 too high to 1 too low.</li>
         <li><i>w</i> ← 1 − 0.05 × 6 = 0.7 and <i>b</i> ← 0 − 0.05 × 2 = −0.1. Forward: <i>p</i> = 0.7 × 3 = 2.1, <i>s</i> = 2.1 − 0.1 = 2, <i>e</i> = 0, <i>L</i> = 0.</li>
       </ol>
-      <p>Your prediction: the smaller rate, 0.05, which reaches a loss of 0. The slopes were the same both times; only the learning rate differed. At 0.1 the step jumped across the valley and landed as high on the other side, and at 0.05 it landed exactly at the bottom. A rate of 0.15 would have landed higher than it started, with a loss of 4: the overshoot of the widget above.</p>
+      <p>The smaller rate, 0.05, reaches a loss of 0. The slopes were the same both times; only the learning rate differed. At 0.1 the step jumped across the valley and landed as high on the other side, and at 0.05 it landed exactly at the bottom. A rate of 0.15 would have landed higher than it started, with a loss of 4, as in the experiment with two parameters.</p>
     </details>
   </section>
-
-  <h2>Build it</h2>
-  <p>The engine below is what trains the model in this course. It needs one more word.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p>A <dfn>tensor</dfn> is a block of numbers handled as one object: a single number, a list of numbers, or a table of them.</p>
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>Training looks for values of the <a class="term" href="glossary.html#parameter">parameters</a> that make the loss small.</li>
+      <li>The <a class="term" href="glossary.html#slope">slope</a> of the loss for a parameter tells in which direction the loss rises and how quickly. The list of all slopes is the <a class="term" href="glossary.html#gradient">gradient</a>.</li>
+      <li><a class="term" href="glossary.html#gradient-descent">Gradient descent</a> repeats one step: new weight = weight − <a class="term" href="glossary.html#learning-rate">learning rate</a> × slope. If the learning rate is too large, the loss grows.</li>
+      <li><a class="term" href="glossary.html#backpropagation">Backpropagation</a> calculates all the slopes with one forward and one backward pass, because the slopes of successive operations multiply.</li>
+    </ul>
   </div>
-  <p>A model's parameters are stored as a few large tensors, not as 345,504 separate variables. In the code, a <code>Tensor</code> holds its numbers, remembers which tensors it was computed from, and carries a small function that knows how to pass a slope back to them. The slope it has received so far is stored in <code>grad</code>, short for gradient.</p>
-  <pre class="code" data-src="engine.py#tensor">class Tensor:
+  <div class="note">
+    <h3>The program</h3>
+    <p>A <dfn>tensor</dfn> is a block of numbers: a single number, a list or a table. The parameters of a model are stored in a few large tensors. A <code>Tensor</code> in the program holds its numbers, the tensors from which it was calculated, and a function that passes the slope back to them. The slope is stored in <code>grad</code>.</p>
+<pre class="code" data-src="engine.py#tensor">class Tensor:
     dtype = np.float32          # switch to float64 for gradient checking
 
     def __init__(self, data, parents=()):
@@ -197,7 +176,8 @@
             if t._backward is not None:
                 t._backward(t.grad)            # hand the output's gradient to the op</pre>
   <p class="src">From <code>code/engine.py</code>. <code>backward()</code> is the right-to-left walk of the widget, for any graph.</p>
-  <pre class="code" data-src="engine.py#ops">def __add__(self, other):
+    <p>The next part contains the rules for addition, multiplication and matrix multiplication. The file has a dozen more of this kind.</p>
+<pre class="code" data-src="engine.py#ops">def __add__(self, other):
     other = other if isinstance(other, Tensor) else Tensor(other)
     out = Tensor(self.data + other.data, (self, other))
     def _backward(g):        # d(a+b)/da = 1, d(a+b)/db = 1
@@ -227,8 +207,8 @@ def __matmul__(self, other):
     out._backward = _backward
     return out</pre>
   <p class="src">The local rules for addition and multiplication, the two of the by-hand example, and for matrix multiplication, which multiplies and adds whole tables of numbers at once and is used from chapter 4 on. The file has a dozen more, all this short.</p>
-  <p>How do you know a backward rule is right? You measure the slope the slow way, by nudging one number and rerunning, and compare.</p>
-  <pre class="code" data-src="ch03_gradient_descent.py#gradcheck">rng = np.random.default_rng(0)
+    <p>A rule can be tested by changing one number a little and measuring the slope directly. In this test on a small model the two results agree to eight decimal places.</p>
+<pre class="code" data-src="ch03_gradient_descent.py#gradcheck">rng = np.random.default_rng(0)
 model = GPT(vocab_size=11, block_size=8, n_layer=2, n_head=2, d_model=8)
 x, y = rng.integers(0, 11, (3, 8)), rng.integers(0, 11, (3, 8))
 _, loss = model.forward(x, y)
@@ -245,34 +225,18 @@ for name, p in model.p.items():
     worst = max(worst, abs(numeric - p.grad[i]))
 print(f'gradient check on a 2-layer GPT: worst |numeric - backprop| = {worst:.2e}')
 assert worst &lt; 1e-6</pre>
-  <p class="src">From <code>code/ch03_gradient_descent.py</code>. The check runs on a small copy of the model that chapter 6 builds, called <code>GPT</code> in the code. The two methods agree to nine decimal places.</p>
-
+  <p class="src">From <code>code/ch03_gradient_descent.py</code>. The check runs on a small copy of the model that chapter 6 builds, called <code>GPT</code> in the code. The two methods agree to eight decimal places.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The bowl is a best case.</strong> A line's loss landscape has a single valley. The landscape of a large model does not, and nothing guarantees that rolling downhill finds the lowest point. In practice, for large models, it finds points that are good enough, and why that works so reliably is still an active research question.</p>
-    <p><strong>The slope is measured on a sample.</strong> Real training does not compute the loss on all of its text at every step. It takes a small random sample of it, called a batch, and chapter 7 does exactly that. The gradient is exact for that sample and a noisy estimate for the whole text. This is why the method is often called stochastic gradient descent: stochastic means "involving chance".</p>
-    <p><strong>Slopes without nudging.</strong> The by-hand examples used two facts without proof: the slope of a square is twice the number, and the slope of a product is the other factor. These come from calculus, where a slope is called a derivative. Every rule in the engine is a fact of this kind, and the check above tests each one against a real nudge.</p>
-    <p><strong>A bug worth knowing.</strong> In the first version of this engine each operation's backward function held a reference to its own output. Python could not free such cycles promptly, memory grew with every step, and training was killed at step 600. The fix was one line of design: hand the gradient to the function as an argument. Minimal code is not automatically correct code.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The loss of a line has one valley. The loss of a large model has a more complicated shape, and the method may not reach its lowest point. In practice it finds values that work well, and the reasons are still being studied.</p>
+    <p>A training step of a large model uses a small random part of the text, a batch. The slopes are then estimates for the whole text, and the method is called stochastic gradient descent. Chapter 7 shows it.</p>
+    <p>The slope of a square is twice the number, and the slope of a product is the other factor. Both rules come from calculus, where a slope is called a derivative.</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A model is a formula with adjustable numbers, its <a class="term" href="glossary.html#parameter">parameters</a> or weights. Training means finding values for them that make the loss low.</li>
-      <li>The <a class="term" href="glossary.html#slope">slope</a> of the loss for a parameter says which way to move it and how much it matters. The list of all slopes is the <a class="term" href="glossary.html#gradient">gradient</a>.</li>
-      <li><a class="term" href="glossary.html#gradient-descent">Gradient descent</a> repeats one step: each weight ← weight − <a class="term" href="glossary.html#learning-rate">learning rate</a> × slope. By hand, two steps took a loss from 16 to 0.03.</li>
-      <li>A learning rate that is too large makes every step overshoot, and the loss grows instead of falling.</li>
-      <li><a class="term" href="glossary.html#backpropagation">Backpropagation</a> gets every slope from one forward pass and one backward pass, by multiplying slopes along the chain of operations.</li>
-    </ul>
-  </div>
-
-  <div class="stick" data-draw="fig-downhill" data-explain="slope,gradient,gradient-descent,learning-rate,backpropagation"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>The slope of the loss for a parameter is +4. Should the parameter go up or down, and by how much with a learning rate of 0.1?</summary><p>Down. A positive slope means that raising the parameter raises the loss, so the step goes the other way: the parameter changes by −0.1 × 4 = −0.4.</p></details>
-  <details class="check"><summary>In the first widget, why does a learning rate of 0.33 make the loss grow?</summary><p>Across the steep direction of the valley, each step overshoots the bottom by more than the distance it started from. The error in that direction is multiplied by a factor larger than 1 at every step, so it grows without limit.</p></details>
-  <details class="check"><summary>The engine adds gradients arriving at the same tensor. When does one tensor receive several?</summary><p>Whenever its value is used more than once. In <i>L = w × w</i>, the same <i>w</i> enters the multiplication twice, and each use sends back a slope of <i>w</i>: the total is 2<i>w</i>. The model of chapter 6 reuses values in many places, and each use contributes a slope. The slopes add.</p></details>
-  <details class="check"><summary>How many forward passes would the brute-force method need for one step of our model?</summary><p>Two per parameter with the symmetric nudge used in the check: 691,008. Backpropagation needs one forward and one backward pass.</p></details>
+  <details class="check"><summary>The slope of the loss for a parameter is +4, and the learning rate is 0.1. How does the parameter change?</summary><p>It goes down by 0.1 × 4 = 0.4, because a positive slope means that the loss rises with the parameter.</p></details>
+  <details class="check"><summary>Why does the loss grow with a learning rate of 0.33?</summary><p>In the steep direction of the valley each step passes the lowest point and ends farther from it than it started.</p></details>
+  <details class="check"><summary>In L = w × w the same w is used twice. What is its slope?</summary><p>Each use sends back a slope of w, and the two are added: 2w. The model of chapter 6 uses many values several times, and their slopes are added in the same way.</p></details>
+  <details class="check"><summary>How many runs of the model would one step need without backpropagation?</summary><p>The check in the program below changes each parameter once up and once down. For all parameters this would be 691,008 runs.</p></details>
 </main>
 
 <script src="assets/glossary.js"></script>

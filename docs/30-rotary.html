@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Positions that turn | microAI</title>
+<title>Rotary positions | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="Rotary positions: attention that depends on how far apart two tokens are, trained and compared with the table of chapter 4.">
+<meta name="description" content="How attention can use the distance between two tokens, and what happens with longer texts than in training.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/30-rotary.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Positions that turn · microAI">
-<meta property="og:description" content="Rotary positions: attention that depends on how far apart two tokens are, trained and compared with the table of chapter 4.">
+<meta property="og:title" content="Rotary positions · microAI">
+<meta property="og:description" content="How attention can use the distance between two tokens, and what happens with longer texts than in training.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/30-rotary.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/30.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Positions that turn · microAI">
+<meta property="og:image:alt" content="Rotary positions · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
@@ -24,7 +24,7 @@
 <body data-ch="30">
 <main>
   <p class="where">Chapter 30</p>
-  <h1>Positions that turn</h1>
+  <h1>Rotary positions</h1>
   <p class="question">Chapter 4 gave every position its own learned vector. Current models have no such table. How do they know where a token is?</p>
 
   <p>The transformer you built in chapters 4 to 6 is the design of 2017, and most of it is still what runs today. A few parts have been replaced since, quietly, in almost every model. This chapter rebuilds the one that changed most: how a model is told the order of its tokens.</p>
