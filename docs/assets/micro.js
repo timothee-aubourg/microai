@@ -852,6 +852,37 @@
     window.addEventListener('resize', fit); fit();
     return stepify(main, o);
   }
+  /* ---------- the glossary: a list of terms; a tap opens the definition ---------- */
+  M.glossary = function (dl, T) {
+    const terms = Array.from(dl.querySelectorAll('dt')), plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const text = terms.map((dt) => plain(dt.textContent + ' ' + dt.nextElementSibling.textContent)), name = terms.map((dt) => plain(dt.textContent));
+    const open = (dt, on) => { dt.setAttribute('aria-expanded', String(on)); dt.nextElementSibling.hidden = !on; };
+    const letter = (n) => { const c = n.replace(/^[^a-z0-9]+/, '').charAt(0); return /[a-z]/.test(c) ? c.toUpperCase() : '1'; };
+    const q = M.el('input', { type: 'text', inputmode: 'search', id: 'q', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+    const say = M.el('p', { class: 'readout', 'aria-live': 'polite' }), bar = M.el('nav', { class: 'letters', 'aria-label': T('Letters', 'Lettres') });
+    dl.parentNode.insertBefore(M.el('div', { class: 'search', role: 'search' }, M.el('label', { for: 'q', text: T('Search for a term', 'Chercher un terme') }), q, say), dl);
+    dl.parentNode.insertBefore(bar, dl);
+    let last = '';
+    terms.forEach((dt, i) => {
+      const c = letter(name[i]);
+      if (c !== last) { last = c; const h = dt; bar.appendChild(M.el('button', { type: 'button', text: c === '1' ? '0–9' : c, onclick: () => h.scrollIntoView({ block: 'start', behavior: M.reduced() ? 'auto' : 'smooth' }) })); }
+      dt.tabIndex = 0; dt.setAttribute('role', 'button'); open(dt, false);
+      const flip = () => open(dt, dt.getAttribute('aria-expanded') !== 'true');
+      dt.addEventListener('click', flip);
+      dt.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    });
+    function filter() {                                 // terms with the word in their name; if there are none, in the definition
+      const w = plain(q.value).split(/\s+/).filter(Boolean), has = (s) => w.every((x) => s.indexOf(x) >= 0);
+      let hit = terms.map((dt, i) => has(name[i])); if (!hit.some(Boolean)) hit = terms.map((dt, i) => has(text[i]));
+      const n = hit.filter(Boolean).length;
+      terms.forEach((dt, i) => { dt.hidden = !hit[i]; open(dt, hit[i] && w.length > 0 && n <= 6); });
+      bar.hidden = w.length > 0; say.textContent = n + ' ' + (n === 1 ? T('term', 'terme') : T('terms', 'termes'));
+    }
+    q.addEventListener('input', filter); filter();
+    const go = () => { const t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t && terms.indexOf(t) >= 0) { if (q.value) { q.value = ''; filter(); } open(t, true); setTimeout(() => t.scrollIntoView(), 60); } };
+    window.addEventListener('hashchange', go); go();
+  };
+
   /* ---------- one step at a time ----------
      A chapter is read in steps, one idea with its picture on each. The bar at the bottom says which step this is
      and where the next one leads. The place is kept in this browser, so the contents page can offer to go on. */
@@ -998,6 +1029,7 @@
       const list = M.$('.stage') ? null : form(main, { t: T, ch: ch, mark: (k) => { if (names) fill(names, k); }, last: ch === M.chapters.length ? 'Finish' : '', keep: L && L.keep, ask: L && [L.q, L.why], prev: prev, next: next || ['index.html', 'All chapters'] });
       if (list) { names = list.map((x, i) => ['#' + (i ? 'step-' + (i + 1) : 'start'), x]); fill(names, Math.max(0, (M.place()[ch] || [0, 1])[1] - 1)); }
     }
+    if (!ch && main && main.classList.contains('steps')) form(main, { t: T, ch: 0, last: 'Contents', next: ['index.html', 'All chapters'] });   // a page that is not a chapter
     codeCells();                                       // reads the plain text of each listing, so it runs before the colouring
     document.querySelectorAll('pre.code').forEach((p) => { if (p.getAttribute('data-lang') !== 'text') highlight(p); });
     figures(); phoneFigures();
@@ -1119,55 +1151,44 @@
      Each node: key, name, layer, what it is, when you need it, its chapters (the first is the one to start with),
      and what the course does not cover yet. A chapter may sit on more than one node. */
   M.layers = [
-    ['agent', 'The agent', 'The program around the model: it runs the loop, the tools and the rules.'],
-    ['model', 'The model', 'A function from the text so far to a probability for each next token.'],
-    ['making', 'Making and running it', 'How the model gets its weights, and the machine it runs on.']
+    ['agent', 'The agent', 'a program around the model'],
+    ['model', 'The model', 'it predicts the next token'],
+    ['making', 'Training and running', 'how a model gets its weights, and the computer it runs on']
   ];
   M.map = [
-    { key: 'loop', name: 'The loop', layer: 'agent', what: 'The model writes a request, the harness runs it, the result goes back into the text, and the model is called again.',
-      need: 'Always. This is what turns a text predictor into an agent.', ch: [15, 11, 19, 34], gaps: [] },
-    { key: 'tools', name: 'Tools', layer: 'agent', what: 'The actions the model may ask for, described as text, and the format its requests must take.',
-      need: 'When the agent has to act on something: files, a calculator, an API.', ch: [11, 13, 37, 38],
-      gaps: ['Measuring how the wording of a description or an error changes what an agent calls', 'Using a browser or a screen'] },
-    { key: 'context', name: 'Context', layer: 'agent', what: 'Everything the model can see at one step. It is a budget: every token in it costs room and time at every step.',
-      need: 'As soon as tasks take more than a few steps, or the window fills up.', ch: [16, 49, 38, 32],
-      gaps: ['Prompts tuned by a program instead of by hand', 'A full-size system prompt, taken apart line by line'] },
-    { key: 'knowledge', name: 'Retrieval and memory', layer: 'agent', what: 'Knowledge kept outside the window and brought in when needed: search over documents, notes the agent keeps.',
-      need: 'When the agent must know facts the model was not trained on, or remember across sessions.', ch: [11, 42, 16],
-      gaps: ['Notes written by the model itself (here the harness writes them)', 'Embedding search at scale'] },
-    { key: 'control', name: 'Control', layer: 'agent', what: 'Getting a job of many steps done: a plan or one step at a time, checks, retries when a step fails, and room to think.',
-      need: 'When a task takes more than one step, when a step can fail, or when one pass is not reliable enough.', ch: [39, 40, 25, 21, 13],
-      gaps: ['Re-planning when a result changes what should come next', 'Planning learned by reinforcement rather than from examples'] },
-    { key: 'composition', name: 'Workflows and several agents', layer: 'agent', what: 'Fixed paths written in code, routing between them, and jobs split between a lead and helpers with their own contexts.',
-      need: 'When you decide how much of the path the model chooses, or one context cannot hold the whole job.', ch: [41, 32, 34],
-      gaps: ['A lead that is itself a model and plans the split'] },
-    { key: 'always', name: 'Always on', layer: 'agent', what: 'An agent that sleeps until an event or a timer wakes it, works unattended within set permissions, and sends only what is worth sending.',
-      need: 'When the agent should act without being asked: answer at night, follow up tomorrow, watch something for you.', ch: [44, 45, 46, 47, 48],
-      gaps: ['Several workers and many people: queues at scale', 'Judging what matters, learned instead of labelled'] },
-    { key: 'safety', name: 'Safety', layer: 'agent', what: 'Text the agent reads can give it orders. Bound what it can do: gates, sandboxes, a guard model, attacks you run yourself.',
-      need: 'Before the agent reads anything you did not write, or can do anything you cannot undo.', ch: [17, 43, 47, 28, 35],
-      gaps: ['A sandbox per tool, and credentials scoped to one task'] },
-    { key: 'evaluation', name: 'Evaluation', layer: 'agent', what: 'Traces to see what happened, fixed tests to know whether a change helped, and a gate before release.',
-      need: 'Before you change anything you want to keep. Without a test, you are guessing.', ch: [14, 36],
-      gaps: ['Cost and speed per task in production', 'Judging open-ended answers'] },
-    { key: 'model', name: 'Inside the model', layer: 'model', what: 'Tokens, vectors, attention and the stack of blocks that turns the text so far into the next token.',
-      need: 'When you want to know why the agent behaves as it does, or to choose and read a model.', ch: [1, 2, 4, 5, 6, 8, 20, 30, 31, 50],
-      gaps: ['Other architectures (state-space models)', 'Models that write by denoising', 'Dictionaries of features (sparse autoencoders)'] },
-    { key: 'learning', name: 'Training and shaping', layer: 'making', what: 'Gradients and the training loop, then fine-tuning, rewards, distillation and learning from its own answers.',
-      need: 'When prompting is not enough and you want to change the model itself.', ch: [3, 7, 12, 24, 29, 33],
-      gaps: ['Reward models trained on human rankings', 'Data collection and cleaning, scaling laws'] },
-    { key: 'machine', name: 'The machine', layer: 'making', what: 'Files, quantization, memory, processors, and the tricks that make answers fast and cheap for many users.',
-      need: 'When you run a model yourself and care about memory, speed or cost.', ch: [10, 9, 18, 22, 23, 26, 27],
-      gaps: ['Several servers, routing, cost per token', 'Neural processing units'] }
+    { key: 'loop', name: 'The loop', layer: 'agent', what: 'The model writes a request, a program carries it out, and the result is added to the text. Then the model continues.',
+      need: 'Every agent has this loop.', ch: [15, 11, 19, 34] },
+    { key: 'tools', name: 'Tools', layer: 'agent', what: 'The actions that the model can ask for. Each tool has a name and a description.',
+      need: 'You need tools if the agent has to do something, for example read a file or calculate.', ch: [11, 13, 37, 38] },
+    { key: 'context', name: 'Context', layer: 'agent', what: 'All the text that the model sees at one step. Its size is limited, and every token costs time.',
+      need: 'It matters as soon as a task has more than a few steps.', ch: [16, 49, 38, 32] },
+    { key: 'knowledge', name: 'Search and memory', layer: 'agent', what: 'Knowledge outside the context. The agent searches documents or reads its own notes when it needs them.',
+      need: 'You need it if the agent has to know facts that the model has not learned, or remember something for the next session.', ch: [11, 42, 16] },
+    { key: 'control', name: 'Tasks with many steps', layer: 'agent', what: 'A plan, checks of the results, and a new attempt if a step fails.',
+      need: 'You need it if a task has several steps or a step can fail.', ch: [39, 40, 25, 21, 13] },
+    { key: 'composition', name: 'Workflows and several agents', layer: 'agent', what: 'Some steps are fixed in code. Parts of a large task can go to other agents, each with its own context.',
+      need: 'You need it if a task is too large for one context, or if its path is known before.', ch: [41, 32, 34] },
+    { key: 'always', name: 'Agents that run all the time', layer: 'agent', what: 'A message or a timer starts the agent. It works within its permissions and sends only what is useful.',
+      need: 'You need it if the agent has to act without being asked.', ch: [44, 45, 46, 47, 48] },
+    { key: 'safety', name: 'Safety', layer: 'agent', what: 'Limits for what the agent can do, approval by a person, and attacks as a test.',
+      need: 'You need it before the agent reads texts from others or does something that cannot be undone.', ch: [17, 43, 47, 28, 35] },
+    { key: 'evaluation', name: 'Evaluation', layer: 'agent', what: 'A record of each run, and fixed tests that show whether a change was an improvement.',
+      need: 'You need it before you change anything.', ch: [14, 36] },
+    { key: 'model', name: 'Inside the model', layer: 'model', what: 'Tokens, vectors, attention, and the blocks that calculate the next token.',
+      need: 'Read this if you want to understand why a model behaves as it does.', ch: [1, 2, 4, 5, 6, 8, 20, 30, 31, 50] },
+    { key: 'learning', name: 'Training', layer: 'making', what: 'How the weights are found, and how a finished model is changed with examples and rewards.',
+      need: 'You need it if a better prompt is not enough.', ch: [3, 7, 12, 24, 29, 33] },
+    { key: 'machine', name: 'The computer', layer: 'making', what: 'Memory, processors, smaller weights, and methods that make a model faster.',
+      need: 'You need it if you run a model yourself.', ch: [10, 9, 18, 22, 23, 26, 27] }
   ];
   M.mapOf = (ch) => M.map.filter((n) => n.ch.indexOf(ch) >= 0);
   /* Three ways through the course. The chapters stay as they are; a path is an order to read them in. */
   M.paths = [
-    { key: 'build', name: 'Build an agent', who: 'You want a working agent and to know why it fails. The model stays a black box until you ask why.',
+    { key: 'build', name: 'Build an agent', who: 'For people who write software with a model.',
       ch: [15, 11, 13, 37, 16, 49, 38, 14, 39, 40, 41, 42, 25, 32, 17, 43, 28, 35, 36, 44, 45, 46, 47, 48, 19] },
-    { key: 'understand', name: 'Understand the model', who: 'You want to know what happens between the text going in and the next token coming out, and how it learns.',
+    { key: 'understand', name: 'Understand the model', who: 'For people who want to know how a model works and how it learns.',
       ch: [1, 2, 3, 4, 5, 6, 7, 8, 21, 24, 20, 30, 31, 50] },
-    { key: 'run', name: 'Run it yourself', who: 'You want a model on your own machine, fast enough and small enough, and to know what limits it.',
+    { key: 'run', name: 'Run a model yourself', who: 'For people who want to use a model on their own computer.',
       ch: [10, 9, 18, 22, 23, 26, 27, 12, 29] }
   ];
   /* Where the course is published, for links that are shared. Written by tools/build_site.py. */
