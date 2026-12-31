@@ -25,27 +25,11 @@
 <main>
   <p class="where">Chapter 14</p>
   <h1>Evaluation</h1>
-  <p class="question">The agent gave a wrong answer. Was it the model, the search, the tool, or your loop? And after you change something, how do you know it got better?</p>
-
-  <p>The agent of chapter 11 hands back one string. When the string is wrong, the fault can sit in several places. The model may have picked the wrong tool. It may have picked the right tool and written bad arguments. The tool may have failed. The search may have returned the wrong passage, and the model answered faithfully from it. The loop may have hit its step limit. From the final string alone these all look the same.</p>
-  <p>A second problem follows the first. You find a fault and fix it, perhaps by rewording the system prompt. The example that failed now works. Did anything else break? A model's behaviour is not local: a sentence added for one case shifts the probabilities in every other case.</p>
-  <p>Both problems have the same answer, and it is not clever. Write down everything the agent does. Then ask it the same questions every time, and count.</p>
-
-  <h2>Write everything down</h2>
-  <p>Wrap each call to the model and each call to a tool so that it notes four things: what went in, what came out, how long it took, and whether it failed.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>span</dfn> is the note of one call: its input, its output, its duration, and whether it failed.</p>
-    <p>A <dfn>trace</dfn> is the list of the spans of one run, with the record of which call started which.</p>
-  </div>
-  <h3>By hand: the trace of one question</h3>
-  <p>Take the question of chapter 11, "What is 17% of 2,340?", answered correctly. Its trace has three spans:</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Span</th><th>What went in</th><th>What came out</th></tr>
-    <tr><td>model</td><td>the instructions and the question</td><td>a request: <code>calculator("0.17 * 2340")</code></td></tr>
-    <tr><td>tool: calculator</td><td class="mono">0.17 * 2340</td><td class="mono">397.8</td></tr>
-    <tr><td>model</td><td>everything above, plus the result</td><td>17% of 2,340 is 397.8.</td></tr>
-  </table></div>
-  <figure class="fig" id="fig-trace">
+  <p>When an agent gives a wrong answer, the final text does not show where the error happened. The model may have chosen the wrong tool, the tool may have failed, or the search may have found the wrong passage. This chapter records every step of a run, tests the agent on a fixed list of tasks, and calculates how far the result can be trusted.</p>
+  
+  <h2>A trace records every call</h2>
+  <p>For each call to the model or to a tool, the program notes the input, the output, the duration and any error. Such a note is called a <dfn>span</dfn>. All spans of one run form a <dfn>trace</dfn>.</p>
+  <figure data-squeeze="0.53" class="fig" id="fig-trace">
     <svg viewBox="0 0 760 190" role="img" aria-labelledby="f14a">
       <title id="f14a">A trace drawn along a line of time. One long bar is the whole run. Under it, three shorter bars in a row are its spans: a call to the model, a call to the calculator, and a second call to the model.</title>
       <g class="t-small">
@@ -56,41 +40,34 @@
       <line x1="40" y1="160" x2="720" y2="160" class="ln"/><text x="720" y="180" text-anchor="end" class="t-muted">time</text>
       </g>
     </svg>
-    <figcaption><b>A trace is spans in order.</b> With a real model the model spans take seconds and the tool spans milliseconds.</figcaption>
+    <figcaption><b>The trace of one question.</b> Calls to a real model take seconds, and tools take milliseconds.</figcaption>
   </figure>
-  <p>The final answer is only the last cell. The trace also shows what the model asked for, what the tool was given, and what it returned. When the answer is wrong, one of these cells is where it went wrong.</p>
-  <p>The code that takes these notes, the tracer, is about twenty lines here, and it does not edit the agent. The loop of chapter 11 calls <code>chat</code> and looks tools up in a table. The tracer swaps both for versions that do the same work and take notes, runs the loop, and puts the originals back.</p>
-  <p>Below are nine questions put to that agent, with the trace of each run.</p>
-
+  <p>The table shows the trace of the question from chapter 11. If the answer is wrong, the error can be found in one of these cells.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Span</th><th>What went in</th><th>What came out</th></tr>
+    <tr><td>model</td><td>the instructions and the question</td><td>a request: <code>calculator("0.17 * 2340")</code></td></tr>
+    <tr><td>tool: calculator</td><td class="mono">0.17 * 2340</td><td class="mono">397.8</td></tr>
+    <tr><td>model</td><td>everything above, plus the result</td><td>17% of 2,340 is 397.8.</td></tr>
+  </table></div>
+  
+  <h2>Nine tasks and their traces</h2>
+  <p>The agent of chapter 11 was given nine tasks. Six were solved. Open the three marked ✗ and look for the span where the error happened.</p>
+  <p>In the first, the model lost a bracket in the arguments. In the second, it asked for the search instead of the calculator. In the third, it stopped after half of the question. The final answers alone would not show these causes.</p>
+  <p>The model in this example is a small substitute that chooses tools by fixed rules. The score describes these rules and no real model.</p>
   <section class="bench" id="w-trace">
-    <h3>Nine tasks, nine traces</h3>
-    <p class="try"><b>Try this.</b> Open each of the three tasks marked ✗. Before reading the final answer, find the span where the run went wrong. Tap a span to see exactly what went in and what came out.</p>
+    <h3>Nine tasks and their traces</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> Six of nine pass. The three that fail do so for three different reasons. In <i>(3 + 4) * 12</i> the model span shows the arguments it wrote: <code>3 + 4) * 12</code>, with the opening bracket lost. The calculator span after it is marked as failed. In <i>17% of 2340</i> the first model span asks for the search tool: the wrong tool. In the last task the model calls the calculator, reports the result and stops, with half the question unanswered. Bad arguments, wrong tool, half the job. The final answers alone would not have told you which.</p>
-  <p>Look also at the input of each model span. The second call of a run receives everything the first one did, plus the request and the tool's result. After a search, the input grows from under 200 characters to about 1,400. This is the context budget of chapter 11, measured.</p>
-
-  <h2>Ask the same questions every time</h2>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>An <dfn>evaluation</dfn> is three things: a fixed list of tasks, a grader, and a count of how many tasks pass.</p>
-    <p>A <dfn>grader</dfn> is code that decides pass or fail for one run, without a person looking.</p>
-  </div>
-  <p>You run the evaluation before a change and after, and compare.</p>
-  <p>The tasks should come from your own use. The nine here are small on purpose. The grader makes two kinds of check.</p>
-  <p><strong>Checks on the answer.</strong> Does the final text contain the right number, or one of the expected words? This is what the user cares about.</p>
-  <p><strong>Checks on the path.</strong> Did the calculator run, and without an error? Did a search result contain the passage that holds the answer? These read the trace, not the answer. They matter for two reasons. An answer can be right for a bad reason: a model that multiplies in its head will be right on small numbers and wrong on large ones, and only the missing calculator call shows it. And a path check says <em>where</em> a failure is. "The right passage was never retrieved" sends you to the search. "It was retrieved and the answer is still wrong" sends you to the prompt or the model.</p>
-  <p>A task passes when all its checks pass. Here that gives 6 of 9.</p>
-
-  <h2>How far to trust a score</h2>
-  <p>Six of nine is 67%. Suppose you add three sentences to the system prompt and get seven of nine, 78%. Is the agent better?</p>
-  <p>Think of each task as a coin that lands "pass" with some unknown probability. An evaluation flips <i>n</i> such coins and reports the fraction of passes. Flip again, with new tasks of the same kind or with the same tasks and a model that samples, and the fraction comes out different.</p>
-  <div class="def"><span class="kind">Definition</span>
-    <p>The <dfn>standard error</dfn> of a score is the typical size of the difference between that score and the one you would get from another run of the same kind.</p>
-  </div>
-  <div class="eq">standard error = &radic;( <i>p</i> (1 &minus; <i>p</i>) / <i>n</i> )</div>
-  <p>where <i>p</i> is the pass rate and <i>n</i> the number of runs. About two scores in three land within one standard error of the truth, and nearly all within two.</p>
-  <h3>By hand: six of nine</h3>
-  <p>The pass rate is 6 / 9 = 0.67, so 1 − <i>p</i> is 0.33. Their product is 0.22. Divided by 9 it is 0.025, and the square root of that is 0.16. The score is 67%, give or take 16 points. Seven of nine, 78%, is well inside that range.</p>
+  
+  <h2>An evaluation repeats the same tasks</h2>
+  <p>A change to the prompt that repairs one case can harm others. An <dfn>evaluation</dfn> therefore runs a fixed list of tasks before and after each change and counts how many are solved. The program that decides whether a task is solved is called the <dfn>grader</dfn>.</p>
+  <p>Our grader makes two kinds of check. A task is solved if all its checks succeed.</p>
+  <table class="mini"><tr><th>Check</th><th>Example</th><th>What it finds</th></tr><tr><td>of the answer</td><td>the text contains 397.8</td><td>wrong results</td></tr><tr><td>of the steps</td><td>the calculator ran without an error</td><td>right results obtained in an unreliable way, and the place of an error</td></tr></table>
+  <p>For example, a model may calculate small products correctly without the calculator and fail with large ones. Only the check of the steps finds this.</p>
+  
+  <h2>The score depends on chance</h2>
+  <p>The agent solved six of nine tasks, or 67 %. With nine other tasks of the same kind it might have solved five or eight. The <dfn>standard error</dfn> describes the typical size of this variation. For a pass rate p and n tasks it is</p>
+  <div class="eq">standard error = √( <i>p</i> (1 − <i>p</i>) / <i>n</i> )</div>
+  <p>For six of nine this is √(0.67 × 0.33 / 9) = 0.16, or 16 percentage points. About two scores in three lie within one standard error of the true rate, and nearly all lie within two. Seven of nine is therefore no clear improvement over six of nine.</p>
   <div class="scroll"><table class="mini">
     <tr><th>Runs</th><th>Standard error at a 70% pass rate</th></tr>
     <tr><td class="mono">9</td><td class="mono">&plusmn; 15 points</td></tr>
@@ -98,21 +75,77 @@
     <tr><td class="mono">100</td><td class="mono">&plusmn; 4.6 points</td></tr>
     <tr><td class="mono">400</td><td class="mono">&plusmn; 2.3 points</td></tr>
   </table></div>
-  <p>With nine tasks the score moves by about fifteen points each way from one run to another. Six of nine and seven of nine are the same result. The square root also sets the price of precision: to halve the uncertainty you need four times the tasks.</p>
-
+  <p>To halve the standard error, four times as many tasks are needed.</p>
+  
+  <h2>Small evaluations cannot rank similar systems</h2>
+  <p>In the experiment, system B is really better than system A. Both are tested 400 times with new tasks each time. With 20 tasks and a true gain of 5 points, B has the higher score in only about 58 % of the comparisons.</p>
+  <p>Raise the number of tasks to 100 and then to 400: the share rises to about 75 % and 93 %. Then set the gain to 0, with 20 tasks. The scores still differ in most comparisons, although the systems are equal.</p>
+  <p>A small evaluation finds large errors quickly. To compare two similar versions, use many tasks, or look at which tasks changed from solved to not solved.</p>
   <section class="bench" id="w-noise">
-    <h3>Two systems, many evaluations</h3>
-    <p class="try"><b>Try this.</b> System B is truly better than system A by the amount you choose. Each is evaluated 400 times on fresh tasks. Start with 20 tasks and a 5-point improvement, and read how often the better system comes out ahead. Raise the tasks to 100, then 400. Last, go back to 20 tasks and set the gain to 0.</p>
+    <h3>400 comparisons of two systems</h3>
   </section>
-
-  <p><strong>What you should have seen.</strong> With 20 tasks the standard error is 10.2 points, and the better system scored higher in about 58% of the pairs, the same in 12% and lower in 31%. With 100 tasks it came out ahead in about 75%, and with 400 tasks in about 93%. With no true gain at all, one system still "beat" the other in about 45% of the pairs each way: a difference between two scores, by itself, proves nothing. The figures move by a few points each time, because the simulation draws new tasks.</p>
-  <p>Worked out exactly for 20 tasks, a system that is truly five points better (75% against 70%) scores higher only 57% of the time. It ties 13% of the time and scores <em>lower</em> 30% of the time. At 400 tasks it scores higher 94% of the time. Small evaluations are still worth having, because they catch large breakages at once. They cannot rank two close versions.</p>
-
+  
+  <h2>The same task can succeed once and fail once</h2>
+  <p>A model that samples its answers can solve a task in one run and fail in the next. One run of a task is called a <dfn>trial</dfn>. With k trials for each task, two questions can be asked: on how many tasks does at least one trial succeed, called <dfn>pass@k</dfn>, and on how many do all succeed, called <dfn>pass^k</dfn>?</p>
+  <figure data-squeeze="0.53" class="fig" id="fig-trials">
+    <svg viewBox="0 0 760 262" role="img" aria-labelledby="f14t">
+      <title id="f14t">A chart of 300 tasks, each run up to ten times. Both curves start at 43 percent for one trial. The share of tasks with at least one pass rises to 86 percent at three trials and 100 percent at nine. The share of tasks where every trial passes falls to 10 percent at three trials and to zero at seven.</title>
+      <line x1="70" y1="210" x2="720" y2="210" class="ln-dash"/><text x="62" y="214" text-anchor="end" class="t-small t-muted">0%</text><line x1="70" y1="120" x2="720" y2="120" class="ln-dash"/><text x="62" y="124" text-anchor="end" class="t-small t-muted">50%</text><line x1="70" y1="30" x2="720" y2="30" class="ln-dash"/><text x="62" y="34" text-anchor="end" class="t-small t-muted">100%</text>
+      <polyline points="70,132.6 142,78.0 214,54.6 287,43.2 359,37.2 431,34.2 503,31.2 576,31.2 648,30.0 720,30.0" class="ln-pig2"/><polyline points="70,132.6 142,176.4 214,191.4 287,200.4 359,204.0 431,207.6 503,210.0 576,210.0 648,210.0 720,210.0" class="ln-pig4"/>
+      <circle cx="70" cy="132.6" r="3.5" class="bar-pig2"/><circle cx="70" cy="132.6" r="3.5" class="bar-pig4"/><circle cx="142" cy="78.0" r="3.5" class="bar-pig2"/><circle cx="142" cy="176.4" r="3.5" class="bar-pig4"/><circle cx="214" cy="54.6" r="3.5" class="bar-pig2"/><circle cx="214" cy="191.4" r="3.5" class="bar-pig4"/><circle cx="287" cy="43.2" r="3.5" class="bar-pig2"/><circle cx="287" cy="200.4" r="3.5" class="bar-pig4"/><circle cx="359" cy="37.2" r="3.5" class="bar-pig2"/><circle cx="359" cy="204.0" r="3.5" class="bar-pig4"/><circle cx="431" cy="34.2" r="3.5" class="bar-pig2"/><circle cx="431" cy="207.6" r="3.5" class="bar-pig4"/><circle cx="503" cy="31.2" r="3.5" class="bar-pig2"/><circle cx="503" cy="210.0" r="3.5" class="bar-pig4"/><circle cx="576" cy="31.2" r="3.5" class="bar-pig2"/><circle cx="576" cy="210.0" r="3.5" class="bar-pig4"/><circle cx="648" cy="30.0" r="3.5" class="bar-pig2"/><circle cx="648" cy="210.0" r="3.5" class="bar-pig4"/><circle cx="720" cy="30.0" r="3.5" class="bar-pig2"/><circle cx="720" cy="210.0" r="3.5" class="bar-pig4"/>
+      <text x="70" y="230" text-anchor="middle" class="t-small t-muted">1</text><text x="142" y="230" text-anchor="middle" class="t-small t-muted">2</text><text x="214" y="230" text-anchor="middle" class="t-small t-muted">3</text><text x="287" y="230" text-anchor="middle" class="t-small t-muted">4</text><text x="359" y="230" text-anchor="middle" class="t-small t-muted">5</text><text x="431" y="230" text-anchor="middle" class="t-small t-muted">6</text><text x="503" y="230" text-anchor="middle" class="t-small t-muted">7</text><text x="576" y="230" text-anchor="middle" class="t-small t-muted">8</text><text x="648" y="230" text-anchor="middle" class="t-small t-muted">9</text><text x="720" y="230" text-anchor="middle" class="t-small t-muted">10</text>
+      <text x="395" y="252" text-anchor="middle" class="t-small t-muted">trials per task</text>
+      <text x="297" y="65" class="t-small t-pig2">at least one trial passes</text>
+      <text x="297" y="188" class="t-small t-pig4">every trial passes</text>
+      <text x="80" y="137" class="t-small">one trial: 43%</text>
+    </svg>
+    <figcaption><b>300 calculations, ten trials each.</b> The model solves a single trial about half of the time.</figcaption>
+  </figure>
+  <p>The same model has two very different results. With five trials, at least one succeeds on 96.0 % of the tasks, and all five succeed on 3.3 %.</p>
+  <details class="watch"><summary>The measured values</summary>
+  <div class="scroll"><table class="mini">
+    <tr><th>Trials per task</th><th>At least one passes</th><th>Every one passes</th></tr>
+    <tr><td class="mono">1</td><td class="mono">43.0%</td><td class="mono">43.0%</td></tr>
+    <tr><td class="mono">2</td><td class="mono">73.3%</td><td class="mono">18.7%</td></tr>
+    <tr><td class="mono">3</td><td class="mono">86.3%</td><td class="mono">10.3%</td></tr>
+    <tr><td class="mono">5</td><td class="mono">96.0%</td><td class="mono">3.3%</td></tr>
+    <tr><td class="mono">10</td><td class="mono">100.0%</td><td class="mono">0.0%</td></tr>
+  </table></div>
+  </details>
+  
+  <h2>Reliable use needs a very high rate</h2>
+  <p>If one trial succeeds with probability p, and the trials are independent, then</p>
+  <div class="eq">all <i>k</i> succeed: <i>p</i><sup><i>k</i></sup><br>at least one succeeds: 1 − (1 − <i>p</i>)<sup><i>k</i></sup></div>
+  <p>With p = 75 % and three trials, all succeed in 0.75 × 0.75 × 0.75 = 42 % of the cases. Now set p to 95 % and the trials to 10. All ten succeed in only 60 % of the cases. For 90 %, a single trial would have to succeed 99 % of the time.</p>
+  <section class="bench" id="w-trials">
+    <h3>Several trials for each task</h3>
+  </section>
+  
+  <h2>Which of the two numbers to report</h2>
+  <p>The answer depends on what happens after a failure. A result should always say which of the two it is.</p>
+  <table class="mini"><tr><th>Situation</th><th>Number to report</th></tr><tr><td>A test can recognise a failure, and the agent tries again (chapter 25).</td><td>at least one trial succeeds</td></tr><tr><td>A person receives every result and relies on it.</td><td>all trials succeed</td></tr></table>
+  
+  <h2>Programs, models and people as graders</h2>
+  <p>Our grader is a program. For answers in free text this is often not sufficient. The table compares three kinds of grader.</p>
+  <div class="scroll"><table class="mini">
+    <tr><th>Grader</th><th>Good at</th><th>Weak at</th><th>In this course</th></tr>
+    <tr><td>Code</td><td>Fast, free, the same verdict every time</td><td>Fails a right answer worded another way</td><td>This chapter, and nearly every count in the course</td></tr>
+    <tr><td>A model</td><td>Answers with no single right form</td><td>Costs a model call, and makes its own mistakes</td><td>Chapter 28 trains one and measures its misses</td></tr>
+    <tr><td>A person</td><td>The reference the other two are checked against</td><td>Slow and costly</td><td>Chapter 24: the rankings a reward is learned from</td></tr>
+  </table></div>
+  <p>If a model is used as the grader, compare its decisions with your own on a sample before you trust it.</p>
+  
+  <h2>The evaluation guides the work</h2>
+  <p>The traces show what to change, and the evaluation shows whether the change helped.</p>
+  <figure class="fig"><svg viewBox="0 0 400 250" role="img" aria-labelledby="sv-evalloop" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-evalloop">A loop of four steps: run the tasks, read the traces of the failures, name the cause, change one thing, and run the tasks again.</title><rect x="110" y="14" width="176" height="46" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--fwd)" stroke-width="1.5"/><text x="198" y="42" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">run all tasks</text><rect x="216" y="92" width="176" height="46" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="304" y="111" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">read the traces</text><text x="304" y="128" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">of the failures</text><rect x="110" y="170" width="176" height="46" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="198" y="198" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">name the cause</text><rect x="4" y="92" width="176" height="46" rx="8" fill="var(--panel)" fill-opacity="1" stroke="var(--line)" stroke-width="1.5"/><text x="92" y="120" text-anchor="middle" style="fill:var(--ink);font-size:13.5px;font-weight:600">change one thing</text><line x1="262" y1="62" x2="286.336" y2="84.5977" stroke="var(--muted)" stroke-width="2"/><path d="M290.0,88.0 L287.1,80.5 L282.4,85.6 z" fill="var(--muted)"/><line x1="290" y1="142" x2="265.664" y2="164.598" stroke="var(--muted)" stroke-width="2"/><path d="M262.0,168.0 L269.6,165.6 L264.9,160.5 z" fill="var(--muted)"/><line x1="136" y1="168" x2="111.664" y2="145.402" stroke="var(--muted)" stroke-width="2"/><path d="M108.0,142.0 L110.9,149.5 L115.6,144.4 z" fill="var(--muted)"/><line x1="108" y1="88" x2="132.336" y2="65.4023" stroke="var(--muted)" stroke-width="2"/><path d="M136.0,62.0 L128.4,64.4 L133.1,69.5 z" fill="var(--muted)"/></svg><figcaption><b>One round of work.</b> New kinds of failure from real use are added to the tasks.</figcaption></figure>
+  <p>Change one thing at a time. Keep some tasks apart and use them only at the end, because a prompt can be adjusted to the tasks it is tested on (chapter 7).</p>
+  <p>It helps to keep two lists. A <dfn>capability evaluation</dfn> contains tasks that the agent cannot yet do well, and its score should rise. A <dfn>regression evaluation</dfn> contains tasks that it does reliably. Its score should stay close to 100 %, and any fall needs an explanation.</p>
+  
   <section class="yourturn" aria-label="Your turn, by hand">
     <h3>Your turn, by hand</h3>
     <p class="need">Paper and a pencil · about 15 minutes</p>
-    <p>Two versions of an agent, A and B, ran the same ten tasks. Each run has two checks: one on the answer and one on the path (did the calculator run, without an error). Grade them, and decide what the scores tell you.</p>
-    <p class="predict"><b>Predict first.</b> B passes more tasks than A. Are ten tasks enough for the two scores alone to show that B is better? Write your guess down.</p>
+    <p>Two versions of an agent, A and B, did the same ten tasks. Each run has two checks: one of the answer and one of the steps (did the calculator run without an error?). Grade the runs and compare the two versions.</p>
+    <p class="predict"><b>Estimate first.</b> B solves more tasks than A. Are ten tasks enough to show that B is better?</p>
     <div class="scroll"><table class="mini">
       <tr><th>Task</th><th>A: answer</th><th>A: tools</th><th>B: answer</th><th>B: tools</th></tr>
       <tr><td>1</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
@@ -129,89 +162,43 @@
     <ol>
       <li>A task passes when all its checks pass. Count the passes of A and of B. How many would each get if you graded the answer alone?</li>
       <li>Compute the standard error of each score. You will need √0.024 ≈ 0.155 and √0.016 ≈ 0.126.</li>
-      <li>Compare task by task. Which tasks went from fail to pass, and which from pass to fail? What happened in the one that went backward?</li>
+      <li>Compare task by task. Which tasks changed from fail to pass, and which from pass to fail? What happened in the one that became worse?</li>
       <li>How many tasks would you need for a standard error of 5 points at a pass rate of 70%?</li>
     </ol>
     <details class="answer"><summary>Check your working</summary>
       <ol class="worked">
         <li>A passes tasks 1, 2, 5, 7, 9 and 10: 6 of 10. B passes 1, 2, 3, 4, 6, 7, 9 and 10: 8 of 10. On the answer alone, A would get 7 (task 4 counts) and B 9 (task 5 counts).</li>
         <li>A: 0.6 × 0.4 = 0.24, divided by 10 is 0.024, and the square root is 0.155. So 60%, give or take 16 points. B: 0.8 × 0.2 = 0.16, divided by 10 is 0.016, and the square root is 0.126. So 80%, give or take 13 points. The ranges, about 45 to 75 and 67 to 93, overlap: the two counts alone do not settle which is better.</li>
-        <li>From fail to pass: tasks 3, 4 and 6. From pass to fail: task 5. There B gave the right answer, but its calculator call failed or never happened: right for a bad reason. Only the path check sees it.</li>
+        <li>From fail to pass: tasks 3, 4 and 6. From pass to fail: task 5. There B gave the right answer, but the calculator failed or was not used. Only the check of the steps shows this.</li>
         <li>The standard error is √(p(1 − p)/n), so n = p(1 − p) / 0.05² = 0.7 × 0.3 / 0.0025 = 0.21 / 0.0025 = 84 tasks. This fits the table above: 100 runs give 4.6 points.</li>
       </ol>
-      <p>Your prediction: no. The two ranges overlap. Three tasks gained and one lost, each with a trace you can read, is more evidence than the two counts. And graded on answers alone, the step backward in task 5 would not show at all.</p>
+      <p>Ten tasks are not enough, because the two ranges overlap. The comparison of single tasks says more: three were gained and one was lost, and the traces show why.</p>
     </details>
   </section>
-
-  <h2>The same task, several times</h2>
-  <p>Every count so far gave each task one run. A model that samples its answer (chapter 8) can pass a task now and fail it a minute later, so one run of a task is one draw from many. For an agent this matters more than for a single answer, because an agent draws at every step.</p>
-  <div class="def"><span class="kind">Definitions</span>
-    <p>A <dfn>trial</dfn> is one attempt at one task. Running each task <i>k</i> times gives <i>k</i> trials per task.</p>
-    <p><dfn>pass@k</dfn>, read "pass at <i>k</i>", is the share of tasks on which at least one of the <i>k</i> trials passes. <dfn>pass^k</dfn>, read "pass to the <i>k</i>", is the share of tasks on which every one of the <i>k</i> trials passes.</p>
-  </div>
-  <h3>By hand: three trials at 75%</h3>
-  <p>Suppose a trial passes with probability 0.75, and trials do not depend on each other. All three pass with probability 0.75 × 0.75 × 0.75 = 0.42. All three fail with probability 0.25 × 0.25 × 0.25 = 0.016, so at least one passes with probability 1 − 0.016 = 0.98. The same agent on the same task is a 98% agent or a 42% agent. It depends on which of the two you count.</p>
-  <div class="eq">pass^<i>k</i> = <i>p</i><sup><i>k</i></sup> &nbsp;&nbsp;&nbsp; pass@<i>k</i> = 1 &minus; (1 &minus; <i>p</i>)<sup><i>k</i></sup></div>
-  <p>where <i>p</i> is the chance that one trial passes. Both formulas assume every task has the same <i>p</i>, which real tasks do not, so the next table is measured and not computed.</p>
-  <h3>Measured: 300 sums, ten trials each</h3>
-  <p>The model is the one chapter 24 starts from. It was trained on conversations as they were found, and on a sum it calls the calculator about half the time and makes up a number the other half. The script ran 300 sums ten times each: 3,000 trials, of which 1,461 passed, 48.7%.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Trials per task</th><th>At least one passes</th><th>Every one passes</th></tr>
-    <tr><td class="mono">1</td><td class="mono">43.0%</td><td class="mono">43.0%</td></tr>
-    <tr><td class="mono">2</td><td class="mono">73.3%</td><td class="mono">18.7%</td></tr>
-    <tr><td class="mono">3</td><td class="mono">86.3%</td><td class="mono">10.3%</td></tr>
-    <tr><td class="mono">5</td><td class="mono">96.0%</td><td class="mono">3.3%</td></tr>
-    <tr><td class="mono">10</td><td class="mono">100.0%</td><td class="mono">0.0%</td></tr>
-  </table></div>
-  <p class="src">Measured by <code>code/ch14_trials.py</code>. With one trial the two columns are the same number.</p>
-  <figure class="fig" id="fig-trials">
-    <svg viewBox="0 0 760 262" role="img" aria-labelledby="f14t">
-      <title id="f14t">A chart of 300 tasks, each run up to ten times. Both curves start at 43 percent for one trial. The share of tasks with at least one pass rises to 86 percent at three trials and 100 percent at nine. The share of tasks where every trial passes falls to 10 percent at three trials and to zero at seven.</title>
-      <line x1="70" y1="210" x2="720" y2="210" class="ln-dash"/><text x="62" y="214" text-anchor="end" class="t-small t-muted">0%</text><line x1="70" y1="120" x2="720" y2="120" class="ln-dash"/><text x="62" y="124" text-anchor="end" class="t-small t-muted">50%</text><line x1="70" y1="30" x2="720" y2="30" class="ln-dash"/><text x="62" y="34" text-anchor="end" class="t-small t-muted">100%</text>
-      <polyline points="70,132.6 142,78.0 214,54.6 287,43.2 359,37.2 431,34.2 503,31.2 576,31.2 648,30.0 720,30.0" class="ln-pig2"/><polyline points="70,132.6 142,176.4 214,191.4 287,200.4 359,204.0 431,207.6 503,210.0 576,210.0 648,210.0 720,210.0" class="ln-pig4"/>
-      <circle cx="70" cy="132.6" r="3.5" class="bar-pig2"/><circle cx="70" cy="132.6" r="3.5" class="bar-pig4"/><circle cx="142" cy="78.0" r="3.5" class="bar-pig2"/><circle cx="142" cy="176.4" r="3.5" class="bar-pig4"/><circle cx="214" cy="54.6" r="3.5" class="bar-pig2"/><circle cx="214" cy="191.4" r="3.5" class="bar-pig4"/><circle cx="287" cy="43.2" r="3.5" class="bar-pig2"/><circle cx="287" cy="200.4" r="3.5" class="bar-pig4"/><circle cx="359" cy="37.2" r="3.5" class="bar-pig2"/><circle cx="359" cy="204.0" r="3.5" class="bar-pig4"/><circle cx="431" cy="34.2" r="3.5" class="bar-pig2"/><circle cx="431" cy="207.6" r="3.5" class="bar-pig4"/><circle cx="503" cy="31.2" r="3.5" class="bar-pig2"/><circle cx="503" cy="210.0" r="3.5" class="bar-pig4"/><circle cx="576" cy="31.2" r="3.5" class="bar-pig2"/><circle cx="576" cy="210.0" r="3.5" class="bar-pig4"/><circle cx="648" cy="30.0" r="3.5" class="bar-pig2"/><circle cx="648" cy="210.0" r="3.5" class="bar-pig4"/><circle cx="720" cy="30.0" r="3.5" class="bar-pig2"/><circle cx="720" cy="210.0" r="3.5" class="bar-pig4"/>
-      <text x="70" y="230" text-anchor="middle" class="t-small t-muted">1</text><text x="142" y="230" text-anchor="middle" class="t-small t-muted">2</text><text x="214" y="230" text-anchor="middle" class="t-small t-muted">3</text><text x="287" y="230" text-anchor="middle" class="t-small t-muted">4</text><text x="359" y="230" text-anchor="middle" class="t-small t-muted">5</text><text x="431" y="230" text-anchor="middle" class="t-small t-muted">6</text><text x="503" y="230" text-anchor="middle" class="t-small t-muted">7</text><text x="576" y="230" text-anchor="middle" class="t-small t-muted">8</text><text x="648" y="230" text-anchor="middle" class="t-small t-muted">9</text><text x="720" y="230" text-anchor="middle" class="t-small t-muted">10</text>
-      <text x="395" y="252" text-anchor="middle" class="t-small t-muted">trials per task</text>
-      <text x="297" y="65" class="t-small t-pig2">at least one trial passes</text>
-      <text x="297" y="188" class="t-small t-pig4">every trial passes</text>
-      <text x="80" y="137" class="t-small">one trial: 43%</text>
-    </svg>
-    <figcaption><b>One agent, two opposite scores.</b> Measured on 300 sums, ten trials each, with a model that passes a trial about half the time.</figcaption>
-  </figure>
-  <p>Three things to read from it. First, the first run alone scored 129 of 300, 43.0%, while all ten runs together give 48.7%. That is 5.7 points apart, twice the standard error of 2.9 points that the formula above gives for 300 runs: one run per task is one sample, as the last section said. Second, the two curves leave in opposite directions at once. With five trials, at least one passes on 96.0% of the tasks and all five pass on 3.3%. Third, no task was safe: none of the 300 passed ten times of ten, and none failed ten times of ten. The tasks sorted by number of passes, from none to ten, count 0, 5, 13, 32, 70, 79, 56, 37, 8, 0, 0.</p>
-
-  <section class="bench" id="w-trials">
-    <h3>Which of the two numbers is yours?</h3>
-    <p class="try"><b>Try this.</b> Set the chance that one trial passes to 75% and the number of trials to 3, and check the two results against the by-hand sum. Then set the chance to 95%, which sounds like a finished agent, and raise the trials to 10. Last, find the chance a trial needs for all ten trials to pass nine times in ten.</p>
+  <section class="actout" aria-label="Act it out">
+    <h3>Act it out</h3>
+    <p class="need">Two people, two coins · about 5 minutes</p>
+    <p>Each of you evaluates the same system. A task is a coin, and heads means that it is solved.</p>
+    <ol>
+      <li>Each of you throws the coin ten times and writes down the number of heads. This is the score for ten tasks.</li>
+      <li>Compare the two scores. Repeat this three more times.</li>
+      <li>Count how often the two scores differ by two or more.</li>
+    </ol>
+    <p>The system was the same, with a pass rate of 50 %, and still the scores differed. Two such scores are equal in about one case in six, and they differ by two or more in about half of the cases. The standard error is 16 points.</p>
   </section>
-
-  <p><strong>What you should have seen.</strong> At 75% and three trials: at least one passes 98.4% of the time, all three 42.2%. At 95% and ten trials, at least one passes practically always, and all ten pass 59.9% of the time: an agent that is right 19 times in 20 fails a person who uses it ten times, at least once, in four cases out of ten. For all ten to pass nine times in ten, one trial has to pass 99% of the time (90.4%).</p>
-  <p>Which number to report depends on what happens after a failure. If a failure costs only another try, because a test can tell a good result from a bad one, count "at least one": chapter 25 builds exactly that, a verifier that asks again. If the person receives whatever comes out, count "every one": that is what someone who uses the agent every morning lives with. A score that does not say which of the two it is cannot be compared with another score.</p>
-
-  <h3>Three kinds of grader, two kinds of evaluation</h3>
-  <p>The grader of this chapter is code. Two other kinds exist, and each chapter that grades something uses one of the three.</p>
-  <div class="scroll"><table class="mini">
-    <tr><th>Grader</th><th>Good at</th><th>Weak at</th><th>In this course</th></tr>
-    <tr><td>Code</td><td>Fast, free, the same verdict every time</td><td>Fails a right answer worded another way</td><td>This chapter, and nearly every count in the course</td></tr>
-    <tr><td>A model</td><td>Answers with no single right form</td><td>Costs a model call, and makes its own mistakes</td><td>Chapter 28 trains one and measures its misses</td></tr>
-    <tr><td>A person</td><td>The reference the other two are checked against</td><td>Slow and costly</td><td>Chapter 24: the rankings a reward is learned from</td></tr>
-  </table></div>
-  <p>An evaluation also has one of two jobs. A <dfn>capability evaluation</dfn> asks what the agent can do. It should start with a low score, so there is room to see progress. A <dfn>regression evaluation</dfn> asks whether the agent still does what it did last week. It should sit near 100%, so that any drop is news. A task moves from the first list to the second on the day the agent starts passing it reliably.</p>
-  <p class="src">The names pass@k and pass^k, the three kinds of grader and the two kinds of evaluation follow Anthropic's guide "Demystifying evals for AI agents" (January 2026). That guide calls the trace a transcript, and the state things are left in at the end the outcome.</p>
-
-  <h2>The working loop</h2>
-  <p>Put together, this is how an agent gets better.</p>
-  <ol>
-    <li>Run the evaluation. Read the traces of the failures, not only the count.</li>
-    <li>Name the fault: wrong tool, bad arguments, missing passage, wrong wording, too many steps.</li>
-    <li>Change one thing that addresses it: the description of a tool, the prompt, how the documents are cut into chunks, a mask from chapter 13.</li>
-    <li>Run everything again. A fix that breaks two other tasks is not a fix.</li>
-    <li>When a real use fails in a new way, add it to the tasks. The list only grows.</li>
-  </ol>
-  <p>One caution carries over from chapters 7 and 11. A prompt tuned until it passes a fixed set of tasks has, in a small way, been trained on them. Keep some tasks aside that you never look at while tuning, and check those at the end.</p>
-
-  <h2>Build it</h2>
-  <pre class="code" data-src="ch14_trace.py#tracer">class Tracer:
+  <div class="recap">
+    <h3>In short</h3>
+    <ul>
+      <li>A <a class="term" href="glossary.html#trace">trace</a> contains one <a class="term" href="glossary.html#span">span</a> for each call and shows where an error happened.</li>
+      <li>An <a class="term" href="glossary.html#evaluation">evaluation</a> is a fixed list of tasks with a <a class="term" href="glossary.html#grader">grader</a>. Run it before and after each change, and check the steps as well as the answer.</li>
+      <li>The <a class="term" href="glossary.html#standard-error">standard error</a> of a score is √(p(1 − p) / n). Six of nine is 67 % ± 16 points.</li>
+      <li>With 20 tasks, a system that is 5 points better has the higher score only about 57 % of the time.</li>
+      <li>"At least one trial succeeds" and "all trials succeed" can be very different for the same agent. Say which one you report.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <h3>The trace in code</h3>
+<pre class="code" data-src="ch14_trace.py#tracer">class Tracer:
     def __init__(self):
         self.spans, self.stack, self.t0 = [], [], time.perf_counter()
 
@@ -230,8 +217,9 @@
         finally:
             s['ms'] = round(1000 * (time.perf_counter() - t), 2)
             self.stack.pop()</pre>
-  <p class="src">From <code>code/ch14_trace.py</code>. A span is opened, the work runs inside it, and the span is closed whatever happens.</p>
-  <pre class="code" data-src="ch14_trace.py#wrap">def traced(tracer, kind, name, fn):
+  <p class="src"><code>code/ch14_trace.py</code></p>
+    <p>The program opens a span, does the work and closes the span, also after an error. The input is copied, because the agent later adds messages to the same list.</p>
+<pre class="code" data-src="ch14_trace.py#wrap">def traced(tracer, kind, name, fn):
     """The same function, with every call recorded as a span."""
     def wrapper(*args, **kwargs):
         with tracer.span(kind, name, input={'args': args, 'kwargs': kwargs}) as s:
@@ -251,8 +239,11 @@ def run_traced(question, tracer=None, **kw):
     finally:
         agent.chat, agent.REGISTRY = chat, registry    # put the originals back
     return root['output'], tracer.spans</pre>
-  <p class="src">Recording the agent of chapter 11 without changing a line of it.</p>
-  <pre class="code" data-src="ch14_eval.py#grade">def grade(task, answer, spans):
+    <p>The agent of chapter 11 is recorded without changing its code.</p>
+  </div>
+  <div class="note">
+    <h3>The evaluation in code</h3>
+<pre class="code" data-src="ch14_eval.py#grade">def grade(task, answer, spans):
     """Return {check: passed}. Some checks read the final answer, others read what the agent did."""
     tools = [s for s in spans if s['kind'] == 'tool']
     out = {}
@@ -267,8 +258,9 @@ def run_traced(question, tracer=None, **kw):
     if 'retrieves' in task:                            # path: the search found the right passage
         out['retrieval'] = any(task['retrieves'] in str(s.get('output')) for s in tools if s['name'] == 'search_notes')
     return out</pre>
-  <p class="src">From <code>code/ch14_eval.py</code>. The grader: checks on the answer, and checks on the path, read from the trace.</p>
-  <pre class="code" data-src="ch14_eval.py#evaluate">def evaluate(tasks, repeat=1):
+  <p class="src"><code>code/ch14_eval.py</code></p>
+    <p>The grader checks the answer and the steps.</p>
+<pre class="code" data-src="ch14_eval.py#evaluate">def evaluate(tasks, repeat=1):
     rows = []
     for task in tasks:
         for _ in range(repeat):                        # a real model is random: one run is one sample
@@ -289,49 +281,20 @@ def score(rows):
     n = len(rows)
     p = sum(r['passed'] for r in rows) / n
     return p, math.sqrt(p * (1 - p) / n)</pre>
-  <p class="src">The evaluation, and the standard error that says how far to trust its result.</p>
-
+    <p>This runs all tasks and calculates the score with its standard error.</p>
+  </div>
   <div class="note">
-    <h3>What this chapter glossed over</h3>
-    <p><strong>The traces above come from a stand-in for a model.</strong> The repository includes a small fake server whose "model" picks tools with a few rules. The score of 6 in 9 describes those rules and no model. Its timings are also unlike a real run: a real model call takes seconds and dominates the trace, while the tools still take milliseconds. Run <code>code/ch14_eval.py</code> against the server of chapter 10 to see your own model's version.</p>
-    <p><strong>Graders are the hard part.</strong> A check for "397.8" fails a correct answer that says "about 398". Loosen it and it passes wrong ones. For free-form answers people often ask a second model to judge. That judge is itself a model that makes mistakes: before trusting it, compare its verdicts with your own on a sample.</p>
-    <p><strong>Comparing on the same tasks is sharper.</strong> The experiment above gives each system fresh tasks. If both versions run on the same tasks, compare task by task: which ones flipped from fail to pass, and which the other way. That removes the luck of the draw in the tasks.</p>
-    <p><strong>A real model is random.</strong> With sampling on, the same task can pass once and fail once. Run each task several times (<code>--repeat</code>) and count runs, not tasks.</p>
-    <p><strong>A trace contains everything.</strong> The user's words, the retrieved documents, the tool results. It deserves the same care as the data it copies. On your own machine it is a file you control, which is one more argument for running locally.</p>
-    <p><strong>Ready-made tools exist for this.</strong> They add counts of tokens, cost, a viewer and a shared format for the records. What they record is what the twenty lines here record. Chapter 36 uses traces again, to watch a system after it is released.</p>
+    <h3>What this chapter simplifies</h3>
+    <p>The nine traces come from a substitute for a model. Run <code>code/ch14_eval.py</code> with the server of chapter 10 to test a real one.</p>
+    <p>Good graders are difficult to write. A check for "397.8" rejects the answer "about 398", and a looser check accepts wrong answers.</p>
+    <p>The experiment gives each system new tasks. If both systems do the same tasks, comparing them task by task needs fewer tasks.</p>
+    <p>A trace contains everything the agent has read, including personal data, and must be protected like that data.</p>
+    <p>The names pass@k and pass^k, the kinds of graders and the two kinds of evaluation follow the guide "Demystifying evals for AI agents" by Anthropic (January 2026).</p>
   </div>
-
-  <div class="recap">
-    <h3>In short</h3>
-    <ul>
-      <li>A wrong answer does not say where the fault is. A <a class="term" href="glossary.html#trace">trace</a>, one <a class="term" href="glossary.html#span">span</a> per call to the model or a tool, does. Three failures here had three causes: bad arguments, the wrong tool, half the job.</li>
-      <li>An <a class="term" href="glossary.html#evaluation">evaluation</a> is a fixed list of tasks, a <a class="term" href="glossary.html#grader">grader</a> and a count. Run it before and after every change.</li>
-      <li>Check the answer, and check the path: an answer can be right for a bad reason.</li>
-      <li>A score has a <a class="term" href="glossary.html#standard-error">standard error</a> of √(<i>p</i>(1 − <i>p</i>)/<i>n</i>). Six of nine is 67% give or take 16 points.</li>
-      <li>With 20 tasks, a system that is truly 5 points better scores higher only about 57% of the time. Small evaluations catch breakages. They cannot rank close versions.</li>
-    </ul>
-  </div>
-
-  <section class="actout" aria-label="Act it out">
-    <h3>Act it out</h3>
-    <p class="need">Two people, two coins · about 5 minutes</p>
-    <p>Play two evaluations of the same system: each task is a coin, and heads is a pass.</p>
-    <ol>
-      <li>Each of you flips your coin ten times and writes the number of heads: a score out of ten tasks.</li>
-      <li>Compare the two scores and note which one "won". Do it four times.</li>
-      <li>Count how often the two scores differed by two passes or more.</li>
-    </ol>
-    <p>Both of you evaluated the same system, with a pass rate of 50%, and the scores still differed. Worked out exactly, two such scores tie about one time in six and differ by two passes or more about half the time: a standard error of 16 points, on a table.</p>
-  </section>
-
-  <div class="stick" data-draw="fig-trace" data-explain="trace,span,evaluation,grader,standard-error"></div>
-
-  <h2>Check yourself</h2>
-  <details class="check"><summary>An evaluation of 100 tasks gives 80 passes. What is the standard error?</summary><p>0.8 × 0.2 = 0.16. Divided by 100 it is 0.0016, and the square root is 0.04. The score is 80%, give or take 4 points.</p></details>
-  <details class="check"><summary>On an arithmetic task the answer check passes and the tools check fails. What happened, and does it matter?</summary><p>The model gave the right number without calling the calculator. It computed in its own weights, which is unreliable for anything but small numbers. The user saw a correct answer this time. The path check caught a habit that will produce wrong answers later.</p></details>
-  <details class="check"><summary>After a prompt change the score goes from 14 of 20 to 16 of 20. What have you learned?</summary><p>Little from the count. At 20 runs the standard error is about ten points, and the change is ten points. Look instead at which tasks flipped. Two that now pass and none that broke, with traces showing the intended behaviour, is real evidence. To rank the two prompts by score alone you need many more tasks.</p></details>
-  <details class="check"><summary>The tracer stores a copy of each input, not the input itself. Why?</summary><p>The agent keeps one list of messages and appends to it at every step. A span that stored the list itself would show, after the run, the final conversation in every model span. The copy freezes what the model received at that moment.</p></details>
-  <details class="check"><summary>In a real trace the model spans take four seconds each and the tool spans two milliseconds. Where do you look to make the agent faster?</summary><p>At the model calls: fewer steps, less text in the window, a stable beginning of the conversation so the cache of chapter 8 can be reused, or a smaller model. Speeding up the tools would change nothing you could notice.</p></details>
+  <details class="check"><summary>An evaluation of 100 tasks gives 80 passes. What is the standard error?</summary><p>√(0.8 × 0.2 / 100) = 0.04. The score is 80 % ± 4 points.</p></details>
+  <details class="check"><summary>In a calculation task, the check of the answer succeeds and the check of the steps fails. What happened?</summary><p>The model gave the right number without the calculator. This works for small numbers and will fail for larger ones.</p></details>
+  <details class="check"><summary>After a change to the prompt, the score rises from 14 of 20 to 16 of 20. What does this show?</summary><p>Little, because the standard error is about ten points. Look at the single tasks: two that are newly solved and none that is newly failed would be better evidence.</p></details>
+  <details class="check"><summary>In a trace, each call to the model takes four seconds and each tool two milliseconds. How can the agent become faster?</summary><p>By fewer calls to the model, less text in the window, better use of the cache (chapter 8) or a smaller model. Faster tools would not be noticed.</p></details>
 </main>
 
 <script src="assets/evals.js"></script>

@@ -646,6 +646,46 @@
     });
   }
 
+  /* ---------- a wide drawing on a phone ----------
+     data-parts="x y w h;x y w h": the drawing is shown in these parts, one below the other.
+     data-squeeze="0.52": the drawing is made narrower, while its labels, dots and lines keep their size. */
+  function phoneFigures() {
+    const NS = 'http://www.w3.org/2000/svg';
+    // a part that is narrower than the screen must not show what stands beside it
+    const keepOnly = (s, svg, p) => {
+      const M0 = svg.getScreenCTM(); if (!M0) return; const I = M0.inverse(), q = 'path,line,rect,circle,ellipse,polyline,polygon,text,image,use', A = svg.querySelectorAll(q), B = s.querySelectorAll(q);
+      A.forEach((e, i) => { if (e.closest('defs,marker,clipPath,pattern')) return; const g = e.getBoundingClientRect(), m = new DOMPoint(g.left + g.width / 2, g.top).matrixTransform(I).x; if (m < p[0] || m > p[0] + p[2]) B[i].remove(); });
+    };
+    document.querySelectorAll('figure.fig[data-parts], figure.fig[data-squeeze]').forEach((f) => {
+      const svg = f.querySelector('svg'); if (!svg) return;
+      let small;
+      if (f.dataset.parts) {
+        const P = f.dataset.parts.split(';').map((p) => p.split(' ').map(Number)), W = Math.max(350, ...P.map((p) => p[2]));
+        small = M.el('div', { class: 'narrow', 'aria-hidden': 'true' });
+        P.forEach((p) => { const s = svg.cloneNode(true); s.removeAttribute('aria-labelledby'); s.setAttribute('viewBox', [p[0] - (W - p[2]) / 2, p[1], W, p[3]].join(' ')); keepOnly(s, svg, p); small.appendChild(s); });
+      } else {
+        const k = +f.dataset.squeeze, s = svg.cloneNode(true), vb = s.getAttribute('viewBox').split(/\s+/).map(Number), g = document.createElementNS(NS, 'g');
+        const title = s.querySelector('title'); if (title) title.remove(); s.removeAttribute('aria-labelledby');
+        [...s.childNodes].forEach((c) => { if (c.nodeName !== 'defs' && c.nodeName !== 'style') g.appendChild(c); });
+        g.setAttribute('transform', 'scale(' + k + ' 1)'); s.appendChild(g); s.setAttribute('viewBox', [vb[0] * k, vb[1], vb[2] * k, vb[3]].join(' '));
+        g.querySelectorAll('path,line,rect,polyline,polygon').forEach((e) => { if (!e.closest('defs,marker')) e.setAttribute('vector-effect', 'non-scaling-stroke'); });
+        g.querySelectorAll('text,circle').forEach((e) => {
+          if (e.closest('defs,marker')) return;
+          const x = parseFloat(e.getAttribute(e.nodeName === 'circle' ? 'cx' : 'x') || (e.querySelector('tspan[x]') ? e.querySelector('tspan[x]').getAttribute('x') : 0)) || 0, t = e.getAttribute('transform') || '';
+          const turned = /rotate/.test(t), m = 'translate(' + x + ' 0) scale(' + 1 / k + ' 1) translate(' + -x + ' 0)';
+          e.setAttribute('transform', turned ? m + ' ' + t : t + ' ' + m);
+        });
+        small = M.el('div', { class: 'narrow', 'aria-hidden': 'true' }); small.appendChild(s);
+      }
+      svg.classList.add('wide-art'); svg.parentNode.insertBefore(small, svg.nextSibling);
+      const one = f.dataset.squeeze && small.firstChild;            // labels that stand out at the sides stay inside the picture
+      if (one) try {
+        const b = one.getBBox(), v = one.getAttribute('viewBox').split(' ').map(Number), x0 = Math.min(v[0], b.x - 4), x1 = Math.max(v[0] + v[2], b.x + b.width + 4);
+        if (b.width) one.setAttribute('viewBox', [x0, v[1], x1 - x0, v[3]].join(' '));
+      } catch (e) { /* not laid out: the wide drawing is shown */ }
+    });
+  }
+
   /* ---------- on a phone: install it, and keep it for when there is no network ----------
      The site stays plain files. A manifest lets a phone add it to the home screen, and a small worker
      saves every file of the site when it installs (the list is docs/sw-files.js). The network is still
@@ -765,7 +805,7 @@
         if (c) { w.b.push(M.el('p', { html: c.innerHTML })); c.remove(); }
       });
       rows.forEach((w, i) => {
-        const row = D('srow' + (w.v.length ? '' : ' only') + (w.v.length && w.v.every((e) => is(e, 'pre, p, .scroll, table')) ? ' low' : '') + (s.h ? '' : ' open')), a = D('tx a'), b = D('tx b');
+        const row = D('srow' + (w.v.length ? '' : ' only') + (w.v.length && w.v.every((e) => is(e, 'pre, p, .scroll, table')) ? ' low' : '') + (s.h && w.v.length && !w.v.some((e) => is(e, '.bench, .film')) ? ' see' : '') + (s.h ? '' : ' open')), a = D('tx a'), b = D('tx b');
         w.a.forEach((e) => a.appendChild(e)); w.b.forEach((e) => b.appendChild(e));
         row.appendChild(a);
         if (w.v.length) { const st = D('st night'), inn = D('in'); w.v.forEach((e) => inn.appendChild(e)); st.appendChild(inn); row.appendChild(st); }
@@ -951,7 +991,7 @@
     }
     codeCells();                                       // reads the plain text of each listing, so it runs before the colouring
     document.querySelectorAll('pre.code').forEach((p) => { if (p.getAttribute('data-lang') !== 'text') highlight(p); });
-    figures();
+    figures(); phoneFigures();
     installable();
     termTips();
   }
@@ -1127,7 +1167,7 @@
   // [/site]
   /* Minutes to read each chapter, counted from the pages by tools/build_site.py. */
   // [minutes]
-  M.minutes = [13,11,11,7,11,10,9,10,10,9,13,11,15,20,14,12,14,12,13,13,11,17,16,15,13,12,12,13,10,11,9,11,10,10,13,15,16,10,15,13,11,11,11,10,7,9,9,7,19,24];
+  M.minutes = [13,11,11,7,11,10,9,10,10,9,10,9,11,12,11,12,14,12,13,13,11,17,16,15,13,12,12,13,10,11,9,11,10,10,13,15,16,10,15,13,11,11,11,10,7,9,9,7,19,24];
   // [/minutes]
   M.mins = (chs) => chs.reduce((s, c) => s + (M.minutes[c - 1] || 0), 0);
   M.readPath = function (key) {

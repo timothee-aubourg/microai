@@ -28,7 +28,7 @@
   <p>A language model calculates with numbers, so a text must be cut into pieces, and each piece needs a number. This chapter compares three ways to cut a text and builds the one that current models use.</p>
   <p>In the picture the text "the cat sat" becomes three pieces. Each piece is replaced by its number in a fixed list. The model receives the numbers 1169, 3797 and 3332. The letters do not reach it.</p>
   <p>A piece is called a <dfn>token</dfn>, its number is the <dfn>token ID</dfn>, and the list is the <dfn>vocabulary</dfn>. The program that turns text into token IDs and back is the <dfn>tokenizer</dfn>.</p>
-  <figure class="fig" id="fig-tokens">
+  <figure data-parts="15 21 368 152;375 15 370 168" class="fig" id="fig-tokens">
     <svg viewBox="0 0 760 190" role="img" aria-labelledby="f21t">
       <title id="f21t">Text is cut into tokens, each token is replaced by its number in the vocabulary, and only the numbers go into the model.</title>
       <defs><marker id="c2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
@@ -86,7 +86,7 @@
     <p>Hexadecimal is counting in base 16 instead of base 10. It needs sixteen digits, so after 0–9 it uses a–f for ten to fifteen. Two hexadecimal digits cover exactly one byte: the first digit counts sixteens, the second counts ones.</p>
     <p>So <code>41</code> is 4 × 16 + 1 = 65, the byte for <code>A</code>. <code>c3</code> is 12 × 16 + 3 = 195. <code>ff</code> is 15 × 16 + 15 = 255, the largest byte. Programmers use hexadecimal for bytes because every byte is then exactly two characters wide.</p>
   </details>
-  <figure class="fig">
+  <figure data-parts="24 13 288 186;335 21 332 171" class="fig">
     <svg viewBox="0 0 760 210" role="img" aria-labelledby="f22t">
       <title id="f22t">UTF-8 bytes of four characters: A is one byte, é is two, a Chinese character three, an emoji four.</title>
       <g class="t-mono">
