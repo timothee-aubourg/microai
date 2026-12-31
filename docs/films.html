@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Films | microAI</title>
+<!-- [social] written by tools/build_site.py -->
+<meta name="description" content="The films of the course in order, each with a link to its chapter.">
+<link rel="canonical" href="https://timothee-aubourg.github.io/microai/films.html">
+<meta property="og:site_name" content="microAI">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Films · microAI">
+<meta property="og:description" content="The films of the course in order, each with a link to its chapter.">
+<meta property="og:url" content="https://timothee-aubourg.github.io/microai/films.html">
+<meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/index.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Films · microAI">
+<meta name="twitter:card" content="summary_large_image">
+<!-- [/social] -->
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<main class="page home plain">
+  <div class="front">
+    <div>
+      <h1>Films</h1>
+      <p>7 short films of four to six minutes, in the order of the chapters. They have a voice and English subtitles. Each one explains one idea of its chapter.</p>
+    </div>
+  </div>
+  <div class="filmlist">
+    <h2>Chapter 1: Predicting the next character</h2>
+    <div class="films">
+      <figure class="film" id="spinning-shakespeare">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/spinning-shakespeare.jpg" aria-label="Film: Spinning Shakespeare"><source src="films/spinning-shakespeare.mp4" type="video/mp4"></video>
+        <figcaption><b>Spinning Shakespeare</b> (5 min 34 s). A wheel with one sector for each letter writes text that looks like Shakespeare. <a href="01-next-token.html#a-model-returns-a-probability-for-each-character">Read this in the chapter</a></figcaption>
+      </figure>
+      <figure class="film" id="the-wheel-that-copies">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/the-wheel-that-copies.jpg" aria-label="Film: The wheel that copies"><source src="films/the-wheel-that-copies.mp4" type="video/mp4"></video>
+        <figcaption><b>The wheel that copies</b> (5 min 48 s). With a longer context the table knows its own book better and predicts new text worse. <a href="01-next-token.html#a-fair-test-uses-text-the-model-has-not-seen">Read this in the chapter</a></figcaption>
+      </figure>
+    </div>
+    <h2>Chapter 2: Tokens</h2>
+    <div class="films">
+      <figure class="film" id="strawberry">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/strawberry.jpg" aria-label="Film: How many r&#x27;s in strawberry?"><source src="films/strawberry.mp4" type="video/mp4"></video>
+        <figcaption><b>How many r's in strawberry?</b> (5 min 15 s). A model that receives tokens has no direct view of the letters in a word. <a href="02-tokens.html#single-characters-make-long-sequences">Read this in the chapter</a></figcaption>
+      </figure>
+      <figure class="film" id="scissors-and-tape">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/scissors-and-tape.jpg" aria-label="Film: Scissors and tape"><source src="films/scissors-and-tape.mp4" type="video/mp4"></video>
+        <figcaption><b>Scissors and tape</b> (6 min 18 s). Neighbours that often stand together are taped together, until words appear. <a href="02-tokens.html#frequent-pieces-are-kept-whole">Read this in the chapter</a></figcaption>
+      </figure>
+    </div>
+    <h2>Chapter 3: How a model learns</h2>
+    <div class="films">
+      <figure class="film" id="downhill-in-the-fog">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/downhill-in-the-fog.jpg" aria-label="Film: Downhill in the fog"><source src="films/downhill-in-the-fog.mp4" type="video/mp4"></video>
+        <figcaption><b>Downhill in the fog</b> (5 min 47 s). It measures the slope of the loss and moves the numbers downhill, step by step. <a href="03-learning.html#a-small-change-of-w-shows-the-direction">Read this in the chapter</a></figcaption>
+      </figure>
+      <figure class="film" id="one-pass-back">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/one-pass-back.jpg" aria-label="Film: One pass back"><source src="films/one-pass-back.mp4" type="video/mp4"></video>
+        <figcaption><b>One pass back</b> (5 min 50 s). One way back from the loss gives the slopes of all the numbers. <a href="03-learning.html#the-slopes-of-a-chain-multiply">Read this in the chapter</a></figcaption>
+      </figure>
+    </div>
+    <h2>Chapter 4: Embeddings</h2>
+    <div class="films">
+      <figure class="film" id="letters-as-arrows">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/letters-as-arrows.jpg" aria-label="Film: Letters as arrows"><source src="films/letters-as-arrows.mp4" type="video/mp4"></video>
+        <figcaption><b>Letters as arrows</b> (5 min 38 s). Each letter becomes an arrow, and training turns letters that are used alike towards the same side. <a href="04-embeddings.html#letters">Read this in the chapter</a></figcaption>
+      </figure>
+    </div>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/micro.js"></script>
+<script>
+M.ready(function () {
+  var G = window.MICRO_GLOSSARY, dl = M.$('#gloss');
+  Object.keys(G).sort(function (a, b) { return G[a].term.localeCompare(G[b].term); }).forEach(function (k) {
+    var g = G[k], ch = M.chapters[g.ch - 1];
+    dl.appendChild(M.el('dt', { id: k, text: g.term }));
+    var dd = M.el('dd', null, M.el('span', { text: g.short + (g.long ? ' ' + g.long : '') + ' ' }));
+    if (ch) dd.appendChild(M.el('a', { class: 'ch', href: ch[0], text: 'Chapter ' + g.ch + ': ' + ch[1] }));
+    dl.appendChild(dd);
+  });
+  M.glossary(dl, function (en) { return en; });
+});
+</script>
+</body>
+</html>
