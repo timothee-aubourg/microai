@@ -3,63 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The map | microAI</title>
+<title>Map of an agent | microAI</title>
 <!-- [social] written by tools/build_site.py -->
-<meta name="description" content="What an agent is made of, on one page: a live agent in your browser, every part with its chapters, and three ways through.">
+<meta name="description" content="The parts of an agent, each with its chapters, a small agent to try, and three ways to read the course.">
 <link rel="canonical" href="https://timothee-aubourg.github.io/microai/map.html">
 <meta property="og:site_name" content="microAI">
 <meta property="og:type" content="website">
-<meta property="og:title" content="The map of an agent · microAI">
-<meta property="og:description" content="What an agent is made of, on one page: a live agent in your browser, every part with its chapters, and three ways through.">
+<meta property="og:title" content="Map of an agent · microAI">
+<meta property="og:description" content="The parts of an agent, each with its chapters, a small agent to try, and three ways to read the course.">
 <meta property="og:url" content="https://timothee-aubourg.github.io/microai/map.html">
 <meta property="og:image" content="https://timothee-aubourg.github.io/microai/cards/map.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The map of an agent · microAI">
+<meta property="og:image:alt" content="Map of an agent · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/theme.js"></script>
 </head>
 <body data-ch="0">
-<main>
-  <p class="where">Start here · 10 min</p>
-  <h1>The map</h1>
-  <p class="question">What is an agent made of, and which part do you need today?</p>
+<main class="steps">
+  <p class="where">Overview</p>
+  <h1>Map of an agent</h1>
+  <p class="question">What parts does an agent have, and which chapters explain them?</p>
 
-  <p>This page gives you the whole picture before any detail. First a real agent to try. Then every part of it on one map, with the chapters for each part. Then three orders to read them in, depending on what you want to do.</p>
+  <p>An agent is a language model that can use tools. Programs that write code or search the web for you are agents. On this page you can try a very small one. Then you see all the parts of an agent, each with its chapters, and three orders in which you can read the course.</p>
 
-  <h2>An agent, live</h2>
-  <p>Below, an agent runs in this tab. It has a model of 108,032 numbers, trained from scratch in chapter 19, and three tools: <code>add</code>, <code>sub</code> and <code>mul</code>. Ask it a sum, then something it does not know.</p>
-  <div class="bench" id="w-agent">
-    <p class="try"><b>Try:</b> ask a multiplication, then "hello", then a question about France. Watch which lines the model writes and which the program writes.</p>
-  </div>
-  <p>The lines marked <b>C</b> and <b>A</b> are the only things the model writes. The model does not do the sum. It writes a request, <code>mul 23 45</code>. A plain program reads that request, runs the tool, and writes the result into the text (<b>R</b>). Then the model continues. That is an agent:</p>
-  <div class="def"><span class="kind">The whole idea</span>
-    <p>An <dfn>agent</dfn> is a <b>model</b> that writes text, inside a <b>loop</b>: a program reads what the model wrote, carries out any request in it, adds the result to the text, and calls the model again. It stops when the model writes an answer instead of a request.</p>
-  </div>
-  <p>Claude Code, a research assistant and this toy all work this way. They differ in the size of the model, the tools on offer, and how carefully the program handles everything around the loop. The map below names each of those parts.</p>
+  <h2>Try a small agent</h2>
+  <p>This agent runs in your browser. Its model has 108,032 weights and was trained in chapter 19. It has three tools: <code>add</code>, <code>sub</code> and <code>mul</code>. Ask it to multiply two numbers.</p>
+  <p>Then ask for the capital of France. The model has only learned sums, so it asks for a sum that has nothing to do with the question. This small agent has no part that checks the answer.</p>
+  <section class="bench" id="w-agent">
+    <h3>Ask the agent</h3>
+  </section>
 
-  <h2>The whole thing on one page</h2>
-  <p>There are three layers. The <b>agent</b> is ordinary software, and nothing in it is learned. It calls the <b>model</b>, which is one learned function. The model is <b>made</b> by training and <b>runs</b> on a machine. Tap a part to see what it does, when you need it, and where the course covers it.</p>
-  <div id="map" class="map wide"></div>
-  <noscript><p>The map is built from <code>assets/micro.js</code> and needs JavaScript. The <a href="index.html">contents page</a> lists every chapter.</p></noscript>
+  <h2>What happens in the loop</h2>
+  <p>The model does not calculate the product. It writes the request <code>mul 23 45</code>. A program reads the request, runs the tool and adds the result to the text. The model reads the result and writes the answer.</p>
+  <figure class="fig"><svg viewBox="0 0 400 232" role="img" aria-labelledby="sv-agentloop" style="min-width:0;max-width:540px;margin:0 auto;display:block"><title id="sv-agentloop">Three boxes. The text goes to the model. The model writes a request. A program runs the tool and adds the result to the text. The loop repeats until the model writes the answer.</title><rect x="7" y="30" width="118" height="58" rx="8" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="66" y="55" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:650">text</text><text x="66" y="75" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:400">question + results</text><rect x="274" y="30" width="112" height="58" rx="8" fill="none" stroke="var(--fwd)" stroke-width="2"/><text x="330" y="55" text-anchor="middle" style="fill:var(--fwd);font-size:15px;font-weight:650">model</text><text x="330" y="75" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:400">writes a request</text><rect x="274" y="142" width="112" height="58" rx="8" fill="none" stroke="var(--prob)" stroke-width="2"/><text x="330" y="167" text-anchor="middle" style="fill:var(--prob);font-size:15px;font-weight:650">program</text><text x="330" y="187" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:400">runs the tool</text><line x1="127" y1="60" x2="265" y2="60" stroke="var(--ink)" stroke-width="2"/><path d="M270.0,60.0 L262.8,56.5 L262.8,63.5 z" fill="var(--ink)"/><text x="198" y="50" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">reads</text><line x1="330" y1="90" x2="330" y2="135" stroke="var(--ink)" stroke-width="2"/><path d="M330.0,140.0 L333.5,132.8 L326.5,132.8 z" fill="var(--ink)"/><text x="322" y="120" text-anchor="end" style="fill:var(--fwd);font-size:13.5px;font-weight:650">mul 23 45</text><polyline points="272.0,172.0 66.0,172.0" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><line x1="66" y1="172" x2="66" y2="96" stroke="var(--ink)" stroke-width="2"/><path d="M66.0,91.0 L62.5,98.2 L69.5,98.2 z" fill="var(--ink)"/><text x="169" y="163" text-anchor="middle" style="fill:var(--prob);font-size:13.5px;font-weight:650">1035</text><text x="169" y="191" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">result is added</text><text x="198" y="222" text-anchor="middle" style="fill:var(--muted);font-size:12.5px;font-weight:400">This repeats until the model writes the answer.</text></svg><figcaption><b>One turn of the loop.</b> The numbers come from the example.</figcaption></figure>
+  <p>This is a <b>loop</b>, because the steps repeat until the model writes an answer instead of a request. An <dfn>agent</dfn> is a model together with this loop. Large agents work in the same way, with a larger model and more tools.</p>
 
-  <h2 id="paths">Three ways through</h2>
-  <p>The chapters are numbered in the order they build on each other, from the first counting model up. You do not have to read them in that order. Each path below is a selection, in an order that makes sense for one goal. Pick one and follow its list of chapters.</p>
-  <div id="pathlist" class="paths"></div>
+  <h2>All parts on one page</h2>
+  <p>The agent calls the model. The model gets its weights in training and runs on a computer. Choose a part to see what it does and which chapters explain it.</p>
+  <section class="bench plainbox"><div id="map" class="map"></div></section>
+  <noscript><p>The map needs JavaScript. The <a href="index.html">contents page</a> lists all chapters.</p></noscript>
 
-  <h2>Five lines to carry</h2>
-  <div class="recap"><h3>If you read nothing else</h3><ol>
-    <li>A model only predicts the next token. Everything else an agent does is done by the program around it. <a href="15-harness.html">Chapter 15</a></li>
-    <li>An agent is a loop: the model writes, the program acts, the result goes back into the text. <a href="11-system.html">Chapter 11</a></li>
-    <li>All the model knows at a step is in its context window, and every token in it is paid for at every step. <a href="16-context.html">Chapter 16</a></li>
-    <li>Text the agent reads can give it orders. Bound what it can do, because you cannot filter everything it reads. <a href="17-security.html">Chapter 17</a></li>
-    <li>You know a change helped only if you ran the same tests before and after, and read the traces. <a href="14-evaluation.html">Chapter 14</a></li>
-  </ol></div>
+  <h2 id="paths">Three ways to read the course</h2>
+  <p>You can read all chapters from 1 to 50. If you have one goal, choose one of these shorter lists.</p>
+  <section class="bench plainbox"><div id="pathlist" class="paths"></div></section>
 
-  <h2>Not here yet</h2>
-  <p>The map marks, for each part, what the course does not cover yet. For someone building agents, the largest gaps left are re-planning when a result changes what should come next, notes written by the model itself, and permissions at full size. They are listed under the parts they belong to, so you know where to look elsewhere.</p>
+  <div class="keep"><p>An agent is a model in a loop. The model writes requests, a program carries them out, and the results go back into the text.</p></div>
 </main>
 
 <script src="assets/agent.js"></script>
@@ -77,11 +68,11 @@ M.ready(function () {
 
   /* ---- the map ---- */
   var map = M.$('#map'), open = null;
-  var JOIN = { model: 'calls ↓', making: 'is made by, and runs on ↓' };
+  var JOIN = { model: 'uses ↓', making: 'comes from ↓' };
   M.layers.forEach(function (L) {
     if (JOIN[L[0]]) map.appendChild(M.el('p', { class: 'join', 'aria-hidden': 'true', text: JOIN[L[0]] }));
     var band = M.el('section', { class: 'layer layer-' + L[0], 'aria-label': L[1] });
-    band.appendChild(M.el('p', { class: 'tag' }, M.el('b', { text: L[1] }), M.el('span', { text: ' · ' + L[2] })));
+    band.appendChild(M.el('p', { class: 'tag' }, M.el('b', { text: L[1] }), M.el('span', { text: ': ' + L[2] })));
     var grid = M.el('div', { class: 'nodes' }), panel = M.el('div', { class: 'node-panel', 'aria-live': 'polite' });
     M.map.filter(function (n) { return n.layer === L[0]; }).forEach(function (n) {
       var done = n.ch.filter(function (c) { return seen[c]; }).length;
@@ -104,17 +95,11 @@ M.ready(function () {
     open = n; b.classList.add('on'); b.setAttribute('aria-expanded', 'true'); panel.classList.add('full');
     panel.appendChild(M.el('h3', { text: n.name }));
     panel.appendChild(M.el('p', { text: n.what }));
-    panel.appendChild(M.el('p', { class: 'need' }, M.el('b', { text: 'You need it ' }), M.el('span', { text: n.need.charAt(0).toLowerCase() + n.need.slice(1) })));
+    panel.appendChild(M.el('p', { text: n.need }));
     var list = M.el('ol', { class: 'chs' });
     n.ch.forEach(function (c, i) { var li = M.el('li', null, chLink(c)); if (i === 0) li.classList.add('first'); list.appendChild(li); });
-    panel.appendChild(M.el('p', { class: 'sub', text: 'Start with the first:' }));
+    panel.appendChild(M.el('p', { class: 'sub', text: 'Chapters, the best one to start with first:' }));
     panel.appendChild(list);
-    if (n.gaps.length) {
-      panel.appendChild(M.el('p', { class: 'sub', text: 'Not covered yet:' }));
-      var g = M.el('ul', { class: 'gaps' });
-      n.gaps.forEach(function (t) { g.appendChild(M.el('li', { text: t })); });
-      panel.appendChild(g);
-    }
     if (user) history.replaceState(null, '', '#' + n.key);
   }
   function fromHash() {
@@ -137,7 +122,7 @@ M.ready(function () {
       card.appendChild(M.el('p', { class: 'readout', html: '<b>' + P.ch.length + '</b> chapters · about <b>' + mins(M.mins(P.ch)) + '</b>' + (read ? ' · ' + read + ' opened' : '') }));
       var list = M.el('ol', { class: 'chs' });
       P.ch.forEach(function (c) { list.appendChild(M.el('li', null, chLink(c))); });
-      card.appendChild(M.el('details', null, M.el('summary', { text: 'The chapters, in order' }), list));
+      card.appendChild(M.el('details', null, M.el('summary', { text: 'Chapters in order' }), list));
       var C = M.chapters[nextCh - 1];
       card.appendChild(M.el('a', { class: 'btn go', href: C[0], onclick: function () { M.readPath(P.key); },
         text: (mine === P.key && read ? 'Continue: ' : read ? 'Start, at ' : 'Start: ') + nextCh + '. ' + C[1] }));
@@ -182,16 +167,16 @@ M.ready(function () {
   }
   function feed(wr, used, text) { for (var i = 0; i < text.length; i++) { wr.add(m.stoi[text[i]]); used.n++; } }
   function ask(question) {
-    var prompt = '\nU ' + question + '\n', wr = M.writer(m, prompt), used = { n: prompt.length }, lines = [['U', question, 'user', 'you']];
+    var prompt = '\nU ' + question + '\n', wr = M.writer(m, prompt), used = { n: prompt.length }, lines = [['U', question, 'user', 'Your question.']];
     var role = writeLine(wr, used, ROLE, 2);
     if (role === 'C ') {
       var call = writeLine(wr, used, CALL, 14), p = call.trim().split(' ');
-      lines.push(['C', call.trim(), 'model', 'the model asks for a tool']);
+      lines.push(['C', call.trim(), 'model', 'The model asks for a tool.']);
       var result = TOOLS[p[0]](+p[1], +p[2]);
-      lines.push(['R', String(result), 'tool', 'the program ran ' + p[0] + '(' + p[1] + ', ' + p[2] + ') and wrote the result']);
+      lines.push(['R', String(result), 'tool', 'The program runs the tool and adds the result.']);
       feed(wr, used, 'R ' + result + '\nA ');
-      lines.push(['A', writeLine(wr, used, null, 60).trim(), 'model', 'the model answers, using the result']);
-    } else lines.push(['A', writeLine(wr, used, null, 60).trim(), 'model', 'the model answers directly, with no tool']);
+      lines.push(['A', writeLine(wr, used, null, 60).trim(), 'model', 'The model writes the answer.']);
+    } else lines.push(['A', writeLine(wr, used, null, 60).trim(), 'model', 'The model answers without a tool.']);
     return lines;
   }
   var input = M.el('input', { type: 'text', value: 'what is 23 times 45?', maxlength: '30', 'aria-label': 'Your question', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
@@ -219,8 +204,6 @@ M.ready(function () {
   abox.appendChild(input);
   abox.appendChild(M.row(M.button('Ask', go, 'go')));
   abox.appendChild(out); abox.appendChild(chips);
-  abox.appendChild(M.el('p', { class: 'see', html: '<b></b> On "the capital of france" the model does not say it does not know. It asks for a sum that has nothing to do with the question and reports the result with confidence. It has only ever seen sums, so it writes the shape of a sum. Nothing in the loop checks it. Checking answers is a separate part of the map: <a href="#evaluation">evaluation</a> and <a href="#control">control</a>.' }));
-  abox.appendChild(M.el('p', { class: 'caption', text: 'Dark: you. Blue: written by the model, one character at a time. Amber: written by the program after running a tool. The model knows lowercase letters, digits and a few marks.' }));
   go();
 });
 </script>
