@@ -84,13 +84,11 @@ The colours are variables at the top of `docs/assets/style.css`.
 - **Phone first.** Check every change at a width of 390 px, and make sure the page
   does not scroll sideways.
 
-### A chapter in lesson form
+### Chapter 4
 
-Chapter 4 is written for this design from the start, and the other chapters will
-follow. Its text is cut into lessons, each lesson into steps, and every step has
-its own picture that the reader can change. The text is the JSON block `#book` in
-the page, the pictures are in `docs/assets/ch04.js`, and `docs/assets/guide.js`
-shows them. A new chapter in this form needs the same three pieces.
+Chapter 4 looks like the others but is stored in another way. Its text is the JSON block `#book`
+in the page, divided into two lessons. Its pictures are in `docs/assets/ch04.js`, and
+`docs/assets/guide.js` shows them. Write new chapters as plain pages, as described above.
 
 ## Code listings, figures and phones
 

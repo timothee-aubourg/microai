@@ -1,147 +1,87 @@
 # microAI
 
-**Build and understand a local language model, and the agent around it, from first principles.**
+**A course about language models and agents, with a small model that runs in your browser.**
 
-An interactive course in fifty chapters, in eighteen parts. Each chapter starts
-from a question and a ten-second guess, gives you an experiment to play with in
-the browser, shows the few lines of code that implement the idea, and ends with
-one line to keep. One small GPT, trained from scratch with numpy, runs through
-the first twelve chapters: you watch it learn, look inside its attention heads,
-sample from it, quantize it, and fine-tune it, all with the real weights.
-Chapters 13 to 19 build what surrounds a model: structured output, tracing and
-evaluation, the harness, context and caching, security, hardware, and finally a
-complete tool-using agent that you train yourself in five minutes. Chapters 20
-and 21 add two ideas that full-size models rely on, each trained and measured
-at toy size: a mixture of experts, and thinking tokens. Chapters 22 and 23 fit
-the model to the machine: every kind of memory a model can live in, and the
-chapter 19 agent retrained with three-valued weights into a file of 20
-kilobytes that runs without numpy. Chapter 24 runs the training that comes
-after pre-training, on written examples and then on rewards alone. Chapter 25
-improves the same model's answers at inference, with its weights fixed.
-Chapters 26 and 27 cover speed and scale: speculative decoding, and serving
-many requests with one model. Chapters 28 and 29 cover small models that work
-for a large one: classifiers and probes that guard it, and distillation.
-Chapters 30 and 31 look inside current models: rotary positions, and pictures
-as input. Chapters 32 to 34 take the agent further: helpers with their own
-contexts, training on its own filtered answers, and the system of chapter 19
-rebuilt with every part added since. Chapters 35 and 36 ask whether that
-system is safe to release: red-teaming and repair, then a release gate, a
-canary and monitoring. Chapters 37 and 38 connect the agent to tools from
-outside: a small Model Context Protocol server, tool poisoning, and loading
-descriptions only when they are needed. Chapters 39 to 43 put an agent to work
-on jobs of several steps: a plan or one step at a time, failures and how to
-recover from them, when a fixed workflow beats an agent, memory that lasts
-between sessions, and when to stop and ask a person. Chapters 44 to 48 make it
-an always-on agent: an event inbox, timers, what each run starts with,
-permissions when nobody is watching, and what to send the person. Chapters 49
-and 50 steer a finished model without changing a weight: by what its prompt
-says or shows, and by reading and changing the numbers inside it.
+Read it here: https://timothee-aubourg.github.io/microai/
 
-Every chapter also asks the reader to rebuild its mechanism: recall the last
-chapter, predict then work an exercise out on paper, redraw the key figure
-from memory, explain the idea back with given terms, and, in twenty chapters,
-act it out.
+The course has fifty chapters. You train a small GPT with numpy, look at its
+attention heads, sample text from it, quantize it and fine-tune it. Then you
+build an agent around a model, with tools, context, tests, memory and safety
+checks. The experiments in the pages run on the real weights of these models.
 
-By the end you can re-implement every piece of a minimal local AI system and
-you know what each component of a full-size one is doing.
+A chapter is read in short steps. A step has one idea and a drawing, a table or
+an experiment. The code, the exercises and the sources are at the end of the
+chapter. The page remembers the step where you stopped.
+
+You need to know what a function and a multiplication of numbers are. The
+chapters explain the rest when it is needed.
 
 ## Read the course
 
 Open `docs/index.html` in a browser. It needs no server and no internet
-connection.
+connection. Chapter 1 is the start. `docs/map.html` shows the parts of an agent
+with their chapters, and three shorter orders of reading: *Build an agent*,
+*Understand the model* and *Run it yourself*. `docs/glossary.html` lists the
+technical terms.
 
-New readers start at `docs/map.html`, the map: an agent running live in the
-browser, every part of an agent on one page (the loop, tools, context,
-retrieval and memory, control, several agents, safety, evaluation, then the
-model and the machine), each part with its chapters and what is not covered
-yet, and three reading paths: *Build an agent*, *Understand the model* and
-*Run it yourself*. A reader who picks a path gets its next chapter at the end
-of each chapter. The map, the paths and the reading times all come from
-`docs/assets/micro.js` (`M.map`, `M.paths`, `M.minutes`); `tools/build_site.py`
-recounts the minutes.
+**Offline on a phone.** Open the site once, then add it to the home screen
+(iPhone: Safari, Share, Add to Home Screen. Android: Chrome menu, Install app).
+The site is then saved on the phone, except the films.
 
-Every chapter is written to be opened from a shared link, on a phone, by
-someone who has not seen the rest. A first visit gets one line saying what the
-course is. Each chapter opens with an "at a glance" box: its reading time, its
-sections as a short table of contents with the minutes of each, the short answer
-(shown once the reader has guessed), and the chapters it refers back to. Every
-section heading can be linked to (`15-harness.html#the-loop`), a thin bar under
-the header shows how far down the reader is, and the chapter remembers the last
-section read. "Share this chapter" and "Share this line" open the phone's share
-sheet, or offer "Post on X" and "Copy the link".
+## Chapters
 
-When a page is posted on X or elsewhere, its link preview shows a card drawn
-for that chapter (`docs/cards/`, 1200 × 630, about 50 KB each): the title, the
-opening question, the part and the reading time. `node tools/build_cards.js`
-draws the cards; `python tools/build_site.py` writes the preview tags into every
-page. The tags need the public address of the site, set with `MICROAI_SITE`
-(default `https://timothee-aubourg.github.io/microai/`, the GitHub Pages address
-of this repository), and the previews appear only once that address is live.
-
-**Use it offline on your phone.** Open the site once, then add it to the home
-screen (iPhone: Safari, Share, Add to Home Screen. Android: Chrome menu, Install
-app). It installs like an app and saves every file of the site (about 9 MB) in
-the background; when the page shows "Available offline" you can lose the signal
-and still open every chapter. Code
-listings fold and have an outline view, and figures open to fill the screen.
-
-To publish it as a website with GitHub Pages: push this repository, then go to
-**Settings → Pages → Build and deployment**, choose **Deploy from a branch**,
-branch `main`, folder `/docs`, and save. The course appears at
-`https://<your-user>.github.io/<repo-name>/` a minute later.
-
-| | Chapter | The question |
+| | Chapter | What it explains |
 |---|---|---|
-| 1 | Guess the next character | How can a file of numbers write a sentence? |
-| 2 | Cutting text into tokens | Why not letters, and why not words? |
-| 3 | Learning by rolling downhill | How do you tune 345,504 numbers at once? |
-| 4 | From letters to numbers | How can arithmetic on ID numbers find that `a` and `e` are alike? |
-| 5 | Letting tokens look at each other | Why a softmax, and why divide by a square root? |
-| 6 | The whole machine | What computes, and how do you stack it? |
-| 7 | Watching it learn | What does training look like, step by step? |
-| 8 | Rolling the dice | Why not always pick the most likely token? |
-| 9 | Fitting it in your RAM | How does a 16 GB model run on a 16 GB laptop? |
-| 10 | A real model on your machine | What is in the file, and what does the runtime do? |
-| 11 | Memory, books and hands | How do you build a system from a frozen, forgetful text predictor? |
-| 12 | Teaching new habits | Can you change a model without retraining all of it? |
-| 13 | Staying inside the lines | Can you make a broken output format impossible instead of unlikely? |
-| 14 | Knowing whether it works | Where did the agent go wrong, and did your change make it better? |
-| 15 | The program around the model | What is a harness such as Claude Code or Pi made of? |
-| 16 | Spending the window | What does each agent step cost, and what do you do when the context is full? |
-| 17 | Text that gives orders | What happens when text the agent reads contains instructions? |
-| 18 | The machine underneath | Why a GPU, and what decides your tokens per second? |
-| 19 | Build the whole thing | Can you build every part yourself and run it as an agent? |
-| 20 | Many experts, few at work | How can a model own far more weights than it uses for a token? |
-| 21 | Room to think | How can a model answer a question that needs more work than one token allows? |
-| 22 | Where the weights live | Which memory delivers the weights, and what happens when the model is too big for it? |
-| 23 | As small as it goes | How much of the agent's 432 KB does the job need? |
-| 24 | From text to behaviour | How is a model that continues any text turned into an assistant that behaves one way? |
-| 25 | Better without retraining | With the weights fixed, what can be done at the moment of asking to get a better answer? |
-| 26 | A quick draft, a careful check | Can a large model write several tokens per pass without writing anything different? |
-| 27 | Many people at once | Does each of a hundred users have to wait for the ninety-nine others? |
-| 28 | A second model that says yes or no | What catches the request that no rule foresaw? |
-| 29 | A large model teaches a small one | Can a small model be taught by a large one instead of by the text? |
-| 30 | Positions that turn | How do current models know where a token is, without a table of positions? |
-| 31 | Pictures as tokens | A model reads tokens. How does a picture get in? |
-| 32 | Many hands | What is gained, and what is risked, when an agent hands parts of a job to other agents? |
-| 33 | Learning from its own answers | Can a model get better by training on what it wrote itself? |
-| 34 | The whole thing, again | What does the system of chapter 19 look like with everything added since? |
-| 35 | Attacking your own system | The system gave out its secret 0 times in 128 requests. Is it safe? |
-| 36 | Releasing it, and watching it | How do you release a new version without finding out the hard way that it is worse? |
-| 37 | Tools from outside | How can an agent use a tool that did not exist when it was trained? |
-| 38 | Loaded when needed | Every tool description takes room in the context. What happens when there are hundreds? |
-| 39 | A plan, then the steps | Should the model decide one call at a time, or write the whole plan first? |
-| 40 | When a step fails | Should the agent stop, try again, or be told what went wrong? |
-| 41 | A workflow or an agent? | Which requests need a model to decide each step, and what does a wrong choice cost? |
-| 42 | Memory that lasts | What should the harness write down between sessions, and what should it put back? |
-| 43 | Asking first | When should the agent stop and ask you before it acts? |
-| 44 | Asleep most of the time | What wakes an always-on agent, and what stops two wake-ups from trampling each other? |
-| 45 | Waking itself up | "If nobody replies by tomorrow, remind me." What wakes the agent tomorrow? |
-| 46 | What a run starts with | What goes into each run's context, what does it cost a hundred times a day, and what keeps memory from rotting? |
-| 47 | Nobody watching | Which actions should run, which should wait for you, and where should your passwords be? |
-| 48 | Earning attention | Everything it did, or almost nothing: which way do you read the message that matters? |
-| 49 | Telling it or showing it | You can tell a model what to do or show it examples. Which works, when, and what does each cost? |
-| 50 | Looking inside | Where, among the numbers a model computes, is a choice made, and can you change it without changing a weight? |
+| 1 | Predicting the next character | A model made by counting letters: how it writes, how its predictions are measured, and where counting fails. |
+| 2 | Tokens | How a text is cut into pieces and turned into numbers, and the procedure that finds the pieces. |
+| 3 | How a model learns | How 345,504 numbers are adjusted so that the predictions improve: gradient descent and backpropagation. |
+| 4 | Embeddings | How a token ID becomes a list of numbers, and why tokens with similar use get similar lists. |
+| 5 | Attention | How a model uses the earlier tokens of a text to predict the next one. |
+| 6 | The transformer | The complete transformer: attention, a small network at each position, and the sum that connects them. |
+| 7 | Training the model | How the small model of this course was trained, with its real loss curve. |
+| 8 | Sampling | Temperature, top-k and top-p: how the choice of the next character changes the text, and how a cache saves work. |
+| 9 | Quantization | How weights are stored with fewer bits, what this costs in quality, and how to estimate speed and size. |
+| 10 | Running a model on your machine | What is in a downloaded model file, what the program around it does, and how a chat is produced. |
+| 11 | Memory, retrieval and tools | How a model gets access to notes, documents and tools. |
+| 12 | Fine-tuning | How a finished model is adapted by training a small number of additional weights. |
+| 13 | Structured output | How a mask on the probabilities forces a model to produce a given format. |
+| 14 | Evaluation | How the steps of an agent are recorded, and how many test questions a comparison needs. |
+| 15 | The harness | The parts of a coding assistant such as Claude Code: four tools, a system prompt and a loop. |
+| 16 | The context window | Why each step of an agent sends the whole conversation again, and how a cache saves this work. |
+| 17 | Prompt injection | How a text that an agent reads can give it instructions, and how a gate and a sandbox limit the damage. |
+| 18 | Hardware | What CPU and GPU do in a language model, and why memory speed decides how fast it writes. |
+| 19 | The complete system | A small model is trained and used as an agent with tools, in one program. |
+| 20 | Mixture of experts | How a model with many weights uses a part of them for each token. |
+| 21 | Reasoning | Why a model that writes intermediate steps solves tasks that it fails when it answers at once. |
+| 22 | Where the weights are stored | Cache, RAM, graphics memory: how much they hold, how fast they are, and what happens when a model does not fit. |
+| 23 | Very small models | A model with the weights −1, 0 and +1: trained this way, it answers all test questions with 20 kilobytes. |
+| 24 | Post-training | Three stages of training on one small model: general text, written examples, and rewards. |
+| 25 | Better answers without training | How repeated answers, checks and filters improve the results of a model whose weights stay the same. |
+| 26 | Speculative decoding | How a small model speeds up a large one without a change in the text. |
+| 27 | Serving many users | How one model serves many people at the same time, and how long each of them waits. |
+| 28 | Classifiers | A rule, a small classifier and a probe inside the model, compared on requests with new wordings. |
+| 29 | Distillation | How a small model learns from the probabilities of a large one. |
+| 30 | Rotary positions | How attention can use the distance between two tokens, and what happens with longer texts than in training. |
+| 31 | Pictures as input | How a model reads a number from a picture. |
+| 32 | Several agents | How a job is divided among several agents, and how their errors add up. |
+| 33 | Self-training | What happens when a model is trained on its own answers. |
+| 34 | The complete system, measured | The system of chapter 19 with the parts added since, switched on one after the other and measured. |
+| 35 | Red teaming | How a system is attacked for a test, and why a fixed list of attacks gives a wrong picture. |
+| 36 | Release and monitoring | How a new version of a model is tested, released to a small share of users and observed. |
+| 37 | Tool servers | How an agent uses tools it has not seen in training, and what a dishonest description can do. |
+| 38 | Skills | How an agent works with more tools than fit into its context. |
+| 39 | Planning | Tool calls one after the other, or a complete plan first: accuracy and cost of both. |
+| 40 | Recovering from errors | What a system does when a tool fails: stop, try again, or tell the model. |
+| 41 | Workflows and agents | The same 300 requests solved by code, by a fixed workflow, by an agent and by a combination. |
+| 42 | Notes between sessions | Four ways to keep notes between sessions, and how old notes cause wrong answers. |
+| 43 | When to ask a person | When an agent should ask a person before it acts. |
+| 44 | Events and an inbox | How an agent is started by events without losing or repeating any. |
+| 45 | Timers and schedules | How an agent keeps appointments when its program restarts. |
+| 46 | What a run starts with | What an agent reads at the start of each run, and what a cache and a tidy memory save. |
+| 47 | Unattended runs | How actions are allowed, blocked or held back when no person is watching. |
+| 48 | Which messages to send | Which messages a background agent should send so that they are read. |
+| 49 | Prompting | When an instruction is enough and when a model needs examples. |
+| 50 | A look inside the model | How an experiment inside a small model shows where it chooses a tool. |
 
 ## Run the code
 
@@ -173,7 +113,7 @@ python code/ch11_agent.py "What is 17 * 2340 / 100?"
 ```
 
 For llama.cpp's `llama-server` or LM Studio, set `MICROAI_BASE_URL` (see
-`code/llm.py`). No model installed? A fake server lets you watch the plumbing:
+`code/llm.py`). No model installed? This fake server sends prepared answers, so you can see how the programs work:
 
 ```bash
 python code/mock_server.py &
@@ -201,7 +141,7 @@ python code/ch19_system.py --train     # ~5 min: train a tiny tool-calling model
 python code/ch19_system.py "what is 23 times 45?"
 ```
 
-Chapters 20 and 21 train small models to measure two full-size ideas:
+Chapters 20 and 21 train small models with experts and with thinking tokens:
 
 ```bash
 python code/ch20_moe.py                # ~8 min: three models, with and without experts
@@ -218,7 +158,7 @@ python code/ch23_tiny.py               # grade it on all 3,000 held-out question
 python code/tiny_agent.py "what is 23 times 45?"   # run it with the standard library only
 ```
 
-Chapter 24 shapes a model's behaviour after pre-training:
+Chapter 24 trains a model further after pre-training. Chapters 25 to 29 use such models:
 
 ```bash
 python code/ch24_posttrain.py --train  # ~10 min: pre-train, fine-tune on examples, reinforce from scores
@@ -377,6 +317,13 @@ tools/
   test_parity.js            check that the browser model matches the Python one
 ```
 
+## Publishing your own copy
+
+To publish it as a website with GitHub Pages: push this repository, then go to
+**Settings → Pages → Build and deployment**, choose **Deploy from a branch**,
+branch `main`, folder `/docs`, and save. The course appears at
+`https://<your-user>.github.io/<repo-name>/` a minute later.
+
 ## Changing things
 
 The code shown in the chapters is copied from `code/` by a script, so the pages
@@ -513,39 +460,20 @@ own runs; after retraining or re-measuring those, update the tables in the pages
   LM Studio server**. If one behaves differently, the fix belongs in
   `code/llm.py`.
 
-## Look and lesson format
+## Form of the pages
 
-The pages use the visual language of Painted Homer (ivory paper, ultramarine
-ink, a brush stroke under each heading, icons made of one dab and one ink
-gesture, small quiet controls) and the lesson
-rules that go with it: mobile first, one idea per step, a guess before the
-reveal, a short self-check, and one line to keep. The guess and the line to
-keep for every chapter live in one table, `M.lesson` in `docs/assets/micro.js`.
-The score of your guesses is stored in your browser and nowhere else.
+A chapter is one HTML page. `docs/assets/micro.js` shows it in steps: each `h2`
+starts a step, and the bar at the bottom leads to the next one. The first step
+says what the chapter explains, and the last one has the closing sentence, three
+questions with answers and the exercises. The rules for texts, drawings and
+colours are in `CONTRIBUTING.md`.
 
-Fonts: Bodoni Moda and Libre Franklin, both under the SIL Open Font License
-(`docs/assets/fonts/`), subset to Latin.
+The font is Libre Franklin, under the SIL Open Font License
+(`docs/assets/fonts/`), reduced to the Latin letters.
 
 ## Scope
 
-This course covers the path from next-token prediction to a working local
-agent: the model, its training, inference, the harness around it, the hardware
-under it, and how to check and bound the result. Chapter 19 assembles all of
-it into one small system. Chapters 20 and 21 then show, at toy size, two
-things full-size models add: experts and thinking. Chapters 22 and 23 cover
-where a model sits in a machine and how small a working one can be made.
-Chapters 24 to 33 add training for behaviour, inference methods, serving,
-guards, distillation, current architecture, pictures, helpers and
-self-training, and chapter 34 assembles the system a second time. Chapters
-35 and 36 attack that system, repair it, release it and watch it. Chapters
-37 and 38 connect an agent to tools and instructions from outside. Chapters 39
-to 43 cover jobs of several steps: planning, recovery, workflows, memory between
-sessions and asking a person first. Chapters 44 to 48 cover agents that run
-unattended: events, timers, what a run starts with, permissions and messages.
-Chapters 49 and 50 cover the prompt as a means of steering, by name or by
-example, and what can be read and changed inside a model while it runs.
-
-Not covered yet, in rough order of how much an agent builder would miss them:
+These subjects are missing. Those that matter most for building an agent come first.
 
 - the methods used for post-training at scale beyond the plain policy gradient
   of chapter 24, reward models trained on human rankings, and how alignment is
