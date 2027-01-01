@@ -1199,7 +1199,7 @@
   // [/site]
   /* Minutes to read each chapter, counted from the pages by tools/build_site.py. */
   // [minutes]
-  M.minutes = [13,11,11,7,11,10,9,10,10,9,10,9,11,12,11,9,11,9,10,10,9,11,11,11,9,9,9,8,7,9,8,9,8,8,9,11,10,6,11,10,7,8,8,7,6,6,7,5,9,11];
+  M.minutes = [13,11,11,7,11,10,9,11,10,9,10,9,11,12,11,9,11,9,10,10,9,11,11,11,9,9,9,8,7,9,8,9,8,8,9,11,10,6,11,10,7,8,8,7,6,6,7,5,9,11];
   // [/minutes]
   M.mins = (chs) => chs.reduce((s, c) => s + (M.minutes[c - 1] || 0), 0);
   M.readPath = function (key) {

@@ -26,7 +26,7 @@
   <div class="front">
     <div>
       <h1>Films</h1>
-      <p>16 short films of four to six minutes, in the order of the chapters. They have a voice and English subtitles. Each one explains one idea of its chapter.</p>
+      <p>18 short films of four to six minutes, in the order of the chapters. They have a voice and English subtitles. Each one explains one idea of its chapter.</p>
     </div>
   </div>
   <div class="filmlist">
@@ -95,6 +95,10 @@
         <video controls playsinline preload="none" width="1280" height="800" poster="films/each-part-adds.jpg" aria-label="Film: Each part adds to the arrow"><source src="films/each-part-adds.mp4" type="video/mp4"></video>
         <figcaption><b>Each part adds to the arrow</b> (5 min 28 s). Each block only adds to the arrow, so the direct part of a change in the first block still reaches the loss after thirty blocks. <a href="06-transformer.html#the-additions-keep-the-slopes-large">Read this in the chapter</a></figcaption>
       </figure>
+      <figure class="film" id="one-line-through-the-model">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/one-line-through-the-model.jpg" aria-label="Film: One line through the whole model"><source src="films/one-line-through-the-model.mp4" type="video/mp4"></video>
+        <figcaption><b>One line through the whole model</b> (5 min 24 s). All blocks add to the same arrow, so the guess of the model can be read after every block and improves from one to the next. <a href="06-transformer.html#the-steps-from-text-to-probabilities">Read this in the chapter</a></figcaption>
+      </figure>
     </div>
     <h2>Chapter 7: Training the model</h2>
     <div class="films">
@@ -112,6 +116,10 @@
       <figure class="film" id="choosing-the-next-letter">
         <video controls playsinline preload="none" width="1280" height="800" poster="films/choosing-the-next-letter.jpg" aria-label="Film: Choosing the next letter"><source src="films/choosing-the-next-letter.mp4" type="video/mp4"></video>
         <figcaption><b>Choosing the next letter</b> (5 min 40 s). The model gives the chances. How they are changed before the choice decides whether the text repeats itself, reads like a play or falls apart. <a href="08-sampling.html#always-taking-the-most-likely-character-leads-to">Read this in the chapter</a></figcaption>
+      </figure>
+      <figure class="film" id="each-letter-only-once">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/each-letter-only-once.jpg" aria-label="Film: Calculating each letter only once"><source src="films/each-letter-only-once.mp4" type="video/mp4"></video>
+        <figcaption><b>Calculating each letter only once</b> (5 min 31 s). No letter reads a later one, so its keys and values stay the same and can be stored instead of calculated again. <a href="08-sampling.html#the-cache-saves-most-of-the-comparisons">Read this in the chapter</a></figcaption>
       </figure>
     </div>
     <h2>Chapter 9: Quantization</h2>
