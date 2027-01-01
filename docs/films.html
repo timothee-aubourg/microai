@@ -26,7 +26,7 @@
   <div class="front">
     <div>
       <h1>Films</h1>
-      <p>14 short films of four to six minutes, in the order of the chapters. They have a voice and English subtitles. Each one explains one idea of its chapter.</p>
+      <p>16 short films of four to six minutes, in the order of the chapters. They have a voice and English subtitles. Each one explains one idea of its chapter.</p>
     </div>
   </div>
   <div class="filmlist">
@@ -102,12 +102,23 @@
         <video controls playsinline preload="none" width="1280" height="800" poster="films/training-on-the-book.jpg" aria-label="Film: Training on the book"><source src="films/training-on-the-book.mp4" type="video/mp4"></video>
         <figcaption><b>Training on the book</b> (5 min 32 s). The loss falls fast while the model learns what helps everywhere. Pages kept apart show whether this also holds for new text. <a href="07-training.html#the-text-contains-its-own-answers">Read this in the chapter</a></figcaption>
       </figure>
+      <figure class="film" id="how-far-each-number-moves">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/how-far-each-number-moves.jpg" aria-label="Film: How far each number moves"><source src="films/how-far-each-number-moves.mp4" type="video/mp4"></video>
+        <figcaption><b>How far each number moves</b> (5 min 39 s). Every number takes steps that fit its own slopes, small at the start and at the end, and no single batch counts too much. <a href="07-training.html#adam-adjusts-the-step-for-each-parameter">Read this in the chapter</a></figcaption>
+      </figure>
     </div>
     <h2>Chapter 8: Sampling</h2>
     <div class="films">
       <figure class="film" id="choosing-the-next-letter">
         <video controls playsinline preload="none" width="1280" height="800" poster="films/choosing-the-next-letter.jpg" aria-label="Film: Choosing the next letter"><source src="films/choosing-the-next-letter.mp4" type="video/mp4"></video>
         <figcaption><b>Choosing the next letter</b> (5 min 40 s). The model gives the chances. How they are changed before the choice decides whether the text repeats itself, reads like a play or falls apart. <a href="08-sampling.html#always-taking-the-most-likely-character-leads-to">Read this in the chapter</a></figcaption>
+      </figure>
+    </div>
+    <h2>Chapter 9: Quantization</h2>
+    <div class="films">
+      <figure class="film" id="rounding-the-weights">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/rounding-the-weights.jpg" aria-label="Film: Rounding the weights"><source src="films/rounding-the-weights.mp4" type="video/mp4"></video>
+        <figcaption><b>Rounding the weights</b> (5 min 40 s). The weights can be rounded roughly, because the errors mostly cancel in every sum. It goes wrong when the marks lie too far apart. <a href="09-quantization.html#each-weight-becomes-a-small-whole-number">Read this in the chapter</a></figcaption>
       </figure>
     </div>
   </div>

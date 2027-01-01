@@ -34,6 +34,10 @@
   <table class="mini"><tr><th>Bits</th><th>Different values</th><th>8 billion weights</th></tr><tr><td>16</td><td>65,536</td><td>16 GB</td></tr><tr><td>8</td><td>256</td><td>8 GB</td></tr><tr><td>4</td><td>16</td><td>4 GB</td></tr><tr><td>2</td><td>4</td><td>2 GB</td></tr></table>
   
   <h2>Each weight becomes a small whole number</h2>
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/rounding-the-weights.jpg" aria-label="Film: Rounding the weights"><source src="films/rounding-the-weights.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: Rounding the weights</b> (5 min 40 s). The weights can be rounded roughly, because the errors mostly cancel in every sum. It goes wrong when the marks lie too far apart.</figcaption>
+  </figure>
   <p>With 3 bits the whole numbers from −3 to 3 can be stored. The largest of the four weights in the example is 0.42, and it is given the number 3. One step is therefore 0.42 / 3 = 0.14. This step is called the <dfn>scale</dfn>.</p>
   <p>Each weight is divided by the scale and rounded. The weight 0.20 gives 1.43, which is rounded to 1. The file contains the whole numbers and the scale.</p>
   <p>To use the model, the program multiplies them again: 1 × 0.14 = 0.14. The weight has changed by 0.06.</p>
