@@ -97,6 +97,10 @@
   </table></div>
   
   <h2>Size and memory can be calculated in advance</h2>
+  <figure class="film" id="film-2">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/size-and-speed.jpg" aria-label="Film: The size and the speed of a model"><source src="films/size-and-speed.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: The size and the speed of a model</b> (5 min 18 s). For every token, all weights pass once from the memory to the processor. So the size of the file says whether a model fits and how fast it can answer.</figcaption>
+  </figure>
   <p>The size of the weights is</p>
   <div class="eq">bytes = parameters × bits / 8</div>
   <p>For 8 billion weights with 4.85 bits this is 4.85 GB. The <a class="term" href="glossary.html#kv-cache">KV cache</a> of chapter 8 needs further memory, which grows with the length of the text.</p>
