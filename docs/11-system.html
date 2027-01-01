@@ -59,6 +59,10 @@
   </table></div>
   
   <h2>A long conversation has to be shortened</h2>
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/why-a-long-chat-loses-its-beginning.jpg" aria-label="Film: Why a long chat loses its beginning"><source src="films/why-a-long-chat-loses-its-beginning.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: Why a long chat loses its beginning</b> (5 min 8 s). The model knows only the text in its window. When the chat no longer fits, the program around the model chooses what stays.</figcaption>
+  </figure>
   <p>Set the conversation to 40 turns and then to 60. Then look for ways to make it fit: fewer passages, shorter passages, fewer turns or a larger window. A window of 32,768 tokens holds 60 turns easily, but needs more memory (chapter 9).</p>
   <p>If the text is too long, the program has to remove some of it, and the model no longer knows what was removed. Assistants use three methods: they delete old turns, they replace them with a summary, or they store them and fetch the relevant ones later. Chapter 16 compares these methods.</p>
   <section class="bench" id="w-budget">
