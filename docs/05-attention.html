@@ -61,6 +61,10 @@
   <p>The numbers in a matrix are parameters, and the training adjusts them. Most of the 345,504 parameters of the course model stand in matrices.</p>
   
   <h2>Each token makes a query, a key and a value</h2>
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/reading-the-letters-before.jpg" aria-label="Film: How a letter takes in the text before it"><source src="films/reading-the-letters-before.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: How a letter takes in the text before it</b> (5 min 23 s). Each letter takes in a mixture of the letters before it, and most of it comes from those whose key fits its query.</figcaption>
+  </figure>
   <p>Three matrices make three new vectors from the vector of each token:</p>
   <p>The <dfn>query</dfn> describes what the token is looking for. The <dfn>key</dfn> describes what the token contains. The <dfn>value</dfn> is the information that it passes on.</p>
   <p>The dot product of a query with a key gives a <b>score</b>. As in chapter 4, it is large when both vectors point in a similar direction. In the example, the reading token has the query (1, 0), and the keys (2, 0), (0, 1) and (1, 1) give the scores 2, 0 and 1.</p>
