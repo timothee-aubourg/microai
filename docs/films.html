@@ -26,7 +26,7 @@
   <div class="front">
     <div>
       <h1>Films</h1>
-      <p>9 short films of four to six minutes, in the order of the chapters. They have a voice and English subtitles. Each one explains one idea of its chapter.</p>
+      <p>11 short films of four to six minutes, in the order of the chapters. They have a voice and English subtitles. Each one explains one idea of its chapter.</p>
     </div>
   </div>
   <div class="filmlist">
@@ -80,24 +80,22 @@
         <video controls playsinline preload="none" width="1280" height="800" poster="films/reading-the-letters-before.jpg" aria-label="Film: How a letter takes in the text before it"><source src="films/reading-the-letters-before.mp4" type="video/mp4"></video>
         <figcaption><b>How a letter takes in the text before it</b> (5 min 23 s). Each letter takes in a mixture of the letters before it, and most of it comes from those whose key fits its query. <a href="05-attention.html#each-token-makes-a-query-a-key-and-a-value">Read this in the chapter</a></figcaption>
       </figure>
+      <figure class="film" id="learning-what-to-read">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/learning-what-to-read.jpg" aria-label="Film: Learning what to read"><source src="films/learning-what-to-read.mp4" type="video/mp4"></video>
+        <figcaption><b>Learning what to read</b> (5 min 7 s). Training changes the numbers in three tables until each letter reads what helps its guess, while the next letter stays hidden. <a href="05-attention.html#several-heads-read-different-things">Read this in the chapter</a></figcaption>
+      </figure>
+    </div>
+    <h2>Chapter 6: The transformer</h2>
+    <div class="films">
+      <figure class="film" id="each-part-adds">
+        <video controls playsinline preload="none" width="1280" height="800" poster="films/each-part-adds.jpg" aria-label="Film: Each part adds to the arrow"><source src="films/each-part-adds.mp4" type="video/mp4"></video>
+        <figcaption><b>Each part adds to the arrow</b> (5 min 28 s). Each block only adds to the arrow, so the direct part of a change in the first block still reaches the loss after thirty blocks. <a href="06-transformer.html#the-additions-keep-the-slopes-large">Read this in the chapter</a></figcaption>
+      </figure>
     </div>
   </div>
 </main>
 
 <script src="assets/glossary.js"></script>
 <script src="assets/micro.js"></script>
-<script>
-M.ready(function () {
-  var G = window.MICRO_GLOSSARY, dl = M.$('#gloss');
-  Object.keys(G).sort(function (a, b) { return G[a].term.localeCompare(G[b].term); }).forEach(function (k) {
-    var g = G[k], ch = M.chapters[g.ch - 1];
-    dl.appendChild(M.el('dt', { id: k, text: g.term }));
-    var dd = M.el('dd', null, M.el('span', { text: g.short + (g.long ? ' ' + g.long : '') + ' ' }));
-    if (ch) dd.appendChild(M.el('a', { class: 'ch', href: ch[0], text: 'Chapter ' + g.ch + ': ' + ch[1] }));
-    dl.appendChild(dd);
-  });
-  M.glossary(dl, function (en) { return en; });
-});
-</script>
 </body>
 </html>
