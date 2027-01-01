@@ -28,6 +28,10 @@
   <p>With one downloaded file and one command, a language model can run on a laptop without a connection to the internet. This chapter names the four parts that work together, explains how a model that continues text can hold a conversation, and then shows how to install a model and use it from your own code.</p>
   
   <h2>Four parts work together</h2>
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/a-model-on-your-computer.jpg" aria-label="Film: A model on your own computer"><source src="films/a-model-on-your-computer.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: A model on your own computer</b> (5 min 20 s). Three programs and one file give the answer. The client sends the question, the server keeps the model ready, and the runtime calculates with the weights from the file.</figcaption>
+  </figure>
   <p>The <dfn>model file</dfn> contains the weights, the vocabulary and the sizes of the model. On personal computers it usually has the format GGUF.</p>
   <p>The <dfn>runtime</dfn> loads the file and does the calculations: the forward pass, the KV cache and the choice of the next token.</p>
   <p>The <dfn>server</dfn> keeps the model in memory and waits for requests. The <dfn>client</dfn> is the program that sends a request and receives the answer. The form of requests and answers is agreed on and is called an <dfn>API</dfn>. In this chapter it is a list of messages in the text format JSON.</p>
