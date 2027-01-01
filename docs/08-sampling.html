@@ -46,6 +46,10 @@
   </figure>
   
   <h2>Always taking the most likely character leads to repetition</h2>
+  <figure class="film" id="film-1">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/choosing-the-next-letter.jpg" aria-label="Film: Choosing the next letter"><source src="films/choosing-the-next-letter.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: Choosing the next letter</b> (5 min 40 s). The model gives the chances. How they are changed before the choice decides whether the text repeats itself, reads like a play or falls apart.</figcaption>
+  </figure>
   <p><dfn>Greedy decoding</dfn> takes the most likely token every time. With our model, the text soon repeats itself: "the state of the state, That will strike an an of the state", again and again.</p>
   <p>The other way is to draw the token at random according to the probabilities, as in chapter 1. This gives varied text. The model also gives a small probability to many characters that do not fit, and in a long text some of them are drawn.</p>
   <p>The settings of this chapter lie between these two ways.</p>
