@@ -65,6 +65,10 @@
   </table></div>
   
   <h2>A chat model continues a document</h2>
+  <figure class="film" id="film-2">
+    <video controls playsinline preload="none" width="1280" height="800" poster="films/a-chat-as-one-text.jpg" aria-label="Film: A chat as one text"><source src="films/a-chat-as-one-text.mp4" type="video/mp4"></video>
+    <figcaption><b>Film: A chat as one text</b> (5 min 9 s). The server writes all messages as one text that ends where the answer begins. The model keeps nothing, so the client sends the whole chat with every question.</figcaption>
+  </figure>
   <p>The model continues a text, as in chapter 1. For a conversation, the messages are therefore written into one document.</p>
   <p>After the first training, the makers of a chat model continue the training with many conversations in this form (chapters 12 and 24). <dfn>Special tokens</dfn> mark where each message begins and ends. Each message also has a <dfn>role</dfn>: <code>system</code> for general instructions, <code>user</code> for the person and <code>assistant</code> for the model.</p>
   <p>The rule that writes the messages into the document is called the <dfn>chat template</dfn>.</p>
