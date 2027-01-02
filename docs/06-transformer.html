@@ -18,8 +18,8 @@
 <meta property="og:image:alt" content="The transformer · microAI">
 <meta name="twitter:card" content="summary_large_image">
 <!-- [/social] -->
-<link rel="stylesheet" href="assets/style.css">
-<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/style.css?v=9bda43c2">
+<script src="assets/theme.js?v=9bda43c2"></script>
 </head>
 <body data-ch="6">
 <main>
@@ -199,9 +199,9 @@ def layernorm(x, g, b, eps=1e-5):
   <details class="check"><summary>Why does the model still run when a block is removed?</summary><p>Every block reads a vector of 96 numbers and adds one of 96 numbers, so the other blocks still fit. The contribution of the missing block is lost, and the later blocks were trained with it.</p></details>
 </main>
 
-<script src="assets/weights.js"></script>
-<script src="assets/glossary.js"></script>
-<script src="assets/micro.js"></script>
+<script src="assets/weights.js?v=9bda43c2"></script>
+<script src="assets/glossary.js?v=9bda43c2"></script>
+<script src="assets/micro.js?v=9bda43c2"></script>
 <script>
 M.ready(function () {
   // ---------- widget 1: reading the residual stream at every depth ----------

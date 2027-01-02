@@ -4,6 +4,8 @@ The worker (docs/sw.js) loads that list on install and saves every file in it, s
 once can open any page later with no network; only the films need one. The list also carries a short fingerprint of the files' contents:
 it names the cache, so a changed file makes a new cache and the old one is deleted.
 
+It also writes the version of the style and script files into every page (see pages() below).
+
     python3 tools/build_sw_manifest.py          # rewrite docs/sw-files.js
     python3 tools/build_sw_manifest.py --check  # exit 1 if docs/sw-files.js is stale (tools/check_site.py runs this)
 
@@ -11,6 +13,7 @@ Run it after any change under docs/ (build_site.py and export_web.py change file
 """
 import hashlib
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +33,29 @@ def listing():
     return sorted(files)
 
 
+def pages():
+    """Every page of the site with the names of its style and script files carrying their version: assets/style.css?v=1a2b3c.
+    A browser keeps those files for a while; with a new name it has to fetch the new ones, so a new page never gets an old script."""
+    h = hashlib.sha256()
+    for f in listing():
+        if f.startswith('assets/') and f.endswith(('.js', '.css')):
+            with open(os.path.join(DOCS, f), 'rb') as fh:
+                h.update(f.encode() + b'\0' + hashlib.sha256(fh.read()).digest())
+    v = h.hexdigest()[:8]
+    for f in listing():
+        if f.endswith('.html'):
+            with open(os.path.join(DOCS, f), encoding='utf-8', newline='') as fh:
+                t = fh.read()
+            yield os.path.join(DOCS, f), t, re.sub(r'((?:src|href)="(?:\.\./)?assets/[\w./-]+\.(?:js|css))(?:\?v=\w+)?"', r'\1?v=' + v + '"', t)
+
+
+def stamp():
+    for path, have, want in pages():
+        if have != want:
+            with open(path, 'w', encoding='utf-8', newline='') as fh:
+                fh.write(want)
+
+
 def render():
     files = listing()
     h = hashlib.sha256()
@@ -46,13 +72,18 @@ def render():
 
 
 def main():
-    want = render()
     if '--check' in sys.argv[1:]:
+        if any(have != want for _, have, want in pages()):
+            print('a page names an old version of its files: run python3 tools/build_sw_manifest.py')
+            return 1
+        want = render()
         have = open(OUT).read() if os.path.exists(OUT) else ''
         if have != want:
             print('docs/sw-files.js is stale: run python3 tools/build_sw_manifest.py')
             return 1
         return 0
+    stamp()
+    want = render()
     with open(OUT, 'w') as fh:
         fh.write(want)
     print('wrote docs/sw-files.js (%d files)' % (want.count('\n') - 5))

@@ -72,7 +72,9 @@ The colours are variables at the top of `docs/assets/style.css`.
   heading, a drawing after the first paragraph, an experiment after the text that explains it. When
   the middle is at least 1,100 px wide, text and picture stand side by side. On the right stand the
   things of the open step and, below them, a timeline of the concepts of the chapter. Below 1,280 px the right
-  column becomes a drawer, below 1,000 px the left one too; on a phone "Step 3 of 10" opens the timeline.
+  column becomes a drawer, below 1,000 px the left one too. On a phone two buttons at the top open them.
+- **A release shows at once.** `build_sw_manifest.py` writes the version of the style and script files
+  into every page (`style.css?v=…`). Without it, some browsers join a new page with old files.
 - **The timeline writes itself.** A word in `<dfn>` appears at the step that defines it. A step without
   one appears with its heading. So mark each new term once, where it is explained.
 - A listing of up to eight lines stays in the text.
