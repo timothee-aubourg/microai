@@ -798,7 +798,7 @@ body.pn-l { --L: 272px; } body.pn-r { --R: 304px; } body.pn-l > .pn.l, body.pn-r
   .srow.has-film:not(.open) > .st { order: 2; margin-bottom: 24px; } .srow.has-film:not(.open) > .tx.b { order: 6; } .srow.has-film.cont > .st { order: 5; } .srow.has-film.cont > .tx.b { order: 4; }
 }
 @media (max-width: 640px) {
-  .toc-dlg.r { width: 100vw; height: auto; max-height: 82dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 -20px 60px #0005; } .topbar .toc-btn.r { display: none; } .topbar .lead-in { gap: 14px; } .topbar > span + span { gap: 16px; }
+  .toc-dlg.r { width: 100vw; height: auto; max-height: 82dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 -20px 60px #0005; } .topbar:has(.toc-btn.r) .lead-in > a { display: none; } .topbar .lead-in { gap: 14px; } .topbar > span + span { gap: 16px; }
   .toc-dlg .side .art:has(.shot) { grid-template-columns: 116px 1fr; column-gap: 14px; align-content: center; } .toc-dlg .side .shot { grid-row: 1 / 4; margin: 0; align-self: start; } .toc-dlg .side .is-film .shot::after { width: 32px; height: 32px; margin: -16px; } .toc-dlg .side .is-film .shot::before { margin: -6px 0 0 -3px; border-left-width: 10px; border-block-width: 6px; }
 }
 @media (max-width: 389px) { .topbar .toc-btn::before { display: none; } } @media (max-width: 350px) { .topbar .lead-in > a { display: none; } }

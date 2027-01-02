@@ -33,7 +33,7 @@ def check_links():
         for target in re.findall(r'\s(?:href|src)="([^"#]+)', html):
             if re.match(r'[a-z]+:', target):          # http:, https:, mailto:, data:
                 continue
-            if not os.path.exists(os.path.join(DOCS, target)):
+            if not os.path.exists(os.path.join(DOCS, target.partition('?')[0])):
                 bad.append(f'{os.path.basename(page)} -> {target}')
     return bad
 

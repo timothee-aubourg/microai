@@ -695,6 +695,26 @@
     });
   }
 
+  /* ---------- a new version shows by itself ----------
+     A page that was opened before a release, or that the browser had kept, asks once whether the site has newer files,
+     and loads itself again. Not while a film is open or the reader is writing. */
+  function fresh() {
+    const own = M.$('script[src*="assets/micro.js?v="]'), mine = own && own.src.split('?v=')[1]; let last = 0;
+    if (!mine || !/^https?:$/.test(location.protocol)) return;
+    const look = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 60000) return;
+      last = Date.now();
+      fetch(location.pathname, { cache: 'no-cache' }).then((r) => r.ok ? r.text() : '').then((t) => {
+        const now = (t.match(/assets\/micro\.js\?v=(\w+)/) || [])[1];
+        if (!now || now === mine || Array.from(document.querySelectorAll('video')).some((v) => v.currentTime > 0)) return;
+        if (document.activeElement && document.activeElement.matches('input, textarea, select')) return;
+        try { if (sessionStorage.getItem('lesson.fresh') === now) return; sessionStorage.setItem('lesson.fresh', now); } catch (e) { return; }   // once for each version
+        location.reload();
+      }).catch(() => { /* no network: the page stays as it is */ });
+    };
+    look(); document.addEventListener('visibilitychange', look); window.addEventListener('pageshow', look);
+  }
+
   /* ---------- on a phone: install it, and keep it for when there is no network ----------
      The site stays plain files. A manifest lets a phone add it to the home screen, and a small worker
      saves every file of the site when it installs (the list is docs/sw-files.js). The network is still
@@ -1137,7 +1157,7 @@
     codeCells();                                       // reads the plain text of each listing, so it runs before the colouring
     document.querySelectorAll('pre.code').forEach((p) => { if (p.getAttribute('data-lang') !== 'text') highlight(p); });
     figures(); phoneFigures();
-    installable();
+    installable(); fresh();
     termTips();
   }
 
