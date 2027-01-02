@@ -698,28 +698,14 @@
   /* ---------- on a phone: install it, and keep it for when there is no network ----------
      The site stays plain files. A manifest lets a phone add it to the home screen, and a small worker
      saves every file of the site when it installs (the list is docs/sw-files.js). The network is still
-     asked first, so a reader who is online never sees an old page. Every page says "Available offline"
-     once the worker holds the whole site, so a reader knows when it is safe to lose the signal. */
+     asked first, so a reader who is online never sees an old page. Nothing on the page
+     mentions it. */
   function installable() {
     const head = document.head, dark = M.theme() === 'dark';
     head.appendChild(M.el('link', { rel: 'manifest', href: 'manifest.webmanifest' }));
     head.appendChild(M.el('link', { rel: 'apple-touch-icon', href: 'assets/icon-192.png' }));
     head.appendChild(M.el('meta', { name: 'theme-color', content: dark ? '#0D1220' : '#FFFFFF' }));
-    const online = /^https?:$/.test(location.protocol) && 'serviceWorker' in navigator;
-    let slot = M.$('#offline');
-    if (!slot) { slot = M.el('p', { id: 'offline' }); (M.$('main:not(.lesson)') || document.body).appendChild(slot); }
-    const home = !!M.$('main.home');                      // the contents page also explains how to install
-    const how = home ? 'To use it on your phone with no network: open this page once, then add it to the home screen '
-      + '(iPhone: Safari, Share, Add to Home Screen. Android: Chrome menu, Install app). ' : '';
-    if (!online || !window.caches) { slot.textContent = home ? 'Opened from a folder, the course already works without a network.' : ''; return; }
-    const say = M.el('span', { text: how + (home ? 'This line says Available offline when the whole course is saved.' : '') });
-    const ready = M.el('strong', { text: ' Available offline.' });
-    slot.appendChild(say);
-    const show = () => { if (!ready.parentNode) slot.appendChild(ready); };
-    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)   // ready: the worker has saved every file and taken over
-      .then(() => caches.keys()).then((keys) => { if (keys.some((k) => k.indexOf('microai-v') === 0)) show(); })
-      .catch(() => { /* the site works without it */ });
-    navigator.serviceWorker.addEventListener('controllerchange', () => caches.keys().then((keys) => { if (keys.some((k) => k.indexOf('microai-v') === 0)) show(); }));
+    if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && window.caches) navigator.serviceWorker.register('sw.js').catch(() => { /* the site works without it */ });
   }
 
   /* ---------- light and dark ----------
@@ -814,7 +800,7 @@
         if (c) { w.b.push(M.el('p', { html: c.innerHTML })); c.remove(); }
       });
       rows.forEach((w, i) => {
-        const row = D('srow' + (w.v.length ? '' : ' only') + (w.v.length && w.v.every((e) => is(e, 'pre, p, .scroll, table')) ? ' low' : '') + (s.h && w.v.length && !w.v.some((e) => is(e, '.bench, .film')) ? ' see' : '') + (s.h ? '' : ' open')), a = D('tx a'), b = D('tx b');
+        const row = D('srow' + (w.v.length ? '' : ' only') + (w.v.length && w.v.every((e) => is(e, 'pre, p, .scroll, table')) ? ' low' : '') + (s.h && w.v.length && !w.v.some((e) => is(e, '.bench, .film')) ? ' see' : '') + (s.h ? '' : ' open') + (w.v.some((e) => is(e, '.film')) ? ' has-film' : '')), a = D('tx a'), b = D('tx b');
         w.a.forEach((e) => a.appendChild(e)); w.b.forEach((e) => b.appendChild(e));
         row.appendChild(a);
         if (w.v.length) { const st = D('st night'), inn = D('in'); w.v.forEach((e) => inn.appendChild(e)); st.appendChild(inn); row.appendChild(st); }
@@ -897,7 +883,7 @@
     const line = M.el('i', { class: 'sb-line', 'aria-hidden': 'true' });
     back.appendChild(M.el('span', { text: T('Back', 'Retour') }));
     back.addEventListener('click', () => move(-1)); next.addEventListener('click', () => move(1));
-    at.addEventListener('click', () => { const b = M.$('.toc-btn'); if (b) b.click(); });
+    at.addEventListener('click', () => { if (M.openSteps) M.openSteps(); });
     document.addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey || M.$('dialog[open]') || /^(INPUT|SELECT|TEXTAREA|VIDEO|CANVAS)$/.test(e.target.tagName) || e.target.closest('[role=slider], svg, .bench')) return;
       if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1);
@@ -932,22 +918,42 @@
       if (parts.length < 2) continue;
       const neu = parts.map((pt, j) => {
         if (j) { const g = M.el('p', { class: 'again', text: s.sec + T(', continued', ', suite') }); t.insertBefore(g, pt[0]); pt.unshift(g); }
-        return { el: s.el, name: s.name, sec: s.sec, part: pt, kids: t };
+        return { el: s.el, name: s.name, sec: s.sec, part: pt, kids: t, cont: j > 0 };
       });
       S.splice(i, 1, ...neu); i += neu.length - 1;
     }
     if (S.length < 2) return null;
     main.querySelectorAll('.after .next').forEach((a) => a.parentNode.remove()); main.querySelectorAll('.after .prev').forEach((p) => p.remove());
-    let cur = -1;
+    let cur = -1, later = null;
+    /* the right panel: the concepts are the words that the text defines; a step without one shows its heading */
+    const side = M.sidePanel(T, o.ch ? T('This chapter', 'Ce chapitre') : T('This page', 'Cette page')), nodes = [], used = new Set(), at = (k) => k ? '#step-' + (k + 1) : '#start';
+    const openAt = (k, fn) => { if (k === cur || k < 0) { fn(); return; } later = fn; location.hash = at(k).slice(1); };
+    S.forEach((s, k) => {
+      const end = s.el[0].matches('.after'), words = [], d = end ? [] : (s.part || s.el).flatMap((e) => Array.from(e.querySelectorAll(s.part ? 'dfn' : '.tx dfn')));
+      const mine = d.filter((e) => { const w = clean(e).replace(/[.,:;]$/, ''), key = w.toLowerCase(); if (used.has(key)) return false; used.add(key); words.push(w); return true; });
+      const film = !s.cont && !end && s.el.some((e) => e.querySelector('figure.film')), p = nodes[nodes.length - 1];
+      if (!words.length && !film && p && p.name === s.name) return;
+      nodes.push({ k: k, href: at(k), name: s.name, ideas: words, film: film, go: (ev) => { ev.preventDefault(); openAt(k, () => { mine.forEach((e) => point(e, 'found')); if (mine[0]) mine[0].scrollIntoView({ block: 'nearest' }); }); } });
+    });
+    const visit = (e) => openAt(S[cur].el.some((x) => x.contains(e)) ? cur : S.findIndex((s) => s.el.some((x) => x.contains(e))), () => {
+      const v = e.matches('.film') && e.querySelector('video'); e.scrollIntoView({ block: 'center', behavior: M.reduced() ? 'auto' : 'smooth' }); if (v) v.play().catch(() => {}); else point(e, 'seen-it');
+    });
+    const shelf = (k) => {                             // the last step offers all films of the chapter again
+      const end = S[k].el[0].matches('.after'), from = end ? S.filter((s, i) => i < k && !s.cont).flatMap((s) => s.el.filter((e) => e.matches('.has-film'))) : S[k].el;
+      side({ nodes: nodes, cur: k, head: end ? T('Films of this chapter', 'Les films du chapitre') : '', arts: things(from, T, visit).filter((a) => !end || a.film) });
+    };
+    dock(main);
     const show = (k, id) => {
-      const target = id && document.getElementById(id);
-      if (k !== cur) { cur = k; S.forEach((s) => s.el.forEach((e) => { const on = S[k].el.includes(e); e.classList.toggle('off', !on); e.toggleAttribute('inert', !on); })); if (S[k].part) Array.from(S[k].kids.children).forEach((x) => x.classList.toggle('off', !S[k].part.includes(x))); }
+      const target = id && document.getElementById(id), turned = k !== cur;
+      if (k !== cur) { cur = k; S.forEach((s) => s.el.forEach((e) => { const on = S[k].el.includes(e); e.classList.toggle('off', !on); e.toggleAttribute('inert', !on); })); if (S[k].part) Array.from(S[k].kids.children).forEach((x) => x.classList.toggle('off', !S[k].part.includes(x)));
+        S[k].el.forEach((e) => e.classList.toggle('cont', !!S[k].cont)); main.querySelectorAll('video').forEach((v) => { if (v.closest('.off')) v.pause(); }); }
       const nx = S[k + 1];
       set(k + 1, S.length, nx ? [T('Next', 'Suivant'), nx.name === S[k].name ? '' : nx.name] : [o.last || T('Next chapter', 'Chapitre suivant'), o.next ? o.next[1] : ''], k === 0 && !o.prev);
       if (o.ch) M.place(o.ch, [k ? '#step-' + (k + 1) : '', k + 1, S.length]);
-      if (o.mark) o.mark(k);
+      if (turned) shelf(k);
       window.dispatchEvent(new Event('step'));
       if (target) { for (let d = target.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; target.scrollIntoView(); } else window.scrollTo(0, 0);
+      if (later) { const f = later; later = null; requestAnimationFrame(f); }
     };
     const route = () => {
       const id = decodeURIComponent(location.hash.slice(1)), m = id.match(/^step-(\d+)$/);
@@ -965,6 +971,108 @@
     route();
     return S.map((s) => s.name);
   }
+  /* ---------- two panels: the contents on the left, the open step and the concepts of its chapter on the right ----------
+     Each panel is one box. In a wide window the box stands beside the text and its button hides it; in a narrow one
+     the same box stands in a drawer (on a phone the right one comes from below). The choice is kept in this browser. */
+  const kept = (k, v) => { try { if (v === undefined) return localStorage.getItem('lesson.' + k); localStorage.setItem('lesson.' + k, v); } catch (e) { /* no storage */ } return null; };
+  const roomy = () => {                                // is the middle too narrow for text and picture side by side?
+    const b = document.body, l = b.classList.contains('pn-l'), r = b.classList.contains('pn-r');
+    const now = b.classList.contains('stack'), want = (l || r) && window.innerWidth - (l ? 272 : 0) - (r ? 304 : 0) < 1100;
+    b.classList.toggle('stack', want); return now !== want;
+  };
+  function panel(o) {                                  // { side: 'l' | 'r', name, head, box, from: width in px (0: always a drawer), T }
+    const wide = window.matchMedia('(min-width: ' + (o.from || 99999) + 'px)'), key = 'panel-' + o.side;
+    const aside = M.el(o.side === 'l' ? 'nav' : 'aside', { class: 'pn ' + o.side, 'aria-label': o.name }), dlg = M.el('dialog', { class: 'toc-dlg ' + o.side, 'aria-label': o.name });
+    const close = M.el('button', { type: 'button', class: 'link', text: o.T('Close', 'Fermer') }), btn = M.el('button', { type: 'button', class: 'toc-btn ' + o.side, text: o.name });
+    dlg.appendChild(M.el('div', { class: 'toc-top' }, o.head, close));
+    let on = kept(key) !== 'closed';
+    const place = () => {
+      const w = wide.matches; (w ? aside : dlg).appendChild(o.box); if (w && dlg.open) dlg.close();
+      document.body.classList.toggle('pn-' + o.side, w && on); btn.setAttribute('aria-expanded', String(w ? on : dlg.open)); roomy();
+    };
+    const center = () => {                             // the place of the reader in the middle of the list
+      const c = o.box.querySelector('.here [aria-current], [aria-current]'), t = o.box.querySelector('.tl'), p = t && wide.matches ? t : o.box.parentNode; p.scrollTop = 0;
+      if (c && c.getBoundingClientRect().bottom > p.getBoundingClientRect().bottom - 60) p.scrollTop += c.getBoundingClientRect().top - p.getBoundingClientRect().top - p.clientHeight / 2;
+    };
+    const flip = (open) => {
+      if (!wide.matches) { dlg.showModal(); btn.setAttribute('aria-expanded', 'true'); center(); return; }
+      if (open === true && on) { center(); return; }
+      on = !on; kept(key, on ? 'open' : 'closed'); place(); window.dispatchEvent(new Event('resize')); if (on) center();
+    };
+    btn.addEventListener('click', () => flip());
+    dlg.addEventListener('close', () => btn.setAttribute('aria-expanded', String(wide.matches && on)));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target === close || e.target.closest('a, .art')) dlg.close(); });
+    wide.addEventListener('change', () => { place(); center(); });
+    document.body.appendChild(aside); document.body.appendChild(dlg); place(); requestAnimationFrame(() => { center(); window.dispatchEvent(new Event('resize')); });
+    return { btn: btn, flip: flip, look: () => { if (wide.matches && on) center(); } };
+  }
+  window.addEventListener('resize', () => { if (roomy()) window.dispatchEvent(new Event('resize')); });
+
+  /* the right panel. fill({ nodes: [{ k, href, name, ideas, film, go }], cur, arts: [{ kind, title, more, shot, go }], head }) */
+  M.sidePanel = function (T, name) {
+    const arts = M.el('div', { class: 'arts' }), h1 = M.el('h2'), list = M.el('ol', { class: 'tl' }), h2 = M.el('h2'), box = M.el('div', { class: 'side' }, h1, arts, h2, list);
+    const p = panel({ side: 'r', name: name, head: M.el('b', { text: name }), box: box, from: 1280, T: T });
+    const put = () => { const b = M.$('.topbar'); if (b) b.lastChild.appendChild(p.btn); return !!b; };
+    if (!put()) document.addEventListener('DOMContentLoaded', put);
+    M.openSteps = () => p.flip(true);
+    return function (o) {
+      arts.textContent = ''; list.textContent = '';
+      h1.textContent = o.head || T('In this step', 'Dans cette étape'); h1.hidden = arts.hidden = !o.arts.length;
+      h2.textContent = o.nodes.some((n) => n.ideas.length) ? T('Concepts, step by step', 'Les notions, étape par étape') : T('Step by step', 'Étape par étape');
+      arts.classList.toggle('many', o.arts.length > 1);
+      o.arts.forEach((a) => {
+        const b = M.el('button', { type: 'button', class: 'art' + (a.film ? ' is-film' : '') });
+        if (a.shot) b.appendChild(M.el('span', { class: 'shot night' + (a.film ? '' : ' fig') }, a.shot));
+        b.appendChild(M.el('small', { text: a.kind + (a.more ? ' · ' + a.more : '') })); if (a.title) b.appendChild(M.el('b', { text: a.title }));
+        b.addEventListener('click', a.go); arts.appendChild(b);
+      });
+      let now = -1; o.nodes.forEach((n, i) => { if (n.k <= o.cur) now = i; });
+      o.nodes.forEach((n, i) => {
+        const a = M.el('a', { href: n.href }), up = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+        a.appendChild(M.el(n.ideas.length ? 'b' : 'span', { text: n.ideas.length ? up(n.ideas.join(', ')) : n.name }));
+        if (n.film) a.lastChild.append('\u00a0', M.el('i', { class: 'fm' }, M.el('span', { text: T(', with a film', ', avec un film') })));
+        if (i === now && n.ideas.length && n.name) a.appendChild(M.el('small', { text: n.name }));
+        if (i === now) a.setAttribute('aria-current', 'step');
+        if (n.go) a.addEventListener('click', (e) => n.go(e));
+        list.appendChild(M.el('li', { class: i < now ? 'done' : i === now ? 'now' : '' }, a));
+      });
+      p.look();
+    };
+  };
+  /* what a step contains, read from the page */
+  const clean = (e) => e ? e.textContent.trim().replace(/\s+/g, ' ') : '';
+  function things(els, T, go) {
+    const out = [], seen = new Set();
+    els.forEach((root) => root.querySelectorAll('figure.film, section.bench, figure.fig, pre.code, .st table').forEach((e) => {
+      if (seen.has(e) || (e.matches('table, pre') && e.closest('section.bench, figure'))) return; seen.add(e);
+      const a = { go: () => go(e) };
+      if (e.matches('.film')) {
+        const v = e.querySelector('video'), cap = clean(e.querySelector('figcaption')) || clean(e.closest('.srow').querySelector('.b > p'));
+        Object.assign(a, { film: true, kind: T('Film', 'Film'), title: (v.getAttribute('aria-label') || '').replace(/^Film\s*:\s*/, ''), more: (cap.match(/\((\d+\s*min[^)]*)\)/) || [])[1], shot: M.el('img', { src: v.getAttribute('poster'), alt: '', loading: 'lazy' }) });
+      } else if (e.matches('.bench')) Object.assign(a, { kind: T('Experiment', 'Expérience'), title: clean(e.querySelector('h3')) });
+      else if (e.matches('.fig')) {
+        const s = e.querySelector('svg'), b = e.querySelector('figcaption b'); if (!s) return;
+        const c = s.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('aria-labelledby'); c.removeAttribute('role'); c.setAttribute('aria-hidden', 'true'); c.removeAttribute('style'); c.querySelectorAll('title, desc').forEach((x) => x.remove()); c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); c.querySelectorAll('[tabindex]').forEach((x) => x.removeAttribute('tabindex'));
+        Object.assign(a, { kind: T('Drawing', 'Dessin'), title: clean(b).replace(/[.:]$/, ''), shot: c });
+      } else if (e.matches('table')) Object.assign(a, { kind: T('Table', 'Tableau'), title: clean(e.querySelector('caption')) || Array.from(e.querySelectorAll('tr:first-child th')).map(clean).filter(Boolean).join(', ') });
+      else if (e.textContent.trim().split('\n').length > 8) Object.assign(a, { kind: T('Program', 'Programme'), title: e.textContent.trim().split('\n').length + T(' lines', ' lignes') }); else return;
+      if (!a.title) return;
+      out.push(a);
+    }));
+    return out;
+  }
+  const point = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); setTimeout(() => e.classList.remove(cls), 2000); };
+  /* a film that plays and leaves the window goes on in the right panel, until the reader is back or opens another step */
+  function dock(main) {
+    if (!('IntersectionObserver' in window)) return;
+    const ob = new IntersectionObserver((list) => list.forEach((x) => {
+      const f = x.target, v = f.querySelector('video'), b = document.body, on = x.intersectionRatio < .4 && !v.paused && b.classList.contains('stack') && b.classList.contains('pn-r') && !f.closest('.off');
+      if (on === f.classList.contains('dock')) return;
+      f.style.minHeight = on ? f.offsetHeight + 'px' : ''; f.classList.toggle('dock', on); b.classList.toggle('docked', on);
+    }), { rootMargin: '-52px 0px -64px 0px', threshold: [0, .2, .4, .6] });
+    main.querySelectorAll('figure.film').forEach((f) => ob.observe(f));
+  }
+
   /* the bar at the top and the list of chapters behind "Contents": the parts are closed except the one being read */
   function parts(o) {                                  // also used by the contents page
     return o.parts.map((p, k) => {
@@ -979,21 +1087,17 @@
     });
   }
   function bar(o) {
-    const T = o.t, dlg = M.el('dialog', { class: 'toc-dlg', 'aria-label': T('Contents', 'Sommaire') });
-    const close = M.el('button', { type: 'button', class: 'link', text: T('Close', 'Fermer') });
-    dlg.appendChild(M.el('div', { class: 'toc-top' }, M.el('a', { href: 'index.html', text: T('Home', 'Accueil') }), close));
-    parts(o).forEach((d) => dlg.appendChild(d));
-    const fill = (list, k) => { const h = dlg.querySelector('.here'); if (!h) return; h.textContent = ''; list.forEach((x, i) => { if (i && x[1] === list[i - 1][1]) { if (i === k) h.lastChild.setAttribute('aria-current', 'step'); return; } const a = M.el('a', { href: x[0], text: x[1] }); if (i === k) a.setAttribute('aria-current', 'step'); h.appendChild(a); }); };
-    if (o.sub) fill(o.sub, -1);
+    const T = o.t, toc = M.el('div', { class: 'toc-in' });
+    parts(o).forEach((d) => toc.appendChild(d));
+    const read = M.place(); toc.querySelectorAll('li').forEach((li) => { const q = read[li.querySelector('i').textContent]; if (q && q[1] === q[2]) li.classList.add('done'); });
+    const fill = (list, k) => { const h = toc.querySelector('.here'); if (!h) return; h.textContent = ''; list.forEach((x, i) => { const a = M.el('a', { href: x[0], text: x[1] }); if (i === k) a.setAttribute('aria-current', 'true'); h.appendChild(a); }); };
+    if (o.sub) { fill(o.sub, M.lessonAt === undefined ? -1 : M.lessonAt); M.tocAt = (k) => fill(o.sub, k); }
     const tb = M.el('button', { type: 'button', class: 'link' });
     const name = () => { tb.textContent = M.theme() === 'dark' ? T('Light page', 'Page claire') : T('Dark page', 'Page sombre'); };
     tb.addEventListener('click', () => { M.theme(M.theme() === 'dark' ? 'light' : 'dark'); name(); }); name();
-    dlg.appendChild(M.el('div', { class: 'toc-also' }, ...o.links.map((l) => M.el('a', { href: l[0], text: l[1] })), tb));
-    dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target === close || e.target.closest('a')) dlg.close(); });
-    document.body.appendChild(dlg);
-    const btn = M.el('button', { type: 'button', class: 'toc-btn', text: T('Contents', 'Sommaire') });
-    btn.addEventListener('click', () => { dlg.showModal(); const c = dlg.querySelector('.here [aria-current], [aria-current]'); if (c) c.scrollIntoView({ block: 'center' }); });
-    document.body.insertBefore(M.el('header', { class: 'topbar' }, M.el('a', { href: 'index.html', text: o.brand }), M.el('span', null, ...o.right, btn)), document.body.firstChild);
+    toc.appendChild(M.el('div', { class: 'toc-also' }, ...o.links.map((l) => M.el('a', { href: l[0], text: l[1] })), tb));
+    const p = panel({ side: 'l', name: T('Contents', 'Sommaire'), head: M.el('a', { href: 'index.html', text: T('Home', 'Accueil') }), box: toc, from: M.$('main.home:not(.plain)') ? 0 : 1001, T: T });
+    document.body.insertBefore(M.el('header', { class: 'topbar' }, M.el('span', { class: 'lead-in' }, p.btn, M.el('a', { href: 'index.html', text: o.brand })), M.el('span', null, ...o.right)), document.body.firstChild);
     return fill;
   }
   /* the contents page: the button goes on where the reader stopped, and the chapters that were read to the end carry a tick */
@@ -1023,13 +1127,11 @@
     const O = { t: T, brand: 'microAI', ch: ch, chapters: M.chapters, parts: M.parts.map((p) => [p[1], p[2]]), right: [],
       sub: sub(T), links: [['index.html#search', 'Search'], ['films.html', 'Films'], ['glossary.html', 'Glossary'], ['map.html', 'Map of an agent']] }, fill = bar(O);
     home(O);
-    let names = null;;
     if (ch && main) {
       try { const seen = JSON.parse(localStorage.getItem('microai.seen') || '{}'); seen[ch] = 1; localStorage.setItem('microai.seen', JSON.stringify(seen)); localStorage.setItem('microai.last', String(ch)); } catch (e) { /* no storage */ }
       main.querySelectorAll('h2').forEach((h) => { if (!h.id) h.id = M.slug(h.textContent); });
       const L = M.lesson[ch], prev = M.chapters[ch - 2], next = M.chapters[ch];
-      const list = M.$('.stage') ? null : form(main, { t: T, ch: ch, mark: (k) => { if (names) fill(names, k); }, last: ch === M.chapters.length ? 'Finish' : '', keep: L && L.keep, ask: L && [L.q, L.why], prev: prev, next: next || ['index.html', 'All chapters'] });
-      if (list) { names = list.map((x, i) => ['#' + (i ? 'step-' + (i + 1) : 'start'), x]); fill(names, Math.max(0, (M.place()[ch] || [0, 1])[1] - 1)); }
+      if (!M.$('.stage')) form(main, { t: T, ch: ch, last: ch === M.chapters.length ? 'Finish' : '', keep: L && L.keep, ask: L && [L.q, L.why], prev: prev, next: next || ['index.html', 'All chapters'] });
     }
     if (!ch && main && main.classList.contains('steps')) form(main, { t: T, ch: 0, last: 'Contents', next: ['index.html', 'All chapters'] });   // a page that is not a chapter
     codeCells();                                       // reads the plain text of each listing, so it runs before the colouring

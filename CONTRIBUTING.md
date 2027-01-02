@@ -64,12 +64,18 @@ for each chapter with the first question of the end and the closing sentence.
 
 ## How a page looks
 
-White paper, one typeface (Libre Franklin), and one dark picture beside the text.
+White paper, one typeface (Libre Franklin), and one dark picture for each step.
 The colours are variables at the top of `docs/assets/style.css`.
 
-- **The layout is made by the shared script.** On a wide screen the text stands on the left and the
-  picture on the right. On a phone the picture follows the text. A listing of up to eight lines stays
-  in the text.
+- **The layout is made by the shared script.** A wide window has three columns. On the left stand the
+  contents of the course. In the middle stands the open step: its film comes directly under the
+  heading, a drawing after the first paragraph, an experiment after the text that explains it. When
+  the middle is at least 1,100 px wide, text and picture stand side by side. On the right stand the
+  things of the open step and, below them, a timeline of the concepts of the chapter. Below 1,280 px the right
+  column becomes a drawer, below 1,000 px the left one too; on a phone "Step 3 of 10" opens the timeline.
+- **The timeline writes itself.** A word in `<dfn>` appears at the step that defines it. A step without
+  one appears with its heading. So mark each new term once, where it is explained.
+- A listing of up to eight lines stays in the text.
 - **Three colours carry meaning** in the pictures: blue (`--fwd`) for values
   flowing forward and for the selected thing, pink (`--grad`) for gradients and
   errors, amber (`--prob`, `--prob-fill`) for probabilities. Never write a colour
